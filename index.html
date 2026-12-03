@@ -77,9 +77,10 @@
   <section class="card">
     <h1>Rigging</h1>
     <nav class="menu" aria-label="Rigging">
+      <button type="button" data-nav="rig-angles"><svg aria-hidden="true"><use href="#angle-icon"></use></svg><span>Load Angles / Sling Tension</span></button>
       <button type="button" data-nav="rig-inspection"><svg aria-hidden="true"><use href="#rig-icon"></use></svg><span>Hardware &amp; Sling Inspection</span></button>
     </nav>
-    <p class="note">Wire rope, rigging basics, and load angle pages are planned.</p>
+    <p class="note">Wire rope and rigging basics pages are planned.</p>
   </section>
 </template>
 
@@ -357,6 +358,77 @@
 </template>
 
 <!-- ======================= RIGGING ======================= -->
+<template id="rig-angles" data-title="Load Angles / Sling Tension">
+  <section class="card">
+    <h1>Load Angles / Sling Tension</h1>
+    <p>Tension in each sling leg of a bridle, for a load with its center of gravity centered between the pick points.
+      Angle is measured <strong>from horizontal</strong>.</p>
+    <svg class="diagram wide" viewBox="0 0 220 130" role="img" aria-label="Two-leg bridle: sling length L, height H, angle from horizontal"><use href="#bridle-diagram"></use></svg>
+
+    <div class="grid2">
+      <label class="field"><span>Load weight</span><input id="laLoad" autocomplete="off" placeholder="e.g., 4000"></label>
+      <label class="field"><span>Units</span>
+        <select id="laUnit">
+          <option value="lb" selected>lb</option>
+          <option value="kg">kg</option>
+          <option value="ton">US tons</option>
+          <option value="t">metric t</option>
+        </select>
+      </label>
+    </div>
+    <label class="field"><span>Sling legs</span>
+      <select id="laLegs">
+        <option value="1">1 leg (vertical)</option>
+        <option value="2" selected>2 legs</option>
+        <option value="3">3 legs</option>
+        <option value="4">4 legs</option>
+      </select>
+    </label>
+
+    <div id="laAngleBlock">
+      <div class="row">
+        <strong class="lbl">Angle from:</strong>
+        <label class="check"><input type="radio" name="laMode" id="laModeDeg" checked> Degrees</label>
+        <label class="check"><input type="radio" name="laMode" id="laModeLH"> Measure L &amp; H</label>
+      </div>
+      <div id="laDegBox">
+        <label class="field"><span>Angle from horizontal (°)</span><input id="laDeg" inputmode="decimal" autocomplete="off" placeholder="e.g., 60"></label>
+      </div>
+      <div class="grid2" id="laLHBox" hidden>
+        <label class="field"><span>L – sling length</span><input id="laL" autocomplete="off" placeholder="e.g., 10"></label>
+        <label class="field"><span>H – height (hook to load)</span><input id="laH" autocomplete="off" placeholder="e.g., 8+6/12"></label>
+      </div>
+      <p class="note" id="laLHNote" hidden>Measure L and H in the same units. Factor = L ÷ H.</p>
+    </div>
+
+    <div class="row">
+      <button type="button" class="btn primary" id="laCalc">Calculate</button>
+      <button type="button" class="btn" id="laClear">Clear</button>
+    </div>
+    <div class="error" id="laErr"></div>
+    <div class="callout" id="laWarn" hidden></div>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Item</th><th>Value</th><th>Units</th></tr></thead>
+        <tbody id="laRows"><tr><td colspan="3">—</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note">Each sling leg's rated capacity (at its hitch) must be at least the tension per leg.
+      Off-center loads put more tension on the shorter leg. This calculator assumes the load is centered.</p>
+  </section>
+
+  <section class="card">
+    <h2>Angle Factor Table</h2>
+    <p>Tension per leg = (load ÷ legs) × factor. Factor = 1 ÷ sin(angle).</p>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Angle</th><th>Factor</th><th>Each leg of a 2-leg bridle, 1,000 lb load</th></tr></thead>
+        <tbody id="laFactorRows"></tbody>
+      </table>
+    </div>
+  </section>
+</template>
+
 <template id="rig-inspection" data-title="Rigging Inspection">
   <section class="card">
     <h1>Rigging Hardware</h1>
@@ -1283,6 +1355,27 @@
            id="path2939" /></g></g></g>
 
 	</symbol>
+
+    <!-- ===== ANGLE ICON (menu) ===== -->
+    <symbol id="angle-icon" viewBox="0 0 24 24">
+      <path d="M3 21 H21" stroke="#000" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <path d="M3 21 L17 4" stroke="#000" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <path d="M11 21 A8 8 0 0 0 8.2 14.8" stroke="#000" stroke-width="1.8" fill="none"/>
+    </symbol>
+
+    <!-- ===== BRIDLE DIAGRAM (load angles page) ===== -->
+    <symbol id="bridle-diagram" viewBox="0 0 220 130">
+      <circle cx="110" cy="14" r="6" fill="none" stroke="#000" stroke-width="3"/>
+      <path d="M110 20 L40 92 M110 20 L180 92" stroke="#000" stroke-width="3" fill="none"/>
+      <rect x="25" y="92" width="170" height="30" rx="3" fill="#b3b3b3" stroke="#000" stroke-width="2"/>
+      <text x="110" y="112" font-size="11" font-family="sans-serif" text-anchor="middle">LOAD</text>
+      <path d="M110 20 L110 92" stroke="#555" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="116" y="62" font-size="12" font-family="sans-serif" font-weight="bold">H</text>
+      <text x="62" y="50" font-size="12" font-family="sans-serif" font-weight="bold">L</text>
+      <path d="M40 92 L80 92" stroke="#555" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <path d="M68 92 A28 28 0 0 0 59.5 72" stroke="#2d7d7d" stroke-width="2.5" fill="none"/>
+      <text x="72" y="86" font-size="12" font-family="sans-serif" font-weight="bold" fill="#2d7d7d">θ</text>
+    </symbol>
   </defs>
 </svg>
 </body>
