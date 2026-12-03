@@ -420,6 +420,195 @@ NP.tools["rig-angles"] = function () {
 };
 
 /* ------------------------------------------------------------------ */
+/* Bolting helpers (shared by Bolt Torque and Turn-of-Nut)            */
+NP.bolt = {
+  // Tensile stress area. Inch: in², from diameter (in) and threads/inch.
+  areaInch: (d, tpi) => 0.7854 * Math.pow(d - 0.9743 / tpi, 2),
+  // Metric: mm², from diameter (mm) and pitch (mm).
+  areaMetric: (d, p) => 0.7854 * Math.pow(d - 0.9382 * p, 2),
+  // Strength (ksi or MPa) for a grade at a diameter
+  stress: (g, d) => (g.stress.find((s) => d <= s.maxD + 1e-9) || g.stress[g.stress.length - 1]).v,
+  // RCSC minimum pretension (kips) from the published table; null if not a structural size
+  rcscPretension: (gradeKey, d) => {
+    const row = NP.BOLT.rcscPretension[d];
+    return row ? row[gradeKey === "a490" ? 1 : 0] : null;
+  },
+  isStructuralSize: (d) => d in NP.BOLT.rcscPretension,
+};
+
+NP.tools["calc-torque"] = function () {
+  const B = NP.BOLT, bolt = NP.bolt;
+  const gradeEl = $("tqGrade"), sizeEl = $("tqSize"), threadEl = $("tqThread");
+  const finishEl = $("tqFinish"), lubeEl = $("tqLube"), condEl = $("tqCond");
+  const pctEl = $("tqPct"), kEl = $("tqK");
+  const rowsEl = $("tqRows"), errEl = $("tqErr"), warnEl = $("tqWarn");
+  const N_PER_LB = 4.4482216, NM_PER_FTLB = 1.3558179;
+
+  const opt = (value, text, selected) => { const o = new Option(text, value); o.selected = !!selected; return o; };
+
+  // Grade list, grouped
+  const groups = {};
+  for (const [key, g] of Object.entries(B.grades)) (groups[g.group] = groups[g.group] || []).push([key, g]);
+  for (const [name, items] of Object.entries(groups)) {
+    const og = document.createElement("optgroup"); og.label = name;
+    items.forEach(([key, g]) => og.appendChild(opt(key, g.label, key === B.defaultGrade)));
+    gradeEl.appendChild(og);
+  }
+  for (const [k, v] of Object.entries(B.finishes)) finishEl.appendChild(opt(k, v, k === B.defaultFinish));
+  for (const [k, v] of Object.entries(B.lubes)) lubeEl.appendChild(opt(k, v, k === B.defaultLube));
+  pctEl.value = B.defaultTargetPct;
+
+  // K reference table
+  $("tqKHead").innerHTML = "<tr><th>Finish</th>" + Object.values(B.lubes).map((l) => `<th>${l}</th>`).join("") + "</tr>";
+  setRows($("tqKRows"), Object.entries(B.finishes).map(([fk, fl]) =>
+    [fl, ...Object.keys(B.lubes).map((lk) => B.K[fk][lk].toFixed(2))]));
+
+  const grade = () => B.grades[gradeEl.value];
+  const sizes = () => grade().sys === "metric" ? B.metricSizes
+    : grade().structural ? B.inchSizes.filter((s) => bolt.isStructuralSize(s.d)) : B.inchSizes;
+
+  function fillSizes() {
+    const prev = sizeEl.value;
+    const list = sizes();
+    sizeEl.replaceChildren(...list.map((s, i) => opt(i, s.label)));
+    const keep = list.findIndex((s) => s.label === prev);
+    const def = list.findIndex((s) => s.label === (grade().sys === "metric" ? "M20" : '3/4"'));
+    sizeEl.value = String(keep >= 0 ? keep : Math.max(def, 0));
+    fillThreads();
+  }
+
+  function fillThreads() {
+    const g = grade(), s = sizes()[sizeEl.value], prev = threadEl.value;
+    let choices;
+    if (g.sys === "metric") choices = [["coarse", `Coarse (${s.coarse} mm)`], ["fine", `Fine (${s.fine} mm)`]];
+    else if (g.structural) choices = [["unc", `UNC (${s.unc} TPI)`]];
+    else {
+      choices = [["unc", `UNC (${s.unc} TPI)`], ["unf", `UNF (${s.unf} TPI)`]];
+      if (s.un8) choices.push(["un8", `8-UN (8 TPI)`]);
+    }
+    threadEl.replaceChildren(...choices.map(([v, t]) => opt(v, t)));
+    threadEl.value = choices.some(([v]) => v === prev) ? prev : choices[0][0];
+    threadEl.disabled = choices.length === 1;
+  }
+
+  function calc() {
+    errEl.textContent = ""; warnEl.hidden = true;
+    const g = grade(), s = sizes()[sizeEl.value], th = threadEl.value;
+    $("tqPctLabel").textContent = `Target (% of ${g.basis})`;
+
+    const pct = evalExpr(pctEl.value);
+    if (!pct.ok) { errEl.textContent = `Target: ${pct.msg}`; return clearRows(rowsEl); }
+    if (pct.val <= 0 || pct.val > 100) { errEl.textContent = "Target must be between 0 and 100%."; return clearRows(rowsEl); }
+
+    let K = B.K[finishEl.value][lubeEl.value], kCustom = false;
+    if (kEl.value.trim()) {
+      const k = evalExpr(kEl.value);
+      if (!k.ok || k.val <= 0 || k.val > 0.5) { errEl.textContent = "Custom K should be a number like 0.15 (between 0 and 0.5)."; return clearRows(rowsEl); }
+      K = k.val; kCustom = true;
+    }
+
+    const strength = bolt.stress(g, s.d);
+    const rows = [];
+    let ftlb, clampLb;
+    if (g.sys === "metric") {
+      const P = s[th];
+      const As = bolt.areaMetric(s.d, P);                       // mm²
+      const F = (pct.val / 100) * strength * As;                // N
+      const Nm = K * (s.d / 1000) * F;
+      ftlb = Nm / NM_PER_FTLB; clampLb = F / N_PER_LB;
+      rows.push(
+        ["Stress area", As.toFixed(1), "mm²"],
+        [`${g.basis === "yield" ? "Yield" : "Proof"} strength`, String(strength), "MPa"],
+        ["Target clamp load", (F / 1000).toFixed(1), "kN"],
+        ["", Math.round(clampLb).toLocaleString(), "lb"],
+        ["Nut factor K", K.toFixed(3) + (kCustom ? " (custom)" : ""), ""],
+        ["Torque", Math.round(Nm).toLocaleString(), "N·m"],
+        ["", Math.round(ftlb).toLocaleString(), "ft-lb"],
+      );
+    } else {
+      const tpi = s[th];
+      const As = bolt.areaInch(s.d, tpi);                       // in²
+      const F = (pct.val / 100) * strength * 1000 * As;         // lb
+      const inlb = K * s.d * F;
+      ftlb = inlb / 12; clampLb = F;
+      rows.push(
+        ["Stress area", As.toFixed(4), "in²"],
+        [`${g.basis === "yield" ? "Yield" : "Proof"} strength`, String(strength), "ksi"],
+        ["Target clamp load", Math.round(F).toLocaleString(), "lb"],
+        ["", (F * N_PER_LB / 1000).toFixed(1), "kN"],
+        ["Nut factor K", K.toFixed(3) + (kCustom ? " (custom)" : ""), ""],
+        ["Torque", Math.round(ftlb).toLocaleString(), "ft-lb"],
+        ["", Math.round(ftlb * NM_PER_FTLB).toLocaleString(), "N·m"],
+      );
+      if (ftlb < 30) rows.push(["", Math.round(inlb).toLocaleString(), "in-lb"]);
+    }
+    setRows(rowsEl, rows);
+
+    const w = [];
+    if (g.structural) {
+      const pre = bolt.rcscPretension(gradeEl.value, s.d) * 1000;
+      const short = clampLb < pre;
+      w.push(`<strong>Structural bolt:</strong> pretensioned joints are normally tightened by <strong>turn-of-nut</strong> or a calibrated wrench, not table torque. ` +
+        `RCSC minimum pretension for this bolt is <strong>${Math.round(pre / 1000)} kips</strong>` +
+        (short ? `, which is <strong>more than this target</strong> (${(clampLb / 1000).toFixed(1)} kips).` : "."));
+    }
+    if (g.basis === "yield")
+      w.push("A193 B7 has no proof load; the target is a % of minimum yield (105 ksi). For gasketed flanges, follow ASME PCC-1 and the gasket maker's values.");
+    if (finishEl.value === "hdg" && lubeEl.value === "dry")
+      w.push("Dry galvanized threads can gall and seize. Galvanized nuts are normally supplied lubricated.");
+    if (condEl.value === "rusty")
+      w.push("<strong>Rusty, dirty, or damaged threads make torque unreliable.</strong> Clean and lubricate, or replace the fastener.");
+    if (condEl.value === "reused" && (gradeEl.value === "a490" || (gradeEl.value === "a325" && finishEl.value === "hdg")))
+      w.push("<strong>Don't reuse</strong> A490 or galvanized A325 bolts in pretensioned joints.");
+    if (w.length) { warnEl.innerHTML = w.join("<br><br>"); warnEl.hidden = false; }
+  }
+
+  gradeEl.addEventListener("change", () => { fillSizes(); calc(); });
+  sizeEl.addEventListener("change", () => { fillThreads(); calc(); });
+  [threadEl, finishEl, lubeEl, condEl].forEach((el) => el.addEventListener("change", calc));
+  [pctEl, kEl].forEach((el) => el.addEventListener("input", calc));
+  fillSizes();
+  calc();
+};
+
+/* ------------------------------------------------------------------ */
+NP.tools["calc-turnofnut"] = function () {
+  const T = NP.TURN_OF_NUT, B = NP.BOLT;
+  const diaEl = $("tnDia"), lenEl = $("tnLen"), facesEl = $("tnFaces"), outEl = $("tnOut"), errEl = $("tnErr");
+  const sizes = B.inchSizes.filter((s) => NP.bolt.isStructuralSize(s.d));
+
+  diaEl.replaceChildren(...sizes.map((s, i) => new Option(s.label, i, false, s.d === 0.75)));
+  facesEl.replaceChildren(...T.faces.map((f, i) => new Option(f, i)));
+
+  setRows($("tnRows"), T.rows.map((r) => [r.label, ...r.turns.map((t) => `${t} turn`)]));
+  const pre = (g, s) => String(NP.bolt.rcscPretension(g, s.d));
+  setRows($("tnPreRows"), sizes.map((s) => [s.label, pre("a325", s), pre("a490", s)]));
+
+  const DEG = { "1/3": 120, "1/2": 180, "2/3": 240, "5/6": 300, "1": 360 };
+
+  function calc() {
+    errEl.textContent = "";
+    if (!lenEl.value.trim()) { outEl.textContent = "Rotation: —"; return; }
+    const L = evalExpr(lenEl.value);
+    if (!L.ok) { errEl.textContent = `Length: ${L.msg}`; outEl.textContent = "Rotation: —"; return; }
+    if (L.val <= 0) { errEl.textContent = "Length must be more than 0."; outEl.textContent = "Rotation: —"; return; }
+    const d = sizes[diaEl.value].d, ratio = L.val / d;
+    const row = T.rows.find((r) => ratio <= r.maxLd + 1e-9);
+    if (!row) {
+      outEl.textContent = `L = ${ratio.toFixed(1)}d — over 12d: rotation must be set by testing.`;
+      return;
+    }
+    const turn = row.turns[facesEl.value], deg = DEG[turn];
+    const tol = deg <= 180 ? 30 : 45;
+    outEl.textContent = `Rotation: ${turn} turn (${deg}° ± ${tol}°)  ·  L = ${ratio.toFixed(1)}d`;
+  }
+
+  [diaEl, facesEl].forEach((el) => el.addEventListener("change", calc));
+  lenEl.addEventListener("input", calc);
+  calc();
+};
+
+/* ------------------------------------------------------------------ */
 NP.tools["about"] = function () {
   $("aboutVersion").textContent = `v${NP.CHANGELOG[0].v}`;
   setRows($("changelogRows"), NP.CHANGELOG.map((c) => [c.v, c.date, c.notes]));
