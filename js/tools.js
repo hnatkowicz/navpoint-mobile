@@ -332,6 +332,94 @@ NP.tools["calc-concrete"] = function () {
 };
 
 /* ------------------------------------------------------------------ */
+/* Load Angles / Sling Tension
+   Angle is from HORIZONTAL. Factor = 1 / sin(angle) = L / H.
+   Tension per leg = (load / legs) × factor  (load centered).              */
+NP.tools["rig-angles"] = function () {
+  const loadEl = $("laLoad"), unitEl = $("laUnit"), legsEl = $("laLegs");
+  const modeDeg = $("laModeDeg"), modeLH = $("laModeLH");
+  const degEl = $("laDeg"), lEl = $("laL"), hEl = $("laH");
+  const rowsEl = $("laRows"), errEl = $("laErr"), warnEl = $("laWarn");
+  const RAD = Math.PI / 180;
+  const MIN_ANGLE = 30; // below this, tension climbs steeply
+
+  // Reference table
+  setRows($("laFactorRows"), [90, 75, 60, 50, 45, 40, 30].map((a) => {
+    const f = 1 / Math.sin(a * RAD);
+    return [`${a}°`, f.toFixed(3), `${Math.round(500 * f).toLocaleString()} lb`];
+  }));
+
+  function showMode() {
+    const oneLeg = legsEl.value === "1";
+    $("laAngleBlock").hidden = oneLeg;
+    $("laDegBox").hidden = modeLH.checked;
+    $("laLHBox").hidden = !modeLH.checked;
+    $("laLHNote").hidden = !modeLH.checked;
+  }
+
+  function fail(msg) {
+    errEl.textContent = msg; warnEl.hidden = true; clearRows(rowsEl);
+  }
+
+  function calc() {
+    errEl.textContent = ""; warnEl.hidden = true;
+    const load = evalExpr(loadEl.value);
+    if (!load.ok) return fail(`Load: ${load.msg}`);
+    if (load.val <= 0) return fail("Load must be more than 0.");
+    const legs = Number(legsEl.value);
+    const u = unitEl.options[unitEl.selectedIndex].text;
+
+    let angle = 90;
+    if (legs > 1) {
+      if (modeDeg.checked) {
+        const d = evalExpr(degEl.value);
+        if (!d.ok) return fail(`Angle: ${d.msg}`);
+        if (d.val <= 0 || d.val > 90) return fail("Angle must be between 0° and 90° (from horizontal).");
+        angle = d.val;
+      } else {
+        const L = evalExpr(lEl.value), H = evalExpr(hEl.value);
+        if (!L.ok) return fail(`L: ${L.msg}`);
+        if (!H.ok) return fail(`H: ${H.msg}`);
+        if (L.val <= 0 || H.val <= 0) return fail("L and H must be more than 0.");
+        if (H.val > L.val) return fail("H can't be longer than L. Check your measurements.");
+        angle = Math.asin(H.val / L.val) / RAD;
+      }
+    }
+
+    const factor = 1 / Math.sin(angle * RAD);
+    const share = load.val / legs;
+    const tension = share * factor;
+    const rows = [
+      ["Angle from horizontal", `${angle.toFixed(1)}°`, ""],
+      ["Angle factor", factor.toFixed(3), "×"],
+      ["Tension per leg", tension, u],
+    ];
+    if (legs >= 3) rows.push(["Per leg if only 2 legs carry it", (load.val / 2) * factor, u]);
+    if (legs > 1) rows.push(["Sideways pull at each pick point", tension * Math.cos(angle * RAD), u]);
+    setRows(rowsEl, rows, 0);
+
+    const warnings = [];
+    if (legs > 1 && angle < MIN_ANGLE)
+      warnings.push(`<strong>Angle is below ${MIN_ANGLE}°.</strong> Sling tension rises steeply. Don't rig below 30° unless a qualified person approves it.`);
+    if (legs >= 3)
+      warnings.push(`With ${legs} legs, uneven sling lengths often leave only 2 legs carrying the load. Many riggers size each leg for the "only 2 legs" figure.`);
+    if (warnings.length) { warnEl.innerHTML = warnings.join("<br><br>"); warnEl.hidden = false; }
+  }
+
+  [modeDeg, modeLH].forEach((el) => el.addEventListener("change", showMode));
+  legsEl.addEventListener("change", () => { showMode(); if (loadEl.value.trim()) calc(); });
+  unitEl.addEventListener("change", () => { if (loadEl.value.trim()) calc(); });
+  $("laCalc").onclick = calc;
+  $("laClear").onclick = () => {
+    loadEl.value = degEl.value = lEl.value = hEl.value = "";
+    legsEl.value = "2"; modeDeg.checked = true;
+    errEl.textContent = ""; warnEl.hidden = true; clearRows(rowsEl); showMode();
+  };
+  onEnter([loadEl, degEl, lEl, hEl], calc);
+  showMode();
+};
+
+/* ------------------------------------------------------------------ */
 NP.tools["about"] = function () {
   $("aboutVersion").textContent = `v${NP.CHANGELOG[0].v}`;
   setRows($("changelogRows"), NP.CHANGELOG.map((c) => [c.v, c.date, c.notes]));
