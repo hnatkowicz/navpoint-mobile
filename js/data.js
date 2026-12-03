@@ -10,6 +10,8 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.13.0", date: "03 DEC 2026", notes: "Rail: added Rail Defects (27 defects in 6 groups, each with a diagram). Search now jumps straight to the matching defect." },
+  { v: "3.12.0", date: "03 DEC 2026", notes: "Fixed overlapping date boxes on iPhone. All number boxes now take arithmetic on iPhone. Trimmed Clips & Fasteners intro." },
   { v: "3.11.0", date: "03 DEC 2026", notes: "Crane hand signals redrawn: detailed leather-gloved hands, NavPoint blue pants, yellow hard hat." },
   { v: "3.10.0", date: "03 DEC 2026", notes: "Added search on the home page (works offline)." },
   { v: "3.9.0", date: "03 DEC 2026", notes: "Rail: added Clips & Fasteners ID page (13 types, end and top views, standard names)." },
@@ -262,4 +264,5 @@ NP.SEARCH_WORDS = {
   "ref-msha":        "msha reportable incident dirty dozen mine",
   "rail-clips":      "rail clip clips fastener spike e-clip clamp hook bolt pad joint bar anchor",
   "rail-rpci":       "rail profile condition rpci wear head",
+  "rail-defects":    "rail defect defects failure crack wear damage head joint weld break broken fatigue rcf",
 };

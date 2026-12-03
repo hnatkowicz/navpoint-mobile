@@ -34,6 +34,12 @@
       return;
     }
     view.replaceChildren(tpl.content.cloneNode(true));
+    // Number boxes use the normal keyboard (so + - * / ( ) work); stop iOS "fixing" what you type
+    view.querySelectorAll("input:not([type]), input[type=text]").forEach((el) => {
+      el.setAttribute("autocorrect", "off");
+      el.setAttribute("autocapitalize", "off");
+      el.spellcheck = false;
+    });
     const title = tpl.dataset.title || id;
     document.title = id === "home" ? APP_NAME : `${title} – ${APP_NAME}`;
     const tool = NP.tools[id];
@@ -43,6 +49,15 @@
     window.scrollTo(0, 0);
     const h = view.querySelector("h1");
     if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } // screen readers announce the new page
+    // Jump to one block on the page (search hit): open its folded section, scroll to it, flash it
+    const fid = NP.focusAfterRender;
+    NP.focusAfterRender = null;
+    const spot = fid && document.getElementById(fid);
+    if (spot && view.contains(spot)) {
+      for (let d = spot.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;
+      spot.scrollIntoView({ block: "start" });
+      spot.classList.add("rd-flash");
+    }
   }
 
   addEventListener("hashchange", render);
@@ -50,6 +65,7 @@
     const el = e.target.closest("[data-nav]");
     if (!el) return;
     const target = "#" + el.dataset.nav;
+    NP.focusAfterRender = el.dataset.focus || null;   // e.g. a search hit on one defect
     if (location.hash === target) render(); else location.hash = target;
   });
 

@@ -132,15 +132,15 @@
     <nav class="menu" aria-label="Rail">
       <button type="button" data-nav="rail-rpci"><svg aria-hidden="true"><use href="#rail-icon"></use></svg><span>Rail Profile Condition (RPCI)</span></button>
       <button type="button" data-nav="rail-clips"><svg aria-hidden="true"><use href="#rf-icon"></use></svg><span>Clips &amp; Fasteners</span></button>
+      <button type="button" data-nav="rail-defects"><svg aria-hidden="true"><use href="#rd-icon"></use></svg><span>Rail Defects</span></button>
     </nav>
-    <p class="note">Rail ID, rail types, and defects are planned.</p>
+    <p class="note">Rail ID and rail types are planned.</p>
   </section>
 </template>
 
 <template id="rail-clips" data-title="Rail Clips &amp; Fasteners">
   <section class="card">
     <h1>Clips &amp; Fasteners</h1>
-    <p>Find the match, then use the <strong>name in bold</strong> in your report so everyone uses the same words.</p>
     <p class="note"><strong>END</strong> = looking along the rail. <strong>TOP</strong> = looking down. <strong>Teal</strong> = the part being identified.</p>
   </section>
   <section class="card">
@@ -180,6 +180,294 @@
     </div>
   </section>
 </template>
+
+<template id="rail-defects" data-title="Rail Defects">
+  <section class="card">
+    <h1>Rail Defects</h1>
+    <div class="tags legend"><span>Crane</span> runway rail <span>Riding</span> stackers, reclaimers, circular rail <span>Yard</span> track rail</div>
+    <details class="rd-words"><summary>Words used on this page</summary>
+      <div class="table-wrap"><table class="np-table"><tbody>
+        <tr><th>Head</th><td>Top of the rail, where the wheel runs</td></tr>
+        <tr><th>Running surface</th><td>Top face of the head (crown)</td></tr>
+        <tr><th>Running band</th><td>The shiny strip the wheel actually touches</td></tr>
+        <tr><th>Flange side</th><td>Side of the head the wheel flange rubs (yard rail: gauge side / gauge corner)</td></tr>
+        <tr><th>Outer side</th><td>The other side of the head (yard rail: field side)</td></tr>
+        <tr><th>Fillet</th><td>Curved transition from head to web, and web to base</td></tr>
+        <tr><th>Web</th><td>Vertical middle section</td></tr>
+        <tr><th>Base</th><td>Bottom flange (foot); its edges are the toes</td></tr>
+        <tr><th>Joint</th><td>Where two rail ends meet: bolted (joint bars) or welded</td></tr>
+      </tbody></table></div>
+      <p class="note">Record each finding with the rail, the distance from a datum (column, joint, or angle on a circular rail), the side, and a photo with something for scale.</p>
+    </details>
+    <p class="note">Not to scale; defects exaggerated. Teal = the defect; dashed light teal = metal that is gone. Limits come from your spec, the equipment maker, or RPCI.</p>
+  </section>
+  <details class="card rd-cat"><summary><span>1. Wear</span><small>4</small></summary>
+    <article class="rd" id="def-headwear">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Vertical Head Wear"><use href="#rd-headwear"></use></svg>
+      <h3>Vertical Head Wear</h3>
+      <div class="aka">Also called: top wear, head loss</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> Head lower than new; running surface flattened and wide; original profile radius gone.</p>
+      <p><b>Measure:</b> Head height or overall rail height vs. the new section (calipers or profile gauge from the base). Report loss in mm or inches and as % of head height. Feeds RPCI.</p>
+      <p><b>Usually means:</b> Normal service wear. Fast wear points to overload, hard wheels on soft rail, or grit.</p>
+      <p><b>Watch for:</b> Fast local wear: a soft spot or support problem underneath.</p>
+    </article>
+    <article class="rd" id="def-sidewear">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Side Wear"><use href="#rd-sidewear"></use></svg>
+      <h3>Side Wear</h3>
+      <div class="aka">Also called: flange wear, gauge face wear, side cutting</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> Flange side of the head worn into an angled, polished face, often with a small burr at the bottom of the worn face.</p>
+      <p><b>Measure:</b> Head width loss vs. new (calipers) and angle of the worn face (profile gauge). Note one rail or both, and which side.</p>
+      <p><b>Usually means:</b> The wheel flange is riding the rail: skew or crabbing, span out of tolerance, rail out of line, or end-truck misalignment. On circular rails, usually the outer rail (wheels scrub around the curve).</p>
+      <p><b>Watch for:</b> Side wear on both rails, or wear that changes sides along the runway: an alignment problem, not just wheels.</p>
+    </article>
+    <article class="rd" id="def-offcenter">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Off-Center Running Band"><use href="#rd-offcenter"></use></svg>
+      <h3>Off-Center Running Band</h3>
+      <div class="aka">Also called: eccentric contact, offset band</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> The shiny running band isn't centered on the head; it hugs one side.</p>
+      <p><b>Measure:</b> Band width and distance from each side of the head. Record at intervals.</p>
+      <p><b>Usually means:</b> Rail tilted (base not seated, pad worn, grout broken), rail offset from the wheel line, or a worn or mis-profiled wheel. Often the first sign of side wear or lipping.</p>
+    </article>
+    <article class="rd" id="def-corrugation">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Corrugation"><use href="#rd-corrugation"></use></svg>
+      <h3>Corrugation</h3>
+      <div class="aka">Also called: washboarding, ripple, roaring rail</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> Regular ripples across the running surface: alternating bright crests and dull troughs, evenly spaced.</p>
+      <p><b>Measure:</b> Wavelength: count crests over 1 m (3 ft) and divide. Depth: straightedge on the crests, feeler gauge in the troughs. Note whether it's only in drive or brake zones, or certain spans.</p>
+      <p><b>Usually means:</b> Repeated wheel slip, stick-slip, or a vibration the support or wheels keep exciting. On cranes, check drive and brake zones and wheel condition.</p>
+      <p><b>Watch for:</b> Growing depth; noise or vibration complaints from operators.</p>
+    </article>
+  </details>
+  <details class="card rd-cat"><summary><span>2. Deformation</span><small>4</small></summary>
+    <article class="rd" id="def-lipping">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Lipping"><use href="#rd-lipping"></use></svg>
+      <h3>Lipping</h3>
+      <div class="aka">Also called: head flow, mushrooming, overflow, burr</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> Metal squeezed out past the edge of the head, forming a lip that overhangs one or both sides. From the end, the head looks like a mushroom.</p>
+      <p><b>Measure:</b> Lip overhang beyond the original head edge (calipers or profile gauge) and length along the rail.</p>
+      <p><b>Usually means:</b> Wheel load too high for the rail section or hardness, or contact concentrated near one edge (see Off-Center Running Band).</p>
+      <p><b>Watch for:</b> Cracks under the lip and pieces breaking off (see Spalling). Lips can crack and fall into the wheel path.</p>
+    </article>
+    <article class="rd" id="def-crushed">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Crushed Head"><use href="#rd-crushed"></use></svg>
+      <h3>Crushed Head</h3>
+      <div class="aka">Also called: flattened head, squashed head</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> A short length where the head is flattened and spread wider than either side, often with cracks or a sag in the running surface.</p>
+      <p><b>Measure:</b> Length of the crushed area; depth below the adjacent surface (straightedge and feeler gauge); head width vs. undamaged rail nearby.</p>
+      <p><b>Usually means:</b> Local overload, a soft (defective) rail section, or no support underneath at that spot.</p>
+      <p><b>Watch for:</b> Cracks in the fillet or web below it.</p>
+    </article>
+    <article class="rd" id="def-dip">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Dip / Local Depression"><use href="#rd-dip"></use></svg>
+      <h3>Dip / Local Depression</h3>
+      <div class="aka">Also called: low spot, soft spot, sag</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> The running surface dips over a short length, but the head shape looks normal. Often with fines, rust dust or pumping around the base.</p>
+      <p><b>Measure:</b> Straightedge centered on the dip; record the gap and the length.</p>
+      <p><b>Usually means:</b> Lost support under the rail: broken grout, crushed pad, deflecting girder, or missing shim. On yard rail, a bad tie or ballast.</p>
+    </article>
+    <article class="rd" id="def-wheelburn">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Wheel Burn"><use href="#rd-wheelburn"></use></svg>
+      <h3>Wheel Burn</h3>
+      <div class="aka">Also called: engine burn, slip burn, scab</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> Oval patch on the running surface, often in matched pairs on both rails. Rough, darkened or blued, sometimes flaked or with fine cracks.</p>
+      <p><b>Measure:</b> Length, width and depth (straightedge and feeler). Note whether paired on both rails.</p>
+      <p><b>Usually means:</b> Drive wheels spinning in place (wheel slip under load, or a locked brake while driving).</p>
+      <p><b>Watch for:</b> Cracks in or around the burn. The heat makes the steel brittle and it can start a break.</p>
+    </article>
+  </details>
+  <details class="card rd-cat"><summary><span>3. Surface Cracks &amp; Fatigue</span><small>5</small></summary>
+    <article class="rd" id="def-headchecks">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Head Checks"><use href="#rd-headchecks"></use></svg>
+      <h3>Head Checks</h3>
+      <div class="aka">Also called: gauge corner cracking, checking, RCF cracks</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> Fine, closely spaced, parallel hairline cracks, usually at an angle, on the corner of the head where the wheel contacts. Easier to see after wire brushing or in low-angle light.</p>
+      <p><b>Measure:</b> Length of rail affected, crack spacing, and longest visible surface crack. Surface length does not tell you depth.</p>
+      <p><b>Usually means:</b> High contact stress at the corner, often with side wear or misalignment.</p>
+      <p><b>Watch for:</b> Cracks joining up, flaking (see Spalling), or dark spots (see Squat).</p>
+    </article>
+    <article class="rd" id="def-squat">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Squat"><use href="#rd-squat"></use></svg>
+      <h3>Squat</h3>
+      <div class="aka">Also called: dark spot, black spot</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> A widened, darker or depressed spot on the running band, often with a V-shaped or curved crack at its edge. The running band looks wider or split there.</p>
+      <p><b>Measure:</b> Length, width and depth (straightedge). Note any visible crack.</p>
+      <p><b>Usually means:</b> A surface fatigue crack that has turned down into the head.</p>
+      <p><b>Watch for:</b> Always treat as serious; a squat can grow into a full break.</p>
+    </article>
+    <article class="rd" id="def-shelling">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Shelling"><use href="#rd-shelling"></use></svg>
+      <h3>Shelling</h3>
+      <div class="aka">Also called: shell, gauge corner shelling</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> A dark, scaly or separated layer of metal near the corner of the head, sometimes a thin shelf of metal coming loose along the side.</p>
+      <p><b>Measure:</b> Length along the rail and depth of any missing metal.</p>
+      <p><b>Usually means:</b> Fatigue just below the surface under heavy wheel loads.</p>
+      <p><b>Watch for:</b> A shell can turn down into a transverse crack (see Transverse Crack / Broken Rail).</p>
+    </article>
+    <article class="rd" id="def-spalling">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Spalling"><use href="#rd-spalling"></use></svg>
+      <h3>Spalling</h3>
+      <div class="aka">Also called: flaking, chipping, pitting</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> Chips or flakes of metal broken out of the running surface or corner, leaving sharp-edged cavities.</p>
+      <p><b>Measure:</b> Size and depth of the largest cavity; how many over a set length.</p>
+      <p><b>Usually means:</b> The end stage of head checks, lipping or shelling.</p>
+      <p><b>Watch for:</b> Spalls that keep growing; loose pieces in the wheel path.</p>
+    </article>
+    <article class="rd" id="def-splithead">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Split Head"><use href="#rd-splithead"></use></svg>
+      <h3>Split Head</h3>
+      <div class="aka">Also called: vertical split head, horizontal split head, seam</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> Vertical: a dark line or seam running along the rail on the running surface; the head may be wider on one side or show a rust streak down the side. Horizontal: a crack or bulge running along the side of the head.</p>
+      <p><b>Measure:</b> Visible length. Note whether it's widening or bleeding rust.</p>
+      <p><b>Usually means:</b> A flaw inside the rail steel that has grown with loading.</p>
+      <p><b>Watch for:</b> Always serious. Remove from service per your standard.</p>
+    </article>
+  </details>
+  <details class="card rd-cat"><summary><span>4. Joints &amp; Welds</span><small>7</small></summary>
+    <article class="rd" id="def-jointgap">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Joint Gap"><use href="#rd-jointgap"></use></svg>
+      <h3>Joint Gap</h3>
+      <div class="aka">Also called: open joint, rail gap</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> A gap between rail ends at the running surface, larger than at other joints.</p>
+      <p><b>Measure:</b> Gap width at the running surface (feeler gauge or calipers). Compare with other joints and the spec. Note the temperature.</p>
+      <p><b>Usually means:</b> Rail creep, loose or missing clips or anchors, broken joint bolts, or end wear.</p>
+      <p><b>Watch for:</b> Gaps that change along the runway (rail creeping); wheels dropping into the gap (see End Batter).</p>
+    </article>
+    <article class="rd" id="def-mismatch">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Joint Mismatch"><use href="#rd-mismatch"></use></svg>
+      <h3>Joint Mismatch</h3>
+      <div class="aka">Also called: step, offset, lip at joint</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> One rail end higher than the other, or out of line sideways.</p>
+      <p><b>Measure:</b> Straightedge across the joint; vertical step on top and horizontal step on the flange side (feeler gauge).</p>
+      <p><b>Usually means:</b> Uneven wear between rails, different rail sections or ages, poor shimming, or a failed or loose joint.</p>
+      <p><b>Watch for:</b> Impact noise as wheels cross; batter forming on the low side.</p>
+    </article>
+    <article class="rd" id="def-batter">
+      <svg viewBox="0 0 240 100" role="img" aria-label="End Batter"><use href="#rd-batter"></use></svg>
+      <h3>End Batter</h3>
+      <div class="aka">Also called: battered joint, dipped joint, cupped end</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> Rail ends hammered down into a dip right at the joint, often with lipping or spalling on the ends.</p>
+      <p><b>Measure:</b> Straightedge centered on the joint; measure the gap at the joint and the length of the dip.</p>
+      <p><b>Usually means:</b> Repeated wheel impact from an open gap, mismatch, or poor support at the joint.</p>
+    </article>
+    <article class="rd" id="def-bolthole">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Bolt Hole Crack"><use href="#rd-bolthole"></use></svg>
+      <h3>Bolt Hole Crack</h3>
+      <div class="aka">Also called: star crack, web crack at bolt hole</div>
+      <div class="tags"><span>Yard</span><span>Crane (bolted)</span></div>
+      <p><b>See:</b> Cracks radiating from a bolt hole in the web, often at about 45°. Rust streaks from the hole are a clue. You may need to look past the joint bar ends or remove the bar.</p>
+      <p><b>Measure:</b> Crack length from the hole edge, and which hole (count from the rail end).</p>
+      <p><b>Watch for:</b> Serious. These can run up to the head and cause a break.</p>
+    </article>
+    <article class="rd" id="def-jointbar">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Broken or Cracked Joint Bar"><use href="#rd-jointbar"></use></svg>
+      <h3>Broken or Cracked Joint Bar</h3>
+      <div class="aka">Also called: cracked fishplate, cracked splice bar</div>
+      <div class="tags"><span>Yard</span><span>Crane (bolted)</span></div>
+      <p><b>See:</b> A crack in the joint bar, usually at mid-length over the rail gap, starting at the top or bottom edge.</p>
+      <p><b>Measure:</b> Crack length, and which bar (flange side or outer side).</p>
+    </article>
+    <article class="rd" id="def-loosebolts">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Loose or Missing Joint Bolts"><use href="#rd-loosebolts"></use></svg>
+      <h3>Loose or Missing Joint Bolts</h3>
+      <div class="aka">Also called: loose joint</div>
+      <div class="tags"><span>Yard</span><span>Crane (bolted)</span></div>
+      <p><b>See:</b> Bolts turning by hand, missing nuts, rust trails, shiny wear marks where the bars move.</p>
+      <p><b>Measure:</b> Count of loose or missing bolts per joint.</p>
+    </article>
+    <article class="rd" id="def-weld">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Weld Defects"><use href="#rd-weld"></use></svg>
+      <h3>Weld Defects</h3>
+      <div class="aka">Also called: defective weld, cracked weld, low weld</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard (welded)</span></div>
+      <p><b>See:</b> A dip or hump over the weld on the running surface; surface porosity or slag spots; cracks across or around the weld or its collar (thermite welds). Rust lines at a weld are a clue.</p>
+      <p><b>Measure:</b> Straightedge centered on the weld; record the dip or peak. Note any crack length.</p>
+      <p><b>Usually means:</b> Poor weld geometry or a weld flaw from installation.</p>
+      <p><b>Watch for:</b> Any crack at a weld is serious; welds are a common starting point for breaks.</p>
+    </article>
+  </details>
+  <details class="card rd-cat"><summary><span>5. Breaks</span><small>3</small></summary>
+    <article class="rd" id="def-break">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Transverse Crack / Broken Rail"><use href="#rd-break"></use></svg>
+      <h3>Transverse Crack / Broken Rail</h3>
+      <div class="aka">Also called: break, transverse fissure, detail fracture</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> A crack across the head, or a complete break with a gap, a step, or both. Fresh breaks are bright; old ones are rusted and battered. A partial crack may only show as a fine line across the head or a rust line down the side.</p>
+      <p><b>Measure:</b> Gap and step at the break, and location. If the fracture face is open, look at it: smooth or banded areas mean the crack grew over time.</p>
+      <p><b>Watch for:</b> Remove from service.</p>
+    </article>
+    <article class="rd" id="def-headweb">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Head-Web Separation"><use href="#rd-headweb"></use></svg>
+      <h3>Head-Web Separation</h3>
+      <div class="aka">Also called: fillet crack, split web</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> A crack along the fillet under the head, or running along the web. Often shows first as a rust line.</p>
+      <p><b>Measure:</b> Visible length.</p>
+      <p><b>Watch for:</b> Serious. Remove from service per your standard.</p>
+    </article>
+    <article class="rd" id="def-base">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Broken Base / Base Crack"><use href="#rd-base"></use></svg>
+      <h3>Broken Base / Base Crack</h3>
+      <div class="aka">Also called: base crack, half-moon crack</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> A crack starting at the edge (toe) of the base, sometimes a curved piece broken out. Often at a clip, a corrosion pit, or where the rail spans an unsupported gap.</p>
+      <p><b>Measure:</b> Crack or missing-piece length; location relative to clips and supports.</p>
+      <p><b>Watch for:</b> Serious, especially over unsupported spans.</p>
+    </article>
+  </details>
+  <details class="card rd-cat"><summary><span>6. Base &amp; Support</span><small>4</small></summary>
+    <article class="rd" id="def-corrosion">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Base Corrosion"><use href="#rd-corrosion"></use></svg>
+      <h3>Base Corrosion</h3>
+      <div class="aka">Also called: section loss, wasting</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> Pitting, scale or thinning of the base and toes, especially where water, product or fines collect.</p>
+      <p><b>Measure:</b> Base thickness at the toe vs. new (calipers); pit depth (pit gauge).</p>
+    </article>
+    <article class="rd" id="def-notseated">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Rail Not Seated"><use href="#rd-notseated"></use></svg>
+      <h3>Rail Not Seated</h3>
+      <div class="aka">Also called: rocking rail, pumping, loose rail</div>
+      <div class="tags"><span>Crane</span><span>Riding</span></div>
+      <p><b>See:</b> The rail moves under the wheel. Fines or rust dust pumping out from under the base, polished marks on the base or clips, a worn or extruded pad.</p>
+      <p><b>Measure:</b> Movement under load (against a fixed mark or a dial indicator); any gap under the base at rest (feeler gauge).</p>
+      <p><b>Usually means:</b> Failed pad, grout or shims, or loose clips.</p>
+    </article>
+    <article class="rd" id="def-creep">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Rail Creep"><use href="#rd-creep"></use></svg>
+      <h3>Rail Creep</h3>
+      <div class="aka">Also called: rail running, walking rail</div>
+      <div class="tags"><span>Crane</span><span>Riding</span><span>Yard</span></div>
+      <p><b>See:</b> The rail has moved along its length: clips or anchors scored or displaced, pads pushed out the end, uneven joint gaps (tight at one end of the run, open at the other).</p>
+      <p><b>Measure:</b> Joint gap pattern along the run; offset of the rail from paint marks or reference points.</p>
+    </article>
+    <article class="rd" id="def-alignment">
+      <svg viewBox="0 0 240 100" role="img" aria-label="Alignment, Span &amp; Level"><use href="#rd-alignment"></use></svg>
+      <h3>Alignment, Span &amp; Level</h3>
+      <div class="aka">Also called: rail out of line, out of gauge, out of level</div>
+      <div class="tags"><span>Crane</span><span>Riding</span></div>
+      <p><b>See:</b> Side wear on one or both rails, an off-center band, skewing, or wheels climbing the head.</p>
+      <p><b>Measure:</b> Span (rail-to-rail center distance) at intervals; straightness (string line or survey); elevation of each rail and rail-to-rail difference at matching points. Tolerances come from your spec (e.g. CMAA 70/74, ISO 12488-1, AIST TR-13, or the crane maker).</p>
+      <p><b>Usually means:</b> Runway or girder movement, support settlement, or a bad original install.</p>
+    </article>
+  </details>
+</template>
+
 
 <template id="rail-rpci" data-title="RPCI – Rail Profile Condition Index">
   <section class="card">
@@ -752,7 +1040,7 @@
         <label class="check"><input type="radio" name="laMode" id="laModeLH"> Measure L &amp; H</label>
       </div>
       <div id="laDegBox">
-        <label class="field"><span>Angle from horizontal (°)</span><input id="laDeg" inputmode="decimal" autocomplete="off" placeholder="e.g., 60"></label>
+        <label class="field"><span>Angle from horizontal (°)</span><input id="laDeg" autocomplete="off" placeholder="e.g., 60"></label>
       </div>
       <div class="grid2" id="laLHBox" hidden>
         <label class="field"><span>L – sling length</span><input id="laL" autocomplete="off" placeholder="e.g., 10"></label>
@@ -1085,7 +1373,7 @@
     <h2>Start Date + Weeks → Date</h2>
     <div class="grid2">
       <label class="field"><span>Start date</span><input id="awStart" type="date"></label>
-      <label class="field"><span>Weeks</span><input id="awWeeks" inputmode="decimal" autocomplete="off" placeholder="e.g., 6 or 3.5"></label>
+      <label class="field"><span>Weeks</span><input id="awWeeks" autocomplete="off" placeholder="e.g., 6 or 3.5"></label>
     </div>
     <div class="row">
       <button type="button" class="btn primary" id="awCalc">Calculate</button>
@@ -1156,8 +1444,8 @@
       </select>
     </label>
     <div class="grid2">
-      <label class="field"><span id="tqPctLabel">Target (% of proof)</span><input id="tqPct" inputmode="decimal" autocomplete="off"></label>
-      <label class="field"><span>Custom K (optional)</span><input id="tqK" inputmode="decimal" autocomplete="off" placeholder="from table"></label>
+      <label class="field"><span id="tqPctLabel">Target (% of proof)</span><input id="tqPct" autocomplete="off"></label>
+      <label class="field"><span>Custom K (optional)</span><input id="tqK" autocomplete="off" placeholder="from table"></label>
     </div>
     <div class="error" id="tqErr"></div>
     <div class="table-wrap">
@@ -1231,7 +1519,7 @@
   <section class="card">
     <h1>HP ↔ kW</h1>
     <div class="grid2">
-      <label class="field"><span>Value</span><input id="hpVal" inputmode="decimal" autocomplete="off" placeholder="e.g., 50"></label>
+      <label class="field"><span>Value</span><input id="hpVal" autocomplete="off" placeholder="e.g., 50"></label>
       <label class="field"><span>Units</span>
         <select id="hpUnit">
           <option value="hp_mech" selected>hp (mech.)</option>
@@ -1259,7 +1547,7 @@
   <section class="card">
     <h1>Length Conversion</h1>
     <div class="grid2">
-      <label class="field"><span>Value</span><input id="lenVal" inputmode="decimal" autocomplete="off" placeholder="e.g., 50"></label>
+      <label class="field"><span>Value</span><input id="lenVal" autocomplete="off" placeholder="e.g., 50"></label>
       <label class="field"><span>Units</span>
         <select id="lenUnit">
           <option value="in">inches</option>
@@ -1290,7 +1578,7 @@
   <section class="card">
     <h1>Pressure Conversion</h1>
     <div class="grid2">
-      <label class="field"><span>Value</span><input id="presVal" inputmode="decimal" autocomplete="off" placeholder="e.g., 3000"></label>
+      <label class="field"><span>Value</span><input id="presVal" autocomplete="off" placeholder="e.g., 3000"></label>
       <label class="field"><span>Units</span>
         <select id="presUnit">
           <option value="psi" selected>psi</option>
@@ -2923,6 +3211,39 @@
   <circle cx="10" cy="10" r="6.5" fill="none" stroke="#000" stroke-width="2.4"/>
   <path d="M15 15 L21.5 21.5" stroke="#000" stroke-width="2.8" stroke-linecap="round"/>
 </symbol>
+<!-- ===== RAIL DEFECTS (generated by scripts/rail-defects-svg.py) ===== -->
+<symbol id="rd-headwear" viewBox="0 0 240 100"><path d="M145 84 L145 80 L125 74 L125 40 L136 35 L136 27 L133 24 L107 24 L104 27 L104 35 L115 40 L115 74 L95 80 L95 84 Z" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M108 18 L132 18 L136 22 L136 27 L133 24 L107 24 L104 27 L104 22 Z" fill="#8fc2c2" stroke="#000" stroke-width="0.8" stroke-dasharray="2 1.5"/><path d="M150 12 L133 21" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="153" y="10" font-family="sans-serif" font-size="8" fill="#555" text-anchor="start">lost metal</text><path d="M170 84 L170 24" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M166 84 L174 84" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M166 24 L174 24" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="176" y="54" font-family="sans-serif" font-size="8" fill="#555" text-anchor="start">height</text><text x="120" y="97" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">END</text></symbol>
+<symbol id="rd-sidewear" viewBox="0 0 240 100"><path d="M145 84 L145 80 L125 74 L125 40 L136 35 L136 22 L132 18 L112 18 L110 20 L108 34 L115 40 L115 74 L95 80 L95 84 Z" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M104 35 L108 34 L110 20 L112 18 L108 18 L104 22 Z" fill="#8fc2c2" stroke="#000" stroke-width="0.8" stroke-dasharray="2 1.5"/><path d="M60 22 L102 30" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="57" y="20" font-family="sans-serif" font-size="8" fill="#555" text-anchor="end">lost metal</text><text x="80" y="12" font-family="sans-serif" font-size="7" fill="#555" text-anchor="middle">flange side</text><text x="120" y="97" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">END</text></symbol>
+<symbol id="rd-offcenter" viewBox="0 0 240 100"><rect x="10" y="34" width="220" height="28" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="10" y="35.7" width="220" height="10.1" fill="#8fc2c2"/><path d="M10 34 H230 M10 62 H230" stroke="#000" stroke-width="1.2"/><text x="10" y="29" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">flange side</text><text x="10" y="73" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">outer side</text><path d="M10 48 L230 48" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3"/><text x="230" y="29" font-family="sans-serif" font-size="7" fill="#555" text-anchor="end">dashed line = center of head</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">TOP: running band hugs one side</text></symbol>
+<symbol id="rd-corrugation" viewBox="0 0 240 100"><rect x="10" y="22" width="220" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="10" y="38" width="220" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="10" y="68" width="220" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M10 22 L11 22.1 L12 22.3 L13 22.6 L14 23.1 L15 23.6 L16 24.2 L17 24.8 L18 25.3 L19 25.8 L20 26.1 L21 26.3 L22 26.4 L23 26.3 L24 26.1 L25 25.8 L26 25.3 L27 24.8 L28 24.2 L29 23.6 L30 23.1 L31 22.6 L32 22.3 L33 22.1 L34 22 L35 22.1 L36 22.3 L37 22.6 L38 23.1 L39 23.6 L40 24.2 L41 24.8 L42 25.3 L43 25.8 L44 26.1 L45 26.3 L46 26.4 L47 26.3 L48 26.1 L49 25.8 L50 25.3 L51 24.8 L52 24.2 L53 23.6 L54 23.1 L55 22.6 L56 22.3 L57 22.1 L58 22 L59 22.1 L60 22.3 L61 22.6 L62 23.1 L63 23.6 L64 24.2 L65 24.8 L66 25.3 L67 25.8 L68 26.1 L69 26.3 L70 26.4 L71 26.3 L72 26.1 L73 25.8 L74 25.3 L75 24.8 L76 24.2 L77 23.6 L78 23.1 L79 22.6 L80 22.3 L81 22.1 L82 22 L83 22.1 L84 22.3 L85 22.6 L86 23.1 L87 23.6 L88 24.2 L89 24.8 L90 25.3 L91 25.8 L92 26.1 L93 26.3 L94 26.4 L95 26.3 L96 26.1 L97 25.8 L98 25.3 L99 24.8 L100 24.2 L101 23.6 L102 23.1 L103 22.6 L104 22.3 L105 22.1 L106 22 L107 22.1 L108 22.3 L109 22.6 L110 23.1 L111 23.6 L112 24.2 L113 24.8 L114 25.3 L115 25.8 L116 26.1 L117 26.3 L118 26.4 L119 26.3 L120 26.1 L121 25.8 L122 25.3 L123 24.8 L124 24.2 L125 23.6 L126 23.1 L127 22.6 L128 22.3 L129 22.1 L130 22 L131 22.1 L132 22.3 L133 22.6 L134 23.1 L135 23.6 L136 24.2 L137 24.8 L138 25.3 L139 25.8 L140 26.1 L141 26.3 L142 26.4 L143 26.3 L144 26.1 L145 25.8 L146 25.3 L147 24.8 L148 24.2 L149 23.6 L150 23.1 L151 22.6 L152 22.3 L153 22.1 L154 22 L155 22.1 L156 22.3 L157 22.6 L158 23.1 L159 23.6 L160 24.2 L161 24.8 L162 25.3 L163 25.8 L164 26.1 L165 26.3 L166 26.4 L167 26.3 L168 26.1 L169 25.8 L170 25.3 L171 24.8 L172 24.2 L173 23.6 L174 23.1 L175 22.6 L176 22.3 L177 22.1 L178 22 L179 22.1 L180 22.3 L181 22.6 L182 23.1 L183 23.6 L184 24.2 L185 24.8 L186 25.3 L187 25.8 L188 26.1 L189 26.3 L190 26.4 L191 26.3 L192 26.1 L193 25.8 L194 25.3 L195 24.8 L196 24.2 L197 23.6 L198 23.1 L199 22.6 L200 22.3 L201 22.1 L202 22 L203 22.1 L204 22.3 L205 22.6 L206 23.1 L207 23.6 L208 24.2 L209 24.8 L210 25.3 L211 25.8 L212 26.1 L213 26.3 L214 26.4 L215 26.3 L216 26.1 L217 25.8 L218 25.3 L219 24.8 L220 24.2 L221 23.6 L222 23.1 L223 22.6 L224 22.3 L225 22.1 L226 22 L227 22.1 L228 22.3 L229 22.6 L230 23.1 L230 17 L10 17 Z" fill="#fff" stroke="#000" stroke-width="0"/><path d="M10 22 L11 22.1 L12 22.3 L13 22.6 L14 23.1 L15 23.6 L16 24.2 L17 24.8 L18 25.3 L19 25.8 L20 26.1 L21 26.3 L22 26.4 L23 26.3 L24 26.1 L25 25.8 L26 25.3 L27 24.8 L28 24.2 L29 23.6 L30 23.1 L31 22.6 L32 22.3 L33 22.1 L34 22 L35 22.1 L36 22.3 L37 22.6 L38 23.1 L39 23.6 L40 24.2 L41 24.8 L42 25.3 L43 25.8 L44 26.1 L45 26.3 L46 26.4 L47 26.3 L48 26.1 L49 25.8 L50 25.3 L51 24.8 L52 24.2 L53 23.6 L54 23.1 L55 22.6 L56 22.3 L57 22.1 L58 22 L59 22.1 L60 22.3 L61 22.6 L62 23.1 L63 23.6 L64 24.2 L65 24.8 L66 25.3 L67 25.8 L68 26.1 L69 26.3 L70 26.4 L71 26.3 L72 26.1 L73 25.8 L74 25.3 L75 24.8 L76 24.2 L77 23.6 L78 23.1 L79 22.6 L80 22.3 L81 22.1 L82 22 L83 22.1 L84 22.3 L85 22.6 L86 23.1 L87 23.6 L88 24.2 L89 24.8 L90 25.3 L91 25.8 L92 26.1 L93 26.3 L94 26.4 L95 26.3 L96 26.1 L97 25.8 L98 25.3 L99 24.8 L100 24.2 L101 23.6 L102 23.1 L103 22.6 L104 22.3 L105 22.1 L106 22 L107 22.1 L108 22.3 L109 22.6 L110 23.1 L111 23.6 L112 24.2 L113 24.8 L114 25.3 L115 25.8 L116 26.1 L117 26.3 L118 26.4 L119 26.3 L120 26.1 L121 25.8 L122 25.3 L123 24.8 L124 24.2 L125 23.6 L126 23.1 L127 22.6 L128 22.3 L129 22.1 L130 22 L131 22.1 L132 22.3 L133 22.6 L134 23.1 L135 23.6 L136 24.2 L137 24.8 L138 25.3 L139 25.8 L140 26.1 L141 26.3 L142 26.4 L143 26.3 L144 26.1 L145 25.8 L146 25.3 L147 24.8 L148 24.2 L149 23.6 L150 23.1 L151 22.6 L152 22.3 L153 22.1 L154 22 L155 22.1 L156 22.3 L157 22.6 L158 23.1 L159 23.6 L160 24.2 L161 24.8 L162 25.3 L163 25.8 L164 26.1 L165 26.3 L166 26.4 L167 26.3 L168 26.1 L169 25.8 L170 25.3 L171 24.8 L172 24.2 L173 23.6 L174 23.1 L175 22.6 L176 22.3 L177 22.1 L178 22 L179 22.1 L180 22.3 L181 22.6 L182 23.1 L183 23.6 L184 24.2 L185 24.8 L186 25.3 L187 25.8 L188 26.1 L189 26.3 L190 26.4 L191 26.3 L192 26.1 L193 25.8 L194 25.3 L195 24.8 L196 24.2 L197 23.6 L198 23.1 L199 22.6 L200 22.3 L201 22.1 L202 22 L203 22.1 L204 22.3 L205 22.6 L206 23.1 L207 23.6 L208 24.2 L209 24.8 L210 25.3 L211 25.8 L212 26.1 L213 26.3 L214 26.4 L215 26.3 L216 26.1 L217 25.8 L218 25.3 L219 24.8 L220 24.2 L221 23.6 L222 23.1 L223 22.6 L224 22.3 L225 22.1 L226 22 L227 22.1 L228 22.3 L229 22.6 L230 23.1" fill="none" stroke="#2d7d7d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M58 12 L58 17" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M82 12 L82 17" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M58 14.5 L82 14.5" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="70" y="9" font-family="sans-serif" font-size="7" fill="#555" text-anchor="middle">wavelength</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">SIDE (ripples exaggerated)</text></symbol>
+<symbol id="rd-lipping" viewBox="0 0 240 100"><path d="M145 84 L145 80 L125 74 L125 40 L136 35 L136 22 L133 20 L107 20 L104 22 L104 35 L115 40 L115 74 L95 80 L95 84 Z" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M104 22 L97 21 L96 24 L104 26 Z" fill="#2d7d7d" stroke="#000" stroke-width="1.2"/><path d="M136 22 L142 21 L143 23.5 L136 25.5 Z" fill="#2d7d7d" stroke="#000" stroke-width="1.2"/><path d="M96 16 L96 11" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M104 16 L104 11" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M96 13.5 L104 13.5" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="100" y="8" font-family="sans-serif" font-size="7" fill="#555" text-anchor="middle">overhang</text><text x="120" y="97" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">END</text></symbol>
+<symbol id="rd-crushed" viewBox="0 0 240 100"><rect x="10" y="22" width="220" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="10" y="38" width="220" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="10" y="68" width="220" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M92 21 Q120 34 148 21 Z" fill="#fff"/><path d="M92 22 Q120 34 148 22" fill="none" stroke="#2d7d7d" stroke-width="2"/><path d="M110 30 L113 36 L111 41" fill="none" stroke="#2d7d7d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M130 30 L127 37 L129 42" fill="none" stroke="#2d7d7d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M160 12 L140 24" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="163" y="10" font-family="sans-serif" font-size="8" fill="#555" text-anchor="start">flattened, cracked</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">SIDE</text></symbol>
+<symbol id="rd-dip" viewBox="0 0 240 100"><rect x="14" y="76" width="16" height="5" fill="#555" stroke="#000" stroke-width="0.8"/><rect x="44" y="76" width="16" height="5" fill="#555" stroke="#000" stroke-width="0.8"/><rect x="180" y="76" width="16" height="5" fill="#555" stroke="#000" stroke-width="0.8"/><rect x="210" y="76" width="16" height="5" fill="#555" stroke="#000" stroke-width="0.8"/><rect x="10" y="81" width="220" height="6" fill="#d6d6d6" stroke="#000" stroke-width="1"/><path d="M10 22 L13.7 22 L17.3 22 L21 22 L24.7 22 L28.3 22 L32 22 L35.7 22 L39.3 22.1 L43 22.1 L46.7 22.1 L50.3 22.2 L54 22.2 L57.7 22.3 L61.3 22.5 L65 22.6 L68.7 22.8 L72.3 23 L76 23.3 L79.7 23.6 L83.3 24 L87 24.4 L90.7 24.8 L94.3 25.2 L98 25.6 L101.7 26 L105.3 26.3 L109 26.6 L112.7 26.8 L116.3 27 L120 27 L123.7 27 L127.3 26.8 L131 26.6 L134.7 26.3 L138.3 26 L142 25.6 L145.7 25.2 L149.3 24.8 L153 24.4 L156.7 24 L160.3 23.6 L164 23.3 L167.7 23 L171.3 22.8 L175 22.6 L178.7 22.5 L182.3 22.3 L186 22.2 L189.7 22.2 L193.3 22.1 L197 22.1 L200.7 22.1 L204.3 22 L208 22 L211.7 22 L215.3 22 L219 22 L222.7 22 L226.3 22 L230 22 L230 38 L226.3 38 L222.7 38 L219 38 L215.3 38 L211.7 38 L208 38 L204.3 38 L200.7 38.1 L197 38.1 L193.3 38.1 L189.7 38.2 L186 38.2 L182.3 38.3 L178.7 38.5 L175 38.6 L171.3 38.8 L167.7 39 L164 39.3 L160.3 39.6 L156.7 40 L153 40.4 L149.3 40.8 L145.7 41.2 L142 41.6 L138.3 42 L134.7 42.3 L131 42.6 L127.3 42.8 L123.7 43 L120 43 L116.3 43 L112.7 42.8 L109 42.6 L105.3 42.3 L101.7 42 L98 41.6 L94.3 41.2 L90.7 40.8 L87 40.4 L83.3 40 L79.7 39.6 L76 39.3 L72.3 39 L68.7 38.8 L65 38.6 L61.3 38.5 L57.7 38.3 L54 38.2 L50.3 38.2 L46.7 38.1 L43 38.1 L39.3 38.1 L35.7 38 L32 38 L28.3 38 L24.7 38 L21 38 L17.3 38 L13.7 38 L10 38 Z" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M10 38 L13.7 38 L17.3 38 L21 38 L24.7 38 L28.3 38 L32 38 L35.7 38 L39.3 38.1 L43 38.1 L46.7 38.1 L50.3 38.2 L54 38.2 L57.7 38.3 L61.3 38.5 L65 38.6 L68.7 38.8 L72.3 39 L76 39.3 L79.7 39.6 L83.3 40 L87 40.4 L90.7 40.8 L94.3 41.2 L98 41.6 L101.7 42 L105.3 42.3 L109 42.6 L112.7 42.8 L116.3 43 L120 43 L123.7 43 L127.3 42.8 L131 42.6 L134.7 42.3 L138.3 42 L142 41.6 L145.7 41.2 L149.3 40.8 L153 40.4 L156.7 40 L160.3 39.6 L164 39.3 L167.7 39 L171.3 38.8 L175 38.6 L178.7 38.5 L182.3 38.3 L186 38.2 L189.7 38.2 L193.3 38.1 L197 38.1 L200.7 38.1 L204.3 38 L208 38 L211.7 38 L215.3 38 L219 38 L222.7 38 L226.3 38 L230 38 L230 68 L226.3 68 L222.7 68 L219 68 L215.3 68 L211.7 68 L208 68 L204.3 68 L200.7 68.1 L197 68.1 L193.3 68.1 L189.7 68.2 L186 68.2 L182.3 68.3 L178.7 68.5 L175 68.6 L171.3 68.8 L167.7 69 L164 69.3 L160.3 69.6 L156.7 70 L153 70.4 L149.3 70.8 L145.7 71.2 L142 71.6 L138.3 72 L134.7 72.3 L131 72.6 L127.3 72.8 L123.7 73 L120 73 L116.3 73 L112.7 72.8 L109 72.6 L105.3 72.3 L101.7 72 L98 71.6 L94.3 71.2 L90.7 70.8 L87 70.4 L83.3 70 L79.7 69.6 L76 69.3 L72.3 69 L68.7 68.8 L65 68.6 L61.3 68.5 L57.7 68.3 L54 68.2 L50.3 68.2 L46.7 68.1 L43 68.1 L39.3 68.1 L35.7 68 L32 68 L28.3 68 L24.7 68 L21 68 L17.3 68 L13.7 68 L10 68 Z" fill="#cfcfcf" stroke="#000" stroke-width="1"/><path d="M10 68 L13.7 68 L17.3 68 L21 68 L24.7 68 L28.3 68 L32 68 L35.7 68 L39.3 68.1 L43 68.1 L46.7 68.1 L50.3 68.2 L54 68.2 L57.7 68.3 L61.3 68.5 L65 68.6 L68.7 68.8 L72.3 69 L76 69.3 L79.7 69.6 L83.3 70 L87 70.4 L90.7 70.8 L94.3 71.2 L98 71.6 L101.7 72 L105.3 72.3 L109 72.6 L112.7 72.8 L116.3 73 L120 73 L123.7 73 L127.3 72.8 L131 72.6 L134.7 72.3 L138.3 72 L142 71.6 L145.7 71.2 L149.3 70.8 L153 70.4 L156.7 70 L160.3 69.6 L164 69.3 L167.7 69 L171.3 68.8 L175 68.6 L178.7 68.5 L182.3 68.3 L186 68.2 L189.7 68.2 L193.3 68.1 L197 68.1 L200.7 68.1 L204.3 68 L208 68 L211.7 68 L215.3 68 L219 68 L222.7 68 L226.3 68 L230 68 L230 76 L226.3 76 L222.7 76 L219 76 L215.3 76 L211.7 76 L208 76 L204.3 76 L200.7 76.1 L197 76.1 L193.3 76.1 L189.7 76.2 L186 76.2 L182.3 76.3 L178.7 76.5 L175 76.6 L171.3 76.8 L167.7 77 L164 77.3 L160.3 77.6 L156.7 78 L153 78.4 L149.3 78.8 L145.7 79.2 L142 79.6 L138.3 80 L134.7 80.3 L131 80.6 L127.3 80.8 L123.7 81 L120 81 L116.3 81 L112.7 80.8 L109 80.6 L105.3 80.3 L101.7 80 L98 79.6 L94.3 79.2 L90.7 78.8 L87 78.4 L83.3 78 L79.7 77.6 L76 77.3 L72.3 77 L68.7 76.8 L65 76.6 L61.3 76.5 L57.7 76.3 L54 76.2 L50.3 76.2 L46.7 76.1 L43 76.1 L39.3 76.1 L35.7 76 L32 76 L28.3 76 L24.7 76 L21 76 L17.3 76 L13.7 76 L10 76 Z" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M50 22.2 L50 22.2 L54 22.2 L58 22.3 L62 22.5 L66 22.7 L70 22.9 L74 23.2 L78 23.5 L82 23.8 L86 24.2 L90 24.7 L94 25.1 L98 25.6 L102 26 L106 26.4 L110 26.7 L114 26.9 L118 27 L122 27 L126 26.9 L130 26.7 L134 26.4 L138 26 L142 25.6 L146 25.1 L150 24.7 L154 24.2 L158 23.8 L162 23.5 L166 23.2 L170 22.9 L174 22.7 L178 22.5 L182 22.3 L186 22.2 L190 22.2 L190 22.2 L190 20 L50 20 Z" fill="#8fc2c2" opacity="0.8"/><rect x="48" y="16" width="144" height="4" fill="#333"/><text x="120" y="13" font-family="sans-serif" font-size="7" fill="#555" text-anchor="middle">straightedge</text><text x="120" y="97" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">SIDE</text></symbol>
+<symbol id="rd-wheelburn" viewBox="0 0 240 100"><rect x="10" y="18" width="220" height="20" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="10" y="24" width="220" height="8" fill="#dcdcdc"/><rect x="10" y="58" width="220" height="20" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="10" y="64" width="220" height="8" fill="#dcdcdc"/><ellipse cx="120" cy="28" rx="16" ry="6" fill="#2d7d7d" stroke="#000" stroke-width="0.8"/><path d="M110 25 l2 6" stroke="#0b3b3b" stroke-width="0.7"/><path d="M115 25 l2 6" stroke="#0b3b3b" stroke-width="0.7"/><path d="M120 25 l2 6" stroke="#0b3b3b" stroke-width="0.7"/><path d="M125 25 l2 6" stroke="#0b3b3b" stroke-width="0.7"/><ellipse cx="120" cy="68" rx="16" ry="6" fill="#2d7d7d" stroke="#000" stroke-width="0.8"/><path d="M110 65 l2 6" stroke="#0b3b3b" stroke-width="0.7"/><path d="M115 65 l2 6" stroke="#0b3b3b" stroke-width="0.7"/><path d="M120 65 l2 6" stroke="#0b3b3b" stroke-width="0.7"/><path d="M125 65 l2 6" stroke="#0b3b3b" stroke-width="0.7"/><text x="10" y="14" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">rail 1</text><text x="10" y="54" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">rail 2</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">TOP (both rails)</text></symbol>
+<symbol id="rd-headchecks" viewBox="0 0 240 100"><rect x="10" y="34" width="220" height="28" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="10" y="39.6" width="220" height="11.2" fill="#dcdcdc"/><path d="M10 34 H230 M10 62 H230" stroke="#000" stroke-width="1.2"/><text x="10" y="29" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">flange side</text><text x="10" y="73" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">outer side</text><path d="M40 35 L46 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 35 L52 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 35 L58 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M58 35 L64 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M64 35 L70 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 35 L76 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M76 35 L82 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M82 35 L88 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M88 35 L94 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M94 35 L100 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M100 35 L106 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M106 35 L112 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 35 L118 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M118 35 L124 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M124 35 L130 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M130 35 L136 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M136 35 L142 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M142 35 L148 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M148 35 L154 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M154 35 L160 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M160 35 L166 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M166 35 L172 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M172 35 L178 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M178 35 L184 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M184 35 L190 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M190 35 L196 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M196 35 L202 45" fill="none" stroke="#2d7d7d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">TOP</text></symbol>
+<symbol id="rd-squat" viewBox="0 0 240 100"><rect x="10" y="34" width="220" height="28" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="10" y="42.4" width="220" height="11.2" fill="#dcdcdc"/><path d="M10 34 H230 M10 62 H230" stroke="#000" stroke-width="1.2"/><text x="10" y="29" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">flange side</text><text x="10" y="73" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">outer side</text><ellipse cx="120" cy="48" rx="15" ry="9" fill="#555" opacity="0.85"/><path d="M105 41 L120 50 L135 41" fill="none" stroke="#2d7d7d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M95 43 Q120 35 145 43" fill="none" stroke="#000" stroke-width="0.7" stroke-dasharray="2 2"/><path d="M160 22 L134 42" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="163" y="20" font-family="sans-serif" font-size="8" fill="#555" text-anchor="start">V-crack</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">TOP</text></symbol>
+<symbol id="rd-shelling" viewBox="0 0 240 100"><path d="M145 84 L145 80 L125 74 L125 40 L136 35 L136 22 L132 18 L108 18 L104 22 L104 35 L115 40 L115 74 L95 80 L95 84 Z" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M104 22 L108 18 L115 18 L107 25 L104 29 Z" fill="#2d7d7d" stroke="#000" stroke-width="1.2"/><path d="M104 31 L110 26 L118 20" fill="none" stroke="#000" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 20 L104 26" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="57" y="18" font-family="sans-serif" font-size="8" fill="#555" text-anchor="end">shell lifting off</text><text x="80" y="10" font-family="sans-serif" font-size="7" fill="#555" text-anchor="middle">flange side</text><text x="120" y="97" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">END</text></symbol>
+<symbol id="rd-spalling" viewBox="0 0 240 100"><rect x="10" y="34" width="220" height="28" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="10" y="39.6" width="220" height="12.6" fill="#dcdcdc"/><path d="M10 34 H230 M10 62 H230" stroke="#000" stroke-width="1.2"/><text x="10" y="29" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">flange side</text><text x="10" y="73" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">outer side</text><path d="M40 36 L48 35 L50 40 L43 42 Z" fill="#2d7d7d" stroke="#000" stroke-width="1"/><path d="M78 35 L90 35 L93 42 L84 45 L77 41 Z" fill="#2d7d7d" stroke="#000" stroke-width="1"/><path d="M128 36 L134 35 L137 40 L131 43 Z" fill="#2d7d7d" stroke="#000" stroke-width="1"/><path d="M160 35 L172 36 L170 44 L161 43 Z" fill="#2d7d7d" stroke="#000" stroke-width="1"/><path d="M196 37 L202 36 L204 41 L198 42 Z" fill="#2d7d7d" stroke="#000" stroke-width="1"/><path d="M105 24 L89 36" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="108" y="22" font-family="sans-serif" font-size="8" fill="#555" text-anchor="start">chips out</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">TOP</text></symbol>
+<symbol id="rd-splithead" viewBox="0 0 240 100"><path d="M90 84 L90 80 L70 74 L70 40 L82 35 L83 22 L78 18 L52 18 L47 22 L48 35 L60 40 L60 74 L40 80 L40 84 Z" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M65 18 L66 28 L64 36 L65 40" fill="none" stroke="#2d7d7d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M200 84 L200 80 L180 74 L180 40 L193 35 L193 22 L187 18 L163 18 L157 22 L157 35 L170 40 L170 74 L150 80 L150 84 Z" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M160 29 L168 28 L176 30 L186 28 L190 29" fill="none" stroke="#2d7d7d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="65" y="97" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">END: vertical</text><text x="175" y="97" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">END: horizontal</text></symbol>
+<symbol id="rd-jointgap" viewBox="0 0 240 100"><rect x="10" y="22" width="104" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="10" y="38" width="104" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="10" y="68" width="104" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="126" y="22" width="104" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="126" y="38" width="104" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="126" y="68" width="104" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M114 14 L114 20" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M126 14 L126 20" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M100 16 L113 16" fill="none" stroke="#2d7d7d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M127 16 L140 16" fill="none" stroke="#2d7d7d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M113 16 l-4 -2.5 v5 Z M127 16 l4 -2.5 v5 Z" fill="#2d7d7d"/><text x="120" y="9" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">gap</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">SIDE</text></symbol>
+<symbol id="rd-mismatch" viewBox="0 0 240 100"><rect x="10" y="24" width="108" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="10" y="40" width="108" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="10" y="70" width="108" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="122" y="20" width="108" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="122" y="36" width="108" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="122" y="66" width="108" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M118 24 L118 20 L122 20" fill="none" stroke="#2d7d7d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M132 8 L119 19" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="135" y="6" font-family="sans-serif" font-size="8" fill="#555" text-anchor="start">step</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">SIDE</text></symbol>
+<symbol id="rd-batter" viewBox="0 0 240 100"><rect x="10" y="22" width="108" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="10" y="38" width="108" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="10" y="68" width="108" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="122" y="22" width="108" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="122" y="38" width="108" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="122" y="68" width="108" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M86 21 Q108 22 118 29 L118 21 Z" fill="#fff"/><path d="M122 29 Q132 22 154 21 L122 21 Z" fill="#fff"/><path d="M86 22 Q108 22.5 118 29" fill="none" stroke="#2d7d7d" stroke-width="2"/><path d="M122 29 Q132 22.5 154 22" fill="none" stroke="#2d7d7d" stroke-width="2"/><path d="M98 12 L106 23" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="95" y="10" font-family="sans-serif" font-size="8" fill="#555" text-anchor="end">ends hammered down</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">SIDE</text></symbol>
+<symbol id="rd-bolthole" viewBox="0 0 240 100"><rect x="10" y="22" width="108" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="10" y="38" width="108" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="10" y="68" width="108" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="122" y="22" width="108" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="122" y="38" width="108" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="122" y="68" width="108" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="50" y="40" width="140" height="24" rx="3" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="4 2"/><circle cx="70" cy="52" r="4" fill="#fff" stroke="#000" stroke-width="1"/><circle cx="100" cy="52" r="4" fill="#fff" stroke="#000" stroke-width="1"/><circle cx="140" cy="52" r="4" fill="#fff" stroke="#000" stroke-width="1"/><circle cx="170" cy="52" r="4" fill="#fff" stroke="#000" stroke-width="1"/><path d="M102.8 49.2 L110 42" fill="none" stroke="#2d7d7d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M102.8 54.8 L109 61" fill="none" stroke="#2d7d7d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M100 56 L99 66" fill="none" stroke="#a0522d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><text x="190" y="36" font-family="sans-serif" font-size="7" fill="#555" text-anchor="end">joint bar (removed)</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">SIDE</text></symbol>
+<symbol id="rd-jointbar" viewBox="0 0 240 100"><rect x="10" y="22" width="108" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="10" y="38" width="108" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="10" y="68" width="108" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="122" y="22" width="108" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="122" y="38" width="108" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="122" y="68" width="108" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="50" y="39" width="140" height="26" rx="3" fill="#8a8a8a" stroke="#000" stroke-width="1.2"/><path d="M74.3 54.5 L70 57 L65.7 54.5 L65.7 49.5 L70 47 L74.3 49.5 Z" fill="#666" stroke="#000" stroke-width="1"/><path d="M104.3 54.5 L100 57 L95.7 54.5 L95.7 49.5 L100 47 L104.3 49.5 Z" fill="#666" stroke="#000" stroke-width="1"/><path d="M144.3 54.5 L140 57 L135.7 54.5 L135.7 49.5 L140 47 L144.3 49.5 Z" fill="#666" stroke="#000" stroke-width="1"/><path d="M174.3 54.5 L170 57 L165.7 54.5 L165.7 49.5 L170 47 L174.3 49.5 Z" fill="#666" stroke="#000" stroke-width="1"/><path d="M120 39 L118 45 L121 50 L119 55" fill="none" stroke="#2d7d7d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 13 L121 40" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="153" y="11" font-family="sans-serif" font-size="8" fill="#555" text-anchor="start">crack at mid-length</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">SIDE</text></symbol>
+<symbol id="rd-loosebolts" viewBox="0 0 240 100"><rect x="10" y="22" width="108" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="10" y="38" width="108" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="10" y="68" width="108" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="122" y="22" width="108" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="122" y="38" width="108" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="122" y="68" width="108" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="50" y="39" width="140" height="26" rx="3" fill="#8a8a8a" stroke="#000" stroke-width="1.2"/><path d="M74.3 54.5 L70 57 L65.7 54.5 L65.7 49.5 L70 47 L74.3 49.5 Z" fill="#666" stroke="#000" stroke-width="1"/><path d="M144.3 54.5 L140 57 L135.7 54.5 L135.7 49.5 L140 47 L144.3 49.5 Z" fill="#666" stroke="#000" stroke-width="1"/><path d="M104.3 54.5 L100 57 L95.7 54.5 L95.7 49.5 L100 47 L104.3 49.5 Z" fill="#2d7d7d" stroke="#000" stroke-width="1"/><path d="M100 57 L101 72" fill="none" stroke="#a0522d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 44 A11 11 0 0 1 108 44" fill="none" stroke="#2d7d7d" stroke-width="1.4"/><path d="M108 44 l-1 -4 l-3 3 Z" fill="#2d7d7d"/><circle cx="170" cy="52" r="4.5" fill="#fff" stroke="#2d7d7d" stroke-width="2"/><path d="M80 12 L98 44" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="77" y="10" font-family="sans-serif" font-size="8" fill="#555" text-anchor="end">loose</text><path d="M186 12 L172 47" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="189" y="10" font-family="sans-serif" font-size="8" fill="#555" text-anchor="start">missing</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">SIDE</text></symbol>
+<symbol id="rd-weld" viewBox="0 0 240 100"><rect x="10" y="22" width="220" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="10" y="38" width="220" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="10" y="68" width="220" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="111" y="35" width="18" height="40" rx="3" fill="#9a9a9a" stroke="#000" stroke-width="1"/><path d="M96 21 Q120 27 144 21 Z" fill="#fff"/><path d="M96 22 Q120 26 144 22" fill="none" stroke="#2d7d7d" stroke-width="2"/><path d="M120 40 L118 48 L121 56 L119 64" fill="none" stroke="#2d7d7d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 12 L136 23" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="153" y="10" font-family="sans-serif" font-size="8" fill="#555" text-anchor="start">dip over weld</text><text x="134" y="84" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">weld collar</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">SIDE</text></symbol>
+<symbol id="rd-break" viewBox="0 0 240 100"><path d="M10 22 L116 22 L114 28 L118 34 L115 41 L119 48 L116 56 L118 64 L115 72 L117 76 L10 76 Z" fill="#cfcfcf" stroke="#000" stroke-width="1.2"/><path d="M124 25 L122 31 L126 37 L123 44 L127 51 L124 59 L126 67 L123 75 L125 79 L230 79 L230 25 Z" fill="#cfcfcf" stroke="#000" stroke-width="1.2"/><rect x="10" y="22" width="106" height="16" fill="#bdbdbd" stroke="none"/><rect x="10" y="68" width="106" height="8" fill="#bdbdbd" stroke="none"/><rect x="126" y="25" width="104" height="16" fill="#bdbdbd" stroke="none"/><rect x="126" y="71" width="104" height="8" fill="#bdbdbd" stroke="none"/><path d="M10 38 L115 38" fill="none" stroke="#000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 68 L115 68" fill="none" stroke="#000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><path d="M126 41 L230 41" fill="none" stroke="#000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><path d="M126 71 L230 71" fill="none" stroke="#000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><path d="M116 22 L114 28 L118 34 L115 41 L119 48 L116 56 L118 64 L115 72 L117 76" fill="none" stroke="#2d7d7d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M124 25 L122 31 L126 37 L123 44 L127 51 L124 59 L126 67 L123 75 L125 79" fill="none" stroke="#2d7d7d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 22 L116 22" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 76 L117 76" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M124 25 L230 25" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M125 79 L230 79" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M140 12 L126 24" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="143" y="10" font-family="sans-serif" font-size="8" fill="#555" text-anchor="start">gap + step</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">SIDE</text></symbol>
+<symbol id="rd-headweb" viewBox="0 0 240 100"><rect x="10" y="22" width="220" height="16" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="10" y="38" width="220" height="30" fill="#cfcfcf" stroke="#000" stroke-width="1"/><rect x="10" y="68" width="220" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M60 38.5 L90 39.5 L120 38 L150 39.5 L185 38.5" fill="none" stroke="#2d7d7d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M75 40 L75.5 47" fill="none" stroke="#a0522d" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 40 L112.5 47" fill="none" stroke="#a0522d" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M160 40 L160.5 47" fill="none" stroke="#a0522d" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 12 L140 37" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="153" y="10" font-family="sans-serif" font-size="8" fill="#555" text-anchor="start">crack along the fillet</text><text x="120" y="95" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">SIDE</text></symbol>
+<symbol id="rd-base" viewBox="0 0 240 100"><rect x="10" y="10" width="220" height="80" fill="#d6d6d6" stroke="#000" stroke-width="0.8" stroke-dasharray="4 2"/><rect x="10" y="24" width="220" height="52" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="10" y="37" width="220" height="26" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="148" y="70" width="18" height="16" fill="#8a8a8a" stroke="#000" stroke-width="1"/><path d="M108 76 A12 12 0 0 1 132 76 Z" fill="#d6d6d6" stroke="none"/><path d="M108 76 A12 12 0 0 1 132 76" fill="none" stroke="#2d7d7d" stroke-width="2.2"/><text x="178" y="84" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">clip</text><text x="14" y="96" font-family="sans-serif" font-size="8" fill="#555" text-anchor="start">piece broken out of the toe</text><path d="M70 90 L110 75" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="120" y="7" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">TOP (base showing)</text></symbol>
+<symbol id="rd-corrosion" viewBox="0 0 240 100"><path d="M145 84 L145 80 L125 74 L125 40 L136 35 L136 22 L132 18 L108 18 L104 22 L104 35 L115 40 L115 74 L95 80 L95 84 Z" fill="#8fc2c2" stroke="#000" stroke-width="0.8" stroke-dasharray="2 1.5"/><path d="M145 84 L145 81.8 L125 75 L125 40 L136 35 L136 22 L132 18 L108 18 L104 22 L104 35 L115 40 L115 75 L95 81.8 L95 84 Z" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><circle cx="99" cy="80.8" r="1.6" fill="#2d7d7d" stroke="#000" stroke-width="0.5"/><circle cx="103" cy="79.4" r="1.6" fill="#2d7d7d" stroke="#000" stroke-width="0.5"/><circle cx="108" cy="77.8" r="1.6" fill="#2d7d7d" stroke="#000" stroke-width="0.5"/><circle cx="133" cy="77.8" r="1.6" fill="#2d7d7d" stroke="#000" stroke-width="0.5"/><circle cx="138" cy="79.4" r="1.6" fill="#2d7d7d" stroke="#000" stroke-width="0.5"/><circle cx="142" cy="80.8" r="1.6" fill="#2d7d7d" stroke="#000" stroke-width="0.5"/><circle cx="96" cy="82.5" r="1.6" fill="#2d7d7d" stroke="#000" stroke-width="0.5"/><circle cx="145" cy="82.5" r="1.6" fill="#2d7d7d" stroke="#000" stroke-width="0.5"/><rect x="80" y="84" width="80" height="6" fill="#d6d6d6" stroke="#000" stroke-width="1"/><path d="M82 66 L98 80" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="79" y="64" font-family="sans-serif" font-size="8" fill="#555" text-anchor="end">thinned, pitted toe</text><text x="120" y="97" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">END</text></symbol>
+<symbol id="rd-notseated" viewBox="0 0 240 100"><rect x="70" y="84" width="100" height="7" fill="#d6d6d6" stroke="#000" stroke-width="1"/><g transform="rotate(-3 95 84)"><path d="M145 84 L145 80 L125 74 L125 40 L136 35 L136 22 L132 18 L108 18 L104 22 L104 35 L115 40 L115 74 L95 80 L95 84 Z" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="95" y="82.5" width="30" height="1.5" fill="#333"/></g><path d="M118 84 L145 84 L145 81.4 Z" fill="#8fc2c2" stroke="#000" stroke-width="0.8"/><circle cx="148" cy="86" r="0.9" fill="#7a5a2a"/><circle cx="151" cy="86" r="0.9" fill="#7a5a2a"/><circle cx="153" cy="86" r="0.9" fill="#7a5a2a"/><circle cx="156" cy="86" r="0.9" fill="#7a5a2a"/><circle cx="150" cy="86" r="0.9" fill="#7a5a2a"/><circle cx="154" cy="86" r="0.9" fill="#7a5a2a"/><path d="M100 10 Q120 2 140 10" fill="none" stroke="#2d7d7d" stroke-width="1.4"/><path d="M100 10 l1 -4 l3 3 Z M140 10 l-1 -4 l-3 3 Z" fill="#2d7d7d"/><text x="236" y="62" font-family="sans-serif" font-size="8" fill="#555" text-anchor="end">gap, fines pumping out</text><path d="M200 64 L150 82" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><text x="120" y="98" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">END</text></symbol>
+<symbol id="rd-creep" viewBox="0 0 240 100"><rect x="10" y="10" width="220" height="80" fill="#d6d6d6" stroke="#000" stroke-width="0.8" stroke-dasharray="4 2"/><rect x="10" y="24" width="220" height="52" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="10" y="37" width="220" height="26" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="108" y="14" width="18" height="12" fill="#8a8a8a" stroke="#000" stroke-width="1"/><rect x="108" y="74" width="18" height="12" fill="#8a8a8a" stroke="#000" stroke-width="1"/><path d="M100 80 L100 90" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M128 24 L128 76" fill="none" stroke="#2d7d7d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M100 18 L100 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M101 50 L125 50" fill="none" stroke="#2d7d7d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M127 50 l-5 -3 v6 Z" fill="#2d7d7d"/><text x="100" y="8" font-family="sans-serif" font-size="7" fill="#555" text-anchor="middle">mark on support</text><text x="150" y="47" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">mark on rail</text><text x="120" y="98" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">TOP</text></symbol>
+<symbol id="rd-alignment" viewBox="0 0 240 100"><path d="M10 30 L230 30" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 30 L230 30" fill="none" stroke="#bdbdbd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 70 L15 70.5 L20 71 L25 71.5 L30 72 L35 72.4 L40 72.9 L45 73.4 L50 73.8 L55 74.2 L60 74.6 L65 74.9 L70 75.3 L75 75.6 L80 75.9 L85 76.1 L90 76.4 L95 76.6 L100 76.7 L105 76.8 L110 76.9 L115 77 L120 77 L125 77 L130 76.9 L135 76.8 L140 76.7 L145 76.6 L150 76.4 L155 76.1 L160 75.9 L165 75.6 L170 75.3 L175 74.9 L180 74.6 L185 74.2 L190 73.8 L195 73.4 L200 72.9 L205 72.4 L210 72 L215 71.5 L220 71 L225 70.5 L230 70" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 70 L15 70.5 L20 71 L25 71.5 L30 72 L35 72.4 L40 72.9 L45 73.4 L50 73.8 L55 74.2 L60 74.6 L65 74.9 L70 75.3 L75 75.6 L80 75.9 L85 76.1 L90 76.4 L95 76.6 L100 76.7 L105 76.8 L110 76.9 L115 77 L120 77 L125 77 L130 76.9 L135 76.8 L140 76.7 L145 76.6 L150 76.4 L155 76.1 L160 75.9 L165 75.6 L170 75.3 L175 74.9 L180 74.6 L185 74.2 L190 73.8 L195 73.4 L200 72.9 L205 72.4 L210 72 L215 71.5 L220 71 L225 70.5 L230 70" fill="none" stroke="#2d7d7d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 70 L230 70" fill="none" stroke="#000" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3"/><path d="M40 33 L40 69.9" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 33 l-2.5 4 h5 Z M40 69.9 l-2.5 -4 h5 Z" fill="#000"/><path d="M120 33 L120 74" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 33 l-2.5 4 h5 Z M120 74 l-2.5 -4 h5 Z" fill="#000"/><text x="46" y="52" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">span</text><text x="126" y="52" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">span</text><text x="120" y="96" font-family="sans-serif" font-size="8" fill="#555" text-anchor="middle">PLAN, both rails (bow exaggerated)</text></symbol>
+<symbol id="rd-icon" viewBox="0 0 24 24">
+  <path d="M8 2 H16 L17 4 V7 L14 8.5 V16 L20 18 V21 H4 V18 L10 16 V8.5 L7 7 V4 Z" fill="#000"/>
+  <path d="M12.6 2 L11.4 4.6 L12.8 6.4 L11.6 8.6" fill="none" stroke="#fff" stroke-width="1.4"/>
+</symbol>
+<!-- ===== END RAIL DEFECTS ===== -->
 </svg>
 </body>
 </html>

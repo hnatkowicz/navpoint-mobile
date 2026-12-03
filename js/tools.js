@@ -752,9 +752,11 @@ NP.buildSearchIndex = function () {
     if (tpl.id === "home") return;
     const frag = tpl.content;
     const title = tpl.dataset.title || tpl.id;
-    // small text pieces we can show as "found in"
-    const bits = [...frag.querySelectorAll("h2,h3,figcaption strong,th,td,li,label > span,p,button span,summary")]
-      .map((el) => el.textContent.replace(/\s+/g, " ").trim()).filter((t) => t && t.length < 200);
+    // small text pieces we can show as "found in", and the id of the block each sits in (for jumping to it)
+    const bitEls = [...frag.querySelectorAll("h2,h3,.aka,figcaption strong,th,td,li,label > span,p,button span,summary")]
+      .map((el) => ({ t: el.textContent.replace(/\s+/g, " ").trim(), a: el.closest("[id]") ? el.closest("[id]").id : "", h: el.matches("h2,h3,.aka,figcaption strong") }))
+      .filter((b) => b.t && b.t.length < 200);
+    const bits = bitEls.map((b) => b.t), anchors = bitEls.map((b) => b.a), heads = bitEls.map((b) => b.h);
     let extra = (NP.SEARCH_WORDS && NP.SEARCH_WORDS[tpl.id]) || "";
     if (tpl.id === "ref-wshapes" && NP.W_SHAPES) extra += " " + NP.W_SHAPES.map((r) => r.type).join(" ");
     if (tpl.id === "rig-wirerope" && NP.WIRE_ROPE) extra += " " + NP.WIRE_ROPE.map((r) => r.d).join(" ");
@@ -762,7 +764,7 @@ NP.buildSearchIndex = function () {
       id: tpl.id, title,
       t: norm(title), k: norm(extra),
       h: norm([...frag.querySelectorAll("h1,h2,h3,figcaption strong")].map((e) => e.textContent).join(" | ")),
-      b: norm(frag.textContent), bits, nbits: bits.map(norm),
+      b: norm(frag.textContent), bits, anchors, heads, nbits: bits.map(norm),
     });
   });
   NP.searchIndex = { pages, norm };
@@ -787,13 +789,14 @@ NP.search = function (query) {
     }
     if (!all) continue;
     if (p.t.startsWith(words[0])) score += 10;
-    // best "found in" line: one that holds the most query words
-    let snip = "", best = 0;
+    // best "found in" line: one that holds the most query words; a heading or name wins a tie
+    let snip = "", best = 0, focus = "";
     p.nbits.forEach((nb, i) => {
-      const n = words.filter((w) => nb.includes(w)).length;
-      if (n > best && norm(p.bits[i]) !== p.t) { best = n; snip = p.bits[i]; }
+      const hits = words.filter((w) => nb.includes(w)).length;
+      const n = hits ? hits + (p.heads[i] ? 0.5 : 0) : 0;
+      if (n > best && norm(p.bits[i]) !== p.t) { best = n; snip = p.bits[i]; focus = p.anchors[i]; }
     });
-    out.push({ id: p.id, title: p.title, score, snip });
+    out.push({ id: p.id, title: p.title, score, snip, focus });
   }
   // Drop a menu page (e.g. "Rigging") when the page it links to is already in the results
   const ids = new Set(out.map((r) => r.id));
@@ -828,7 +831,7 @@ NP.tools["home"] = function () {
       return;
     }
     resEl.innerHTML = `<div class="results">` + results.map((r) =>
-      `<button type="button" data-nav="${esc(r.id)}"><b>${mark(r.title, r.words)}</b>` +
+      `<button type="button" data-nav="${esc(r.id)}"${r.focus ? ` data-focus="${esc(r.focus)}"` : ""}><b>${mark(r.title, r.words)}</b>` +
       (crumb(r.id) ? `<small>${esc(crumb(r.id))}</small>` : "") +
       (r.snip ? `<span>${mark(r.snip.length > 90 ? r.snip.slice(0, 88) + "…" : r.snip, r.words)}</span>` : "") +
       `</button>`).join("") + `</div>`;

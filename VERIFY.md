@@ -60,8 +60,9 @@ Work down the list. When a row is confirmed (or corrected), tick it and fill in
 Exact conversions (inch/mm, psi/bar, HP/kW, the 1714 hydraulic HP constant) are
 standard definitions and don't need checking.
 
-## 5. Rail drawings
+## 5. Rail pages
 
 | ✓ | Item | Where | Checked |
 |---|------|-------|---------|
 | [ ] | 13 clip and fastener drawings match what you see in the field | Rail → Clips & Fasteners (`scripts/rail-fasteners-svg.py`) | |
+| [ ] | 27 rail defect descriptions and drawings | Rail → Rail Defects (`index.html`, `scripts/rail-defects-svg.py`) | |
