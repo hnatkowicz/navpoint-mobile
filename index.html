@@ -23,6 +23,9 @@
       <svg class="logo" aria-hidden="true"><use href="#np-logo"></use></svg>
       <h1 class="title">NavPoint Mobile</h1>
       <span id="offlineBadge" class="badge" hidden>Offline</span>
+      <button class="home-btn back-btn" type="button" id="backBtn" aria-label="Back" hidden>
+        <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M10 1.5 L2 7 L10 12.5 Z" fill="#fff"/></svg>
+      </button>
       <button class="home-btn" type="button" data-nav="home">Home</button>
     </div>
     <div class="stripe" aria-hidden="true"></div>
@@ -80,10 +83,13 @@
   <section class="card">
     <h1>Rigging</h1>
     <nav class="menu" aria-label="Rigging">
+      <button type="button" data-nav="rig-basics"><svg aria-hidden="true"><use href="#rb-basics-icon"></use></svg><span>Rigging Basics</span></button>
+      <button type="button" data-nav="rig-critical"><svg aria-hidden="true"><use href="#rb-critical-icon"></use></svg><span>Critical Lift Check</span></button>
       <button type="button" data-nav="rig-angles"><svg aria-hidden="true"><use href="#angle-icon"></use></svg><span>Load Angles / Sling Tension</span></button>
+      <button type="button" data-nav="rig-signals"><svg aria-hidden="true"><use href="#hs-icon"></use></svg><span>Crane Hand Signals</span></button>
+      <button type="button" data-nav="rig-wirerope"><svg aria-hidden="true"><use href="#wire-rope-icon"></use></svg><span>Wire Rope</span></button>
       <button type="button" data-nav="rig-inspection"><svg aria-hidden="true"><use href="#rig-icon"></use></svg><span>Hardware &amp; Sling Inspection</span></button>
     </nav>
-    <p class="note">Wire rope and rigging basics pages are planned.</p>
   </section>
 </template>
 
@@ -110,9 +116,6 @@
       <button type="button" data-nav="ref-utilities"><svg aria-hidden="true"><use href="#shovel-icon"></use></svg><span>Utility Markings</span></button>
       <button type="button" data-nav="ref-powerlines"><svg aria-hidden="true"><use href="#power-icon"></use></svg><span>Line Voltage Clearance</span></button>
       <button type="button" data-nav="ref-risk"><svg aria-hidden="true"><use href="#matrix-icon"></use></svg><span>Risk Matrix</span></button>
-      <a class="menu-link" href="https://www.portlandbolt.com/technical/bolt-torque-chart/" target="_blank" rel="noopener">
-        <svg aria-hidden="true"><use href="#web-icon"></use></svg><span>Portland Bolt Torque Chart <small>(needs signal)</small></span><svg aria-hidden="true"><use href="#arrow-icon"></use></svg>
-      </a>
     </nav>
   </section>
 </template>
@@ -407,6 +410,264 @@
 </template>
 
 <!-- ======================= RIGGING ======================= -->
+<template id="rig-basics" data-title="Rigging Basics">
+  <section class="card">
+    <h1>Rigging Basics</h1>
+    <p class="note" style="margin-top:0">A field reminder, not a substitute for training or your site's lift procedures.</p>
+    <div class="callout stop">
+      <strong>STOP and ask first if:</strong>
+      <ul class="list">
+        <li>You don't know the weight</li>
+        <li>You can't see the load or the signal person</li>
+        <li>Rigging is damaged, untagged, or the tag can't be read</li>
+        <li>Power lines are nearby (<a href="#ref-powerlines">check clearance</a>)</li>
+        <li>Anyone is under or in the path of the load</li>
+        <li>Wind, footing, or the landing area looks wrong</li>
+        <li>You're unsure, for any reason. <strong>Anyone can call a stop.</strong></li>
+      </ul>
+    </div>
+    <button type="button" class="btn primary wide" data-nav="rig-critical">Is this a critical lift? Check →</button>
+  </section>
+
+  <section class="card">
+    <h2>Before the Lift</h2>
+    <ol class="list">
+      <li><strong>How heavy?</strong> Tag, drawing, or nameplate. Estimate with <a href="#calc-weight">Weight Estimate</a> or <a href="#calc-concrete">Concrete Weight</a>. Add rigging and hook-block weight.</li>
+      <li><strong>Where's the center of gravity?</strong> The hook goes directly above it.</li>
+      <li><strong>Is the rigging rated and inspected?</strong> <a href="#rig-inspection">Inspection criteria</a></li>
+      <li><strong>Is the path and landing zone clear?</strong> Blocking or cribbing ready.</li>
+      <li><strong>Who is the one signal person,</strong> and how are you communicating?</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Hitches</h2>
+    <div class="rb-grid">
+      <figure><svg viewBox="0 0 90 110" role="img" aria-label="Vertical hitch"><use href="#rb-hitch-vertical"></use></svg><figcaption><strong>Vertical</strong><br>Straight line to one lift point.</figcaption></figure>
+      <figure><svg viewBox="0 0 90 110" role="img" aria-label="Choker hitch"><use href="#rb-hitch-choker"></use></svg><figcaption><strong>Choker</strong><br>Wraps and chokes the load. Lower capacity; poor control.</figcaption></figure>
+      <figure><svg viewBox="0 0 90 110" role="img" aria-label="Basket hitch"><use href="#rb-hitch-basket"></use></svg><figcaption><strong>Basket</strong><br>Cradles the load. Can tip if unbalanced.</figcaption></figure>
+    </div>
+    <div class="callout"><strong>Read the sling tag.</strong> Capacity is different for each hitch, and the tag lists them. No tag, no lift.</div>
+  </section>
+
+  <section class="card">
+    <h2>Sling Angles</h2>
+    <ul class="list">
+      <li><strong>60° or more</strong> from horizontal: good.</li>
+      <li><strong>45°</strong>: each leg carries about 1.4× its share.</li>
+      <li><strong>30°</strong>: each leg carries 2× its share. Don't go lower.</li>
+    </ul>
+    <p><button type="button" class="btn" data-nav="rig-angles">Load Angles calculator →</button></p>
+  </section>
+
+  <section class="card">
+    <h2>Hardware</h2>
+    <div class="rb-pairs">
+      <div class="rb-pair">
+        <figure><svg viewBox="0 0 70 100" role="img" aria-label="Shackle loaded in line: correct"><use href="#rb-shackle-ok"></use></svg><figcaption class="ok">✔ In line</figcaption></figure>
+        <figure><svg viewBox="0 0 70 100" role="img" aria-label="Shackle side-loaded: wrong"><use href="#rb-shackle-bad"></use></svg><figcaption class="bad">✘ Side load</figcaption></figure>
+        <p><strong>Shackles:</strong> load in line through the bow and pin. Pin fully seated; screw pins snug.</p>
+      </div>
+      <div class="rb-pair">
+        <figure><svg viewBox="0 0 70 100" role="img" aria-label="Hook loaded in the bowl: correct"><use href="#rb-hook-ok"></use></svg><figcaption class="ok">✔ In the bowl</figcaption></figure>
+        <figure><svg viewBox="0 0 70 100" role="img" aria-label="Hook loaded on the tip: wrong"><use href="#rb-hook-bad"></use></svg><figcaption class="bad">✘ On the tip</figcaption></figure>
+        <p><strong>Hooks:</strong> load seated in the bowl, latch closed. Never tip-load.</p>
+      </div>
+      <div class="rb-pair">
+        <figure><svg viewBox="0 0 70 100" role="img" aria-label="Shouldered eyebolt, angled pull: correct"><use href="#rb-eyebolt-ok"></use></svg><figcaption class="ok">✔ Shouldered</figcaption></figure>
+        <figure><svg viewBox="0 0 70 100" role="img" aria-label="Plain shank eyebolt, angled pull: wrong"><use href="#rb-eyebolt-bad"></use></svg><figcaption class="bad">✘ Plain shank</figcaption></figure>
+        <p><strong>Eyebolts:</strong> angled pulls only on shouldered eyebolts, seated flush and pulled in the plane of the eye. Capacity drops with angle: check the maker's chart.</p>
+      </div>
+    </div>
+    <p><strong>Softeners:</strong> protect slings at every sharp edge.</p>
+  </section>
+
+  <section class="card">
+    <h2>Hoists &amp; Forklifts</h2>
+    <ul class="list">
+      <li><strong>Chain &amp; lever hoists:</strong> hang from a rated anchor point. Pull in line; no side pulls.</li>
+      <li>Load chain straight, not twisted. <strong>Never wrap the load chain around the load</strong> as a sling.</li>
+      <li><strong>Lever hoists:</strong> no cheater bars. If it takes more than one person's normal effort, stop: it's overloaded or jammed.</li>
+      <li><strong>Forklifts:</strong> don't hang loads from the forks unless using a rated attachment approved by the forklift maker.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>During the Lift</h2>
+    <ul class="list">
+      <li><strong>Test lift:</strong> raise a few inches, stop, check balance and rigging.</li>
+      <li>Hands out of pinch points. Tag lines <strong>never</strong> wrapped around a hand.</li>
+      <li>Never under the load, or between the load and anything solid.</li>
+      <li>One signal person. A <strong>stop</strong> signal from anyone is obeyed. <a href="#rig-signals">Hand signals</a></li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>After the Lift</h2>
+    <ul class="list">
+      <li>Inspect and store rigging off the ground, out of weather and chemicals.</li>
+      <li>Damaged gear: tag it out and remove it from service. <a href="#rig-inspection">Inspection criteria</a></li>
+    </ul>
+  </section>
+</template>
+
+<template id="rig-signals" data-title="Crane Hand Signals">
+  <section class="card">
+    <h1>Crane Hand Signals</h1>
+    <div class="tabs" role="tablist" aria-label="Crane type">
+      <button type="button" role="tab" data-tab="mobile" aria-selected="true">Mobile</button>
+      <button type="button" role="tab" data-tab="overhead" aria-selected="false">Overhead</button>
+    </div>
+    <p data-panel="mobile"><strong>Mobile cranes</strong> (ASME B30.5).</p>
+    <p data-panel="overhead" hidden><strong>Overhead &amp; gantry cranes</strong> (ASME B30.2).</p>
+    <p>Drawn the way the <strong>operator sees you</strong>: your right arm is on the left of the picture.</p>
+    <div class="callout stop">
+      <ul>
+        <li><strong>One</strong> designated signal person gives signals.</li>
+        <li><strong>Anyone</strong> can signal STOP, and it is always obeyed.</li>
+        <li>Agree on signals with the operator before the lift. Lost sight of each other? Stop until you have it back, or use a radio.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="card" data-panel="mobile">
+    <h2>Any time</h2>
+    <div class="hs-grid">
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Stop"><use href="#hs-stop"></use></svg>
+        <figcaption><strong>Stop</strong>Arm out, palm down. Swing arm back and forth level.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Emergency Stop"><use href="#hs-estop"></use></svg>
+        <figcaption><strong>Emergency Stop</strong>Both arms out, palms down. Swing both arms back and forth level.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Dog Everything"><use href="#hs-dog"></use></svg>
+        <figcaption><strong>Dog Everything</strong>Hands clasped in front of the body. Hold all motion.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Move Slowly"><use href="#hs-slow"></use></svg>
+        <figcaption><strong>Move Slowly</strong>Give any signal with one hand. Hold the other hand still in front of it (hoist slowly shown).</figcaption></figure>
+    </div>
+  </section>
+  <section class="card" data-panel="mobile">
+    <h2>Hoist</h2>
+    <div class="hs-grid">
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Hoist"><use href="#hs-hoist"></use></svg>
+        <figcaption><strong>Hoist</strong>Forearm up, forefinger up. Small horizontal circles.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Lower"><use href="#hs-lower"></use></svg>
+        <figcaption><strong>Lower</strong>Arm down, forefinger down. Small horizontal circles.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Use Main Hoist"><use href="#hs-main"></use></svg>
+        <figcaption><strong>Use Main Hoist</strong>Tap fist on head, then give the regular signals.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Use Whipline"><use href="#hs-whip"></use></svg>
+        <figcaption><strong>Use Whipline</strong>Tap elbow with the other hand, then give the regular signals. (Auxiliary hoist.)</figcaption></figure>
+    </div>
+  </section>
+  <section class="card" data-panel="mobile">
+    <h2>Boom</h2>
+    <div class="hs-grid">
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Raise Boom"><use href="#hs-boom-up"></use></svg>
+        <figcaption><strong>Raise Boom</strong>Arm out, fingers closed, thumb up.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Lower Boom"><use href="#hs-boom-down"></use></svg>
+        <figcaption><strong>Lower Boom</strong>Arm out, fingers closed, thumb down.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Swing"><use href="#hs-swing"></use></svg>
+        <figcaption><strong>Swing</strong>Arm out, point the finger in the direction to swing.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Raise Boom and Lower Load"><use href="#hs-boom-up-load-down"></use></svg>
+        <figcaption><strong>Raise Boom &amp; Lower Load</strong>Arm out, thumb up. Flex fingers in and out as long as you want the load to move.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Lower Boom and Raise Load"><use href="#hs-boom-down-load-up"></use></svg>
+        <figcaption><strong>Lower Boom &amp; Raise Load</strong>Arm out, thumb down. Flex fingers in and out as long as you want the load to move.</figcaption></figure>
+    </div>
+  </section>
+  <section class="card" data-panel="mobile">
+    <h2>Telescoping Boom</h2>
+    <div class="hs-grid">
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Extend Boom"><use href="#hs-extend"></use></svg>
+        <figcaption><strong>Extend Boom</strong>Both fists in front of the body, thumbs pointing out.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Retract Boom"><use href="#hs-retract"></use></svg>
+        <figcaption><strong>Retract Boom</strong>Both fists in front of the body, thumbs pointing at each other.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Extend Boom (one hand)"><use href="#hs-extend-1"></use></svg>
+        <figcaption><strong>Extend Boom (one hand)</strong>Fist in front of the chest, thumb tapping the chest.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Retract Boom (one hand)"><use href="#hs-retract-1"></use></svg>
+        <figcaption><strong>Retract Boom (one hand)</strong>Fist in front of the chest, thumb pointing out, heel of the fist tapping the chest.</figcaption></figure>
+    </div>
+  </section>
+  <section class="card" data-panel="mobile">
+    <h2>Travel</h2>
+    <div class="hs-grid">
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Travel"><use href="#hs-travel"></use></svg>
+        <figcaption><strong>Travel</strong>Arm forward, hand open and slightly raised. Push in the direction to travel.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Travel, Both Tracks (crawler)"><use href="#hs-travel-both"></use></svg>
+        <figcaption><strong>Travel, Both Tracks (crawler)</strong>Both fists in front of the body, circling each other: forward or back.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Travel, One Track (crawler)"><use href="#hs-travel-one"></use></svg>
+        <figcaption><strong>Travel, One Track (crawler)</strong>Raised fist locks the track on that side. Other fist circles vertically in front of the body to drive the other track.</figcaption></figure>
+    </div>
+  </section>
+  <section class="card" data-panel="overhead" hidden>
+    <h2>Any time</h2>
+    <div class="hs-grid">
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Stop"><use href="#hs-stop"></use></svg>
+        <figcaption><strong>Stop</strong>Arm out, palm down. Swing arm back and forth level.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Emergency Stop"><use href="#hs-estop"></use></svg>
+        <figcaption><strong>Emergency Stop</strong>Both arms out, palms down. Swing both arms back and forth level.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Move Slowly"><use href="#hs-slow"></use></svg>
+        <figcaption><strong>Move Slowly</strong>Give any signal with one hand. Hold the other hand still in front of it (hoist slowly shown).</figcaption></figure>
+    </div>
+  </section>
+  <section class="card" data-panel="overhead" hidden>
+    <h2>Hoist</h2>
+    <div class="hs-grid">
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Hoist"><use href="#hs-hoist"></use></svg>
+        <figcaption><strong>Hoist</strong>Forearm up, forefinger up. Small horizontal circles.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Lower"><use href="#hs-lower"></use></svg>
+        <figcaption><strong>Lower</strong>Arm down, forefinger down. Small horizontal circles.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Multiple Trolleys"><use href="#hs-multi"></use></svg>
+        <figcaption><strong>Multiple Trolleys</strong>One finger for the block marked 1, two fingers for block 2. Then give the regular signals.</figcaption></figure>
+    </div>
+  </section>
+  <section class="card" data-panel="overhead" hidden>
+    <h2>Travel</h2>
+    <p class="note"><strong>Bridge</strong> = the whole crane along the runway. <strong>Trolley</strong> = the hoist carriage along the bridge.</p>
+    <div class="hs-grid">
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Bridge Travel"><use href="#hs-travel"></use></svg>
+        <figcaption><strong>Bridge Travel</strong>Arm forward, hand open and slightly raised. Push in the direction to travel.</figcaption></figure>
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Trolley Travel"><use href="#hs-trolley"></use></svg>
+        <figcaption><strong>Trolley Travel</strong>Palm up, fingers closed, thumb pointing the way to go. Jerk the hand sideways.</figcaption></figure>
+    </div>
+  </section>
+  <section class="card" data-panel="overhead" hidden>
+    <h2>Magnet</h2>
+    <p class="note">This one comes <strong>from the operator</strong> to you.</p>
+    <div class="hs-grid">
+      <figure><svg viewBox="0 -8 100 113" role="img" aria-label="Magnet Is Disconnected"><use href="#hs-magnet"></use></svg>
+        <figcaption><strong>Magnet Is Disconnected</strong>Both hands spread apart, palms up.</figcaption></figure>
+    </div>
+  </section>
+  <section class="card">
+    <p class="note">Field reminder only. The chart posted at the crane and your site's procedures govern.</p>
+  </section>
+</template>
+
+<template id="rig-critical" data-title="Critical Lift Check">
+  <section class="card">
+    <h1>Critical Lift Check</h1>
+    <p>Any one of these makes it a <strong>critical lift</strong>.</p>
+    <div class="grid2">
+      <label class="field"><span>Load weight</span><input id="clLoad" autocomplete="off" placeholder="e.g., 12500"></label>
+      <label class="field"><span>Units</span>
+        <select id="clUnit">
+          <option value="lb" selected>lb</option>
+          <option value="ton">US tons</option>
+          <option value="kg">kg</option>
+        </select>
+      </label>
+    </div>
+    <label class="field"><span>Rigging + hook block weight (optional)</span><input id="clRig" autocomplete="off" placeholder="same units"></label>
+    <label class="field"><span>Crane rated capacity at this radius &amp; configuration</span><input id="clCap" autocomplete="off" placeholder="from the load chart, same units"></label>
+    <p class="note" style="margin-top:4px">Use the crane's <strong>load chart</strong> for the actual radius and setup, not the crane's maximum rating.</p>
+    <div class="error" id="clErr"></div>
+    <div class="cl-auto" id="clAuto"></div>
+    <div class="cl-checks" id="clChecks"></div>
+    <div class="cl-result" id="clResult"></div>
+    <div class="row">
+      <button type="button" class="btn primary" id="clCopy">Copy summary</button>
+      <button type="button" class="btn" id="clClear">Clear</button>
+    </div>
+    <p class="note" id="clCopied"></p>
+  </section>
+</template>
+
 <template id="rig-angles" data-title="Load Angles / Sling Tension">
   <section class="card">
     <h1>Load Angles / Sling Tension</h1>
@@ -475,6 +736,121 @@
         <tbody id="laFactorRows"></tbody>
       </table>
     </div>
+  </section>
+</template>
+
+<template id="rig-wirerope" data-title="Wire Rope">
+  <section class="card">
+    <h1>Wire Rope</h1>
+    <svg class="diagram" viewBox="0 0 100 100" role="img" aria-label="Wire rope cross-section: wires form strands, strands are laid around a core"><use href="#wr-anatomy"></use></svg>
+    <ul class="list">
+      <li><strong>Wire</strong>: the smallest piece.</li>
+      <li><strong>Strand</strong>: wires laid together (one strand is circled).</li>
+      <li><strong>Core</strong>: the center the strands are laid around (here, an IWRC).</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Reading a Rope Description</h2>
+    <p class="wr-spec"><span>3/4"</span> <span>6×26</span> <span>WS</span> <span>IWRC</span> <span>EIPS</span> <span>RRL</span></p>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <tbody>
+          <tr><th>3/4"</th><td>Nominal diameter</td></tr>
+          <tr><th>6×26</th><td>6 strands × 26 wires per strand (a member of the 6×19 class)</td></tr>
+          <tr><th>WS</th><td>Strand pattern: Warrington-Seale</td></tr>
+          <tr><th>IWRC</th><td>Core: independent wire rope core</td></tr>
+          <tr><th>EIPS</th><td>Grade: extra improved plow steel</td></tr>
+          <tr><th>RRL</th><td>Lay: right regular lay</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h2>Abbreviations</h2>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <tbody>
+          <tr><th>FC / IWRC / WSC</th><td>Fiber core / independent wire rope core / wire strand core</td></tr>
+          <tr><th>IPS / EIPS / EEIPS</th><td>Improved / extra improved / extra-extra improved plow steel (strength grades, lowest → highest)</td></tr>
+          <tr><th>RRL / LRL</th><td>Right / left regular lay</td></tr>
+          <tr><th>RLL / LLL</th><td>Right / left Lang lay</td></tr>
+          <tr><th>S / W / F / WS</th><td>Strand patterns: Seale / Warrington / Filler / Warrington-Seale</td></tr>
+          <tr><th>PRF</th><td>Preformed (strands shaped before laying; ends don't spring apart when cut)</td></tr>
+          <tr><th>Bright / Galv</th><td>Uncoated / zinc-coated wire</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Lay</h2>
+    <div class="wr-lays">
+      <figure><svg viewBox="0 0 60 160" role="img" aria-label="Right regular lay"><use href="#wr-rrl"></use></svg><figcaption><strong>Right Regular</strong><br>RRL · most common</figcaption></figure>
+      <figure><svg viewBox="0 0 60 160" role="img" aria-label="Left regular lay"><use href="#wr-lrl"></use></svg><figcaption><strong>Left Regular</strong><br>LRL</figcaption></figure>
+      <figure><svg viewBox="0 0 60 160" role="img" aria-label="Right Lang lay"><use href="#wr-rll"></use></svg><figcaption><strong>Right Lang</strong><br>RLL</figcaption></figure>
+      <figure><svg viewBox="0 0 60 160" role="img" aria-label="Left Lang lay"><use href="#wr-lll"></use></svg><figcaption><strong>Left Lang</strong><br>LLL</figcaption></figure>
+    </div>
+    <ul class="list">
+      <li><strong>Right or left:</strong> hold the rope vertical. Strands rising to the <strong>right</strong> (like the middle of a Z) = right lay. Rising to the left (like an S) = left lay.</li>
+      <li><strong>Regular lay:</strong> wires run roughly <strong>along</strong> the rope. Resists crushing and kinking; easier to handle.</li>
+      <li><strong>Lang lay:</strong> wires run <strong>across</strong> the rope at an angle. Better wear and fatigue life, but it untwists under load: both ends must be fixed against rotation.</li>
+      <li><strong>One lay</strong> = the length along the rope for one strand to make a full turn. On a 6-strand rope, count 6 strand crowns along one side. Broken-wire limits are counted per lay.</li>
+    </ul>
+    <p><button type="button" class="btn" data-nav="rig-inspection">Rejection criteria →</button></p>
+  </section>
+
+  <section class="card">
+    <h2>Construction Classes</h2>
+    <div class="wr-grid">
+      <figure><svg viewBox="0 0 100 100" role="img" aria-label="6x7 class cross-section"><use href="#wr-6x7-fc"></use></svg>
+        <figcaption><strong>6×7</strong> (3–14 wires/strand)<br>Few large wires: best abrasion resistance, least flexible.</figcaption></figure>
+      <figure><svg viewBox="0 0 100 100" role="img" aria-label="6x19 class cross-section"><use href="#wr-6x19-iwrc"></use></svg>
+        <figcaption><strong>6×19</strong> (15–26 wires/strand)<br>General purpose. Balance of wear and flexibility.</figcaption></figure>
+      <figure><svg viewBox="0 0 100 100" role="img" aria-label="6x37 class cross-section"><use href="#wr-6x37-iwrc"></use></svg>
+        <figcaption><strong>6×37</strong> (27–49 wires/strand)<br>Many small wires: more flexible, wears faster.</figcaption></figure>
+      <figure><svg viewBox="0 0 100 100" role="img" aria-label="8-strand cross-section"><use href="#wr-8x19-iwrc"></use></svg>
+        <figcaption><strong>8-strand</strong><br>More flexible than 6-strand; common on hoists. Less crush resistant.</figcaption></figure>
+      <figure><svg viewBox="0 0 100 100" role="img" aria-label="Rotation-resistant 19x7 cross-section"><use href="#wr-19x7"></use></svg>
+        <figcaption><strong>Rotation-resistant</strong> (e.g. 19×7)<br>Inner and outer strands laid in opposite directions. Easily damaged; handle with care.</figcaption></figure>
+    </div>
+    <p class="note">Drawings are schematic: the wire count is typical of the class, not exact.</p>
+  </section>
+
+  <section class="card">
+    <h2>Cores</h2>
+    <div class="wr-grid">
+      <figure><svg viewBox="0 0 100 100" role="img" aria-label="Fiber core"><use href="#wr-6x19-fc"></use></svg>
+        <figcaption><strong>FC</strong> – fiber core<br>Flexible; crushes more easily; not for high heat.</figcaption></figure>
+      <figure><svg viewBox="0 0 100 100" role="img" aria-label="Independent wire rope core"><use href="#wr-6x19-iwrc"></use></svg>
+        <figcaption><strong>IWRC</strong> – independent wire rope core<br>Most common in rigging. Stronger and more crush and heat resistant.</figcaption></figure>
+      <figure><svg viewBox="0 0 100 100" role="img" aria-label="Wire strand core"><use href="#wr-6x19-wsc"></use></svg>
+        <figcaption><strong>WSC</strong> – wire strand core<br>A single strand as the core; mostly small-diameter rope.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Measuring Diameter</h2>
+    <div class="wr-grid two">
+      <figure><svg viewBox="0 0 140 110" role="img" aria-label="Correct: caliper across opposite strand crowns"><use href="#wr-measure-ok"></use></svg>
+        <figcaption><strong>Right:</strong> across the crowns (widest point).</figcaption></figure>
+      <figure><svg viewBox="0 0 140 110" role="img" aria-label="Wrong: caliper across the flats"><use href="#wr-measure-bad"></use></svg>
+        <figcaption><strong>Wrong:</strong> across the flats reads small.</figcaption></figure>
+    </div>
+    <ul class="list">
+      <li>Measure in a few places, turning the caliper, and use the largest reading.</li>
+      <li>New rope is typically at or slightly over nominal (up to about +5%).</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Sizes: 6×19 / 6×37 class, IWRC, EIPS</h2>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Diameter</th><th>Approx. weight (lb/ft)</th><th>Min. breaking force (tons)</th></tr></thead>
+        <tbody id="wrRows"></tbody>
+      </table>
+    </div>
+    <div class="callout"><strong>Breaking force is not a working load.</strong> Working load = breaking force ÷ design factor (commonly 5:1 for wire rope). Use the rated capacity on the sling tag or the manufacturer's chart.</div>
+    <p class="note">Typical catalog values; check the manufacturer's data for the actual rope.</p>
   </section>
 </template>
 
@@ -1532,7 +1908,688 @@
       <path d="M12 2.5 A9.5 9.5 0 0 1 21.2 14.5" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round"/>
       <path d="M22.8 12.2 L21.2 15 L18.5 13.4" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
+
+    <!-- ===== WIRE ROPE (generated by scripts/wire-rope-svg.py) ===== -->
+<symbol id="ws7" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="49" fill="#fff" stroke="#000" stroke-width="2"/>
+<circle cx="50" cy="50" r="14.72" fill="#fff" stroke="#000" stroke-width="2.88"/>
+<circle cx="50" cy="18" r="14.72" fill="#fff" stroke="#000" stroke-width="2.88"/>
+<circle cx="77.71" cy="34" r="14.72" fill="#fff" stroke="#000" stroke-width="2.88"/>
+<circle cx="77.71" cy="66" r="14.72" fill="#fff" stroke="#000" stroke-width="2.88"/>
+<circle cx="50" cy="82" r="14.72" fill="#fff" stroke="#000" stroke-width="2.88"/>
+<circle cx="22.29" cy="66" r="14.72" fill="#fff" stroke="#000" stroke-width="2.88"/>
+<circle cx="22.29" cy="34" r="14.72" fill="#fff" stroke="#000" stroke-width="2.88"/>
+</symbol>
+<symbol id="ws19" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="49" fill="#fff" stroke="#000" stroke-width="2"/>
+<circle cx="50" cy="50" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="50" cy="30.8" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="66.63" cy="40.4" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="66.63" cy="59.6" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="50" cy="69.2" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="33.37" cy="59.6" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="33.37" cy="40.4" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="50" cy="11.6" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="69.2" cy="16.74" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="83.26" cy="30.8" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="88.4" cy="50" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="83.26" cy="69.2" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="69.2" cy="83.26" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="50" cy="88.4" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="30.8" cy="83.26" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="16.74" cy="69.2" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="11.6" cy="50" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="16.74" cy="30.8" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+<circle cx="30.8" cy="16.74" r="8.83" fill="#fff" stroke="#000" stroke-width="1.73"/>
+</symbol>
+<symbol id="ws37" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="49" fill="#fff" stroke="#000" stroke-width="2"/>
+<circle cx="50" cy="50" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="50" cy="36.29" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="61.88" cy="43.14" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="61.88" cy="56.86" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="50" cy="63.71" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="38.12" cy="56.86" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="38.12" cy="43.14" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="50" cy="22.57" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="63.71" cy="26.25" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="73.75" cy="36.29" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="77.43" cy="50" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="73.75" cy="63.71" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="63.71" cy="73.75" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="50" cy="77.43" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="36.29" cy="73.75" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="26.25" cy="63.71" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="22.57" cy="50" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="26.25" cy="36.29" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="36.29" cy="26.25" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="50" cy="8.86" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="64.07" cy="11.34" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="76.45" cy="18.48" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="85.63" cy="29.43" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="90.52" cy="42.86" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="90.52" cy="57.14" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="85.63" cy="70.57" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="76.45" cy="81.52" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="64.07" cy="88.66" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="50" cy="91.14" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="35.93" cy="88.66" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="23.55" cy="81.52" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="14.37" cy="70.57" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="9.48" cy="57.14" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="9.48" cy="42.86" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="14.37" cy="29.43" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="23.55" cy="18.48" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+<circle cx="35.93" cy="11.34" r="6.31" fill="#fff" stroke="#000" stroke-width="1.23"/>
+</symbol>
+<symbol id="wr-anatomy" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="49" fill="#e6e6e6" stroke="#999" stroke-width="1" stroke-dasharray="3 2"/>
+<use href="#ws7" x="44.67" y="44.67" width="10.67" height="10.67"/>
+<use href="#ws7" x="55.33" y="44.67" width="10.67" height="10.67"/>
+<use href="#ws7" x="50" y="53.9" width="10.67" height="10.67"/>
+<use href="#ws7" x="39.33" y="53.9" width="10.67" height="10.67"/>
+<use href="#ws7" x="34" y="44.67" width="10.67" height="10.67"/>
+<use href="#ws7" x="39.33" y="35.43" width="10.67" height="10.67"/>
+<use href="#ws7" x="50" y="35.43" width="10.67" height="10.67"/>
+<use href="#ws19" x="34.32" y="2.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="62.03" y="18.32" width="31.36" height="31.36"/>
+<circle cx="77.71" cy="34" r="15.84" fill="none" stroke="#2d7d7d" stroke-width="3"/>
+<use href="#ws19" x="62.03" y="50.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="34.32" y="66.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="6.61" y="50.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="6.61" y="18.32" width="31.36" height="31.36"/>
+</symbol>
+<symbol id="wr-6x7-fc" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="49" fill="#e6e6e6" stroke="#999" stroke-width="1" stroke-dasharray="3 2"/>
+<circle cx="50" cy="50" r="15.52" fill="#c9b48a" stroke="#000" stroke-width="1.5"/>
+<path d="M41.79 38.36 q4.11 -2 8.21 0 t8.21 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<path d="M39.25 42.24 q5.38 -2 10.75 0 t10.75 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<path d="M37.98 46.12 q6.01 -2 12.02 0 t12.02 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<path d="M37.58 50 q6.21 -2 12.42 0 t12.42 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<path d="M37.98 53.88 q6.01 -2 12.02 0 t12.02 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<path d="M39.25 57.76 q5.38 -2 10.75 0 t10.75 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<path d="M41.79 61.64 q4.11 -2 8.21 0 t8.21 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<use href="#ws7" x="34.32" y="2.32" width="31.36" height="31.36"/>
+<use href="#ws7" x="62.03" y="18.32" width="31.36" height="31.36"/>
+<use href="#ws7" x="62.03" y="50.32" width="31.36" height="31.36"/>
+<use href="#ws7" x="34.32" y="66.32" width="31.36" height="31.36"/>
+<use href="#ws7" x="6.61" y="50.32" width="31.36" height="31.36"/>
+<use href="#ws7" x="6.61" y="18.32" width="31.36" height="31.36"/>
+</symbol>
+<symbol id="wr-6x19-fc" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="49" fill="#e6e6e6" stroke="#999" stroke-width="1" stroke-dasharray="3 2"/>
+<circle cx="50" cy="50" r="15.52" fill="#c9b48a" stroke="#000" stroke-width="1.5"/>
+<path d="M41.79 38.36 q4.11 -2 8.21 0 t8.21 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<path d="M39.25 42.24 q5.38 -2 10.75 0 t10.75 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<path d="M37.98 46.12 q6.01 -2 12.02 0 t12.02 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<path d="M37.58 50 q6.21 -2 12.42 0 t12.42 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<path d="M37.98 53.88 q6.01 -2 12.02 0 t12.02 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<path d="M39.25 57.76 q5.38 -2 10.75 0 t10.75 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<path d="M41.79 61.64 q4.11 -2 8.21 0 t8.21 0" stroke="#8a7550" stroke-width="1" fill="none"/>
+<use href="#ws19" x="34.32" y="2.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="62.03" y="18.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="62.03" y="50.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="34.32" y="66.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="6.61" y="50.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="6.61" y="18.32" width="31.36" height="31.36"/>
+</symbol>
+<symbol id="wr-6x19-iwrc" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="49" fill="#e6e6e6" stroke="#999" stroke-width="1" stroke-dasharray="3 2"/>
+<use href="#ws7" x="44.67" y="44.67" width="10.67" height="10.67"/>
+<use href="#ws7" x="55.33" y="44.67" width="10.67" height="10.67"/>
+<use href="#ws7" x="50" y="53.9" width="10.67" height="10.67"/>
+<use href="#ws7" x="39.33" y="53.9" width="10.67" height="10.67"/>
+<use href="#ws7" x="34" y="44.67" width="10.67" height="10.67"/>
+<use href="#ws7" x="39.33" y="35.43" width="10.67" height="10.67"/>
+<use href="#ws7" x="50" y="35.43" width="10.67" height="10.67"/>
+<use href="#ws19" x="34.32" y="2.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="62.03" y="18.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="62.03" y="50.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="34.32" y="66.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="6.61" y="50.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="6.61" y="18.32" width="31.36" height="31.36"/>
+</symbol>
+<symbol id="wr-6x37-iwrc" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="49" fill="#e6e6e6" stroke="#999" stroke-width="1" stroke-dasharray="3 2"/>
+<use href="#ws7" x="44.67" y="44.67" width="10.67" height="10.67"/>
+<use href="#ws7" x="55.33" y="44.67" width="10.67" height="10.67"/>
+<use href="#ws7" x="50" y="53.9" width="10.67" height="10.67"/>
+<use href="#ws7" x="39.33" y="53.9" width="10.67" height="10.67"/>
+<use href="#ws7" x="34" y="44.67" width="10.67" height="10.67"/>
+<use href="#ws7" x="39.33" y="35.43" width="10.67" height="10.67"/>
+<use href="#ws7" x="50" y="35.43" width="10.67" height="10.67"/>
+<use href="#ws37" x="34.32" y="2.32" width="31.36" height="31.36"/>
+<use href="#ws37" x="62.03" y="18.32" width="31.36" height="31.36"/>
+<use href="#ws37" x="62.03" y="50.32" width="31.36" height="31.36"/>
+<use href="#ws37" x="34.32" y="66.32" width="31.36" height="31.36"/>
+<use href="#ws37" x="6.61" y="50.32" width="31.36" height="31.36"/>
+<use href="#ws37" x="6.61" y="18.32" width="31.36" height="31.36"/>
+</symbol>
+<symbol id="wr-8x19-iwrc" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="49" fill="#e6e6e6" stroke="#999" stroke-width="1" stroke-dasharray="3 2"/>
+<use href="#ws7" x="42.86" y="42.86" width="14.29" height="14.29"/>
+<use href="#ws7" x="57.14" y="42.86" width="14.29" height="14.29"/>
+<use href="#ws7" x="50" y="55.23" width="14.29" height="14.29"/>
+<use href="#ws7" x="35.71" y="55.23" width="14.29" height="14.29"/>
+<use href="#ws7" x="28.57" y="42.86" width="14.29" height="14.29"/>
+<use href="#ws7" x="35.71" y="30.48" width="14.29" height="14.29"/>
+<use href="#ws7" x="50" y="30.48" width="14.29" height="14.29"/>
+<use href="#ws19" x="36.98" y="2.27" width="26.04" height="26.04"/>
+<use href="#ws19" x="61.53" y="12.43" width="26.04" height="26.04"/>
+<use href="#ws19" x="71.7" y="36.98" width="26.04" height="26.04"/>
+<use href="#ws19" x="61.53" y="61.53" width="26.04" height="26.04"/>
+<use href="#ws19" x="36.98" y="71.7" width="26.04" height="26.04"/>
+<use href="#ws19" x="12.43" y="61.53" width="26.04" height="26.04"/>
+<use href="#ws19" x="2.27" y="36.98" width="26.04" height="26.04"/>
+<use href="#ws19" x="12.43" y="12.43" width="26.04" height="26.04"/>
+</symbol>
+<symbol id="wr-6x19-wsc" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="49" fill="#e6e6e6" stroke="#999" stroke-width="1" stroke-dasharray="3 2"/>
+<use href="#ws7" x="34.48" y="34.48" width="31.04" height="31.04"/>
+<use href="#ws19" x="34.32" y="2.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="62.03" y="18.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="62.03" y="50.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="34.32" y="66.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="6.61" y="50.32" width="31.36" height="31.36"/>
+<use href="#ws19" x="6.61" y="18.32" width="31.36" height="31.36"/>
+</symbol>
+<symbol id="wr-19x7" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="49" fill="#e6e6e6" stroke="#999" stroke-width="1" stroke-dasharray="3 2"/>
+<use href="#ws7" x="40.69" y="40.69" width="18.62" height="18.62"/>
+<use href="#ws7" x="59.89" y="40.69" width="18.62" height="18.62"/>
+<use href="#ws7" x="50.29" y="57.32" width="18.62" height="18.62"/>
+<use href="#ws7" x="31.09" y="57.32" width="18.62" height="18.62"/>
+<use href="#ws7" x="21.49" y="40.69" width="18.62" height="18.62"/>
+<use href="#ws7" x="31.09" y="24.06" width="18.62" height="18.62"/>
+<use href="#ws7" x="50.29" y="24.06" width="18.62" height="18.62"/>
+<use href="#ws7" x="77.03" y="50.21" width="19.2" height="19.2"/>
+<use href="#ws7" x="67.21" y="67.21" width="19.2" height="19.2"/>
+<use href="#ws7" x="50.21" y="77.03" width="19.2" height="19.2"/>
+<use href="#ws7" x="30.59" y="77.03" width="19.2" height="19.2"/>
+<use href="#ws7" x="13.59" y="67.21" width="19.2" height="19.2"/>
+<use href="#ws7" x="3.77" y="50.21" width="19.2" height="19.2"/>
+<use href="#ws7" x="3.77" y="30.59" width="19.2" height="19.2"/>
+<use href="#ws7" x="13.59" y="13.59" width="19.2" height="19.2"/>
+<use href="#ws7" x="30.59" y="3.77" width="19.2" height="19.2"/>
+<use href="#ws7" x="50.21" y="3.77" width="19.2" height="19.2"/>
+<use href="#ws7" x="67.21" y="13.59" width="19.2" height="19.2"/>
+<use href="#ws7" x="77.03" y="30.59" width="19.2" height="19.2"/>
+<circle cx="50" cy="50" r="28.8" fill="none" stroke="#2d7d7d" stroke-width="1.5" stroke-dasharray="4 3"/>
+</symbol>
+<symbol id="wr-rrl" viewBox="0 0 60 160">
+<defs><clipPath id="wr-rrl-clip"><rect x="10" y="4" width="40" height="152" rx="6"/></clipPath></defs>
+<rect x="10" y="4" width="40" height="152" rx="6" fill="#fff"/>
+<g clip-path="url(#wr-rrl-clip)">
+<path d="M22 -23.6 L22 -33.6 M38 -44.4 L38 -54.4 M22 2.4 L22 -7.6 M38 -18.4 L38 -28.4 M22 28.4 L22 18.4 M38 7.6 L38 -2.4 M22 54.4 L22 44.4 M38 33.6 L38 23.6 M22 80.4 L22 70.4 M38 59.6 L38 49.6 M22 106.4 L22 96.4 M38 85.6 L38 75.6 M22 132.4 L22 122.4 M38 111.6 L38 101.6 M22 158.4 L22 148.4 M38 137.6 L38 127.6 M22 184.4 L22 174.4 M38 163.6 L38 153.6 M22 210.4 L22 200.4 M38 189.6 L38 179.6 M22 236.4 L22 226.4 M38 215.6 L38 205.6 M22 262.4 L22 252.4 M38 241.6 L38 231.6" stroke="#666" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+<path d="M10 -26 L50 -78 M10 0 L50 -52 M10 26 L50 -26 M10 52 L50 0 M10 78 L50 26 M10 104 L50 52 M10 130 L50 78 M10 156 L50 104 M10 182 L50 130 M10 208 L50 156 M10 234 L50 182 M10 260 L50 208" stroke="#000" stroke-width="2" fill="none"/>
+</g>
+<rect x="10" y="4" width="40" height="152" rx="6" fill="none" stroke="#000" stroke-width="2"/>
+</symbol>
+<symbol id="wr-lrl" viewBox="0 0 60 160">
+<defs><clipPath id="wr-lrl-clip"><rect x="10" y="4" width="40" height="152" rx="6"/></clipPath></defs>
+<rect x="10" y="4" width="40" height="152" rx="6" fill="#fff"/>
+<g clip-path="url(#wr-lrl-clip)">
+<path d="M38 -23.6 L38 -33.6 M22 -44.4 L22 -54.4 M38 2.4 L38 -7.6 M22 -18.4 L22 -28.4 M38 28.4 L38 18.4 M22 7.6 L22 -2.4 M38 54.4 L38 44.4 M22 33.6 L22 23.6 M38 80.4 L38 70.4 M22 59.6 L22 49.6 M38 106.4 L38 96.4 M22 85.6 L22 75.6 M38 132.4 L38 122.4 M22 111.6 L22 101.6 M38 158.4 L38 148.4 M22 137.6 L22 127.6 M38 184.4 L38 174.4 M22 163.6 L22 153.6 M38 210.4 L38 200.4 M22 189.6 L22 179.6 M38 236.4 L38 226.4 M22 215.6 L22 205.6 M38 262.4 L38 252.4 M22 241.6 L22 231.6" stroke="#666" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+<path d="M50 -26 L10 -78 M50 0 L10 -52 M50 26 L10 -26 M50 52 L10 0 M50 78 L10 26 M50 104 L10 52 M50 130 L10 78 M50 156 L10 104 M50 182 L10 130 M50 208 L10 156 M50 234 L10 182 M50 260 L10 208" stroke="#000" stroke-width="2" fill="none"/>
+</g>
+<rect x="10" y="4" width="40" height="152" rx="6" fill="none" stroke="#000" stroke-width="2"/>
+</symbol>
+<symbol id="wr-rll" viewBox="0 0 60 160">
+<defs><clipPath id="wr-rll-clip"><rect x="10" y="4" width="40" height="152" rx="6"/></clipPath></defs>
+<rect x="10" y="4" width="40" height="152" rx="6" fill="#fff"/>
+<g clip-path="url(#wr-rll-clip)">
+<path d="M16 -25.6 L28 -31.6 M32 -46.4 L44 -52.4 M16 0.4 L28 -5.6 M32 -20.4 L44 -26.4 M16 26.4 L28 20.4 M32 5.6 L44 -0.4 M16 52.4 L28 46.4 M32 31.6 L44 25.6 M16 78.4 L28 72.4 M32 57.6 L44 51.6 M16 104.4 L28 98.4 M32 83.6 L44 77.6 M16 130.4 L28 124.4 M32 109.6 L44 103.6 M16 156.4 L28 150.4 M32 135.6 L44 129.6 M16 182.4 L28 176.4 M32 161.6 L44 155.6 M16 208.4 L28 202.4 M32 187.6 L44 181.6 M16 234.4 L28 228.4 M32 213.6 L44 207.6 M16 260.4 L28 254.4 M32 239.6 L44 233.6" stroke="#666" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+<path d="M10 -26 L50 -78 M10 0 L50 -52 M10 26 L50 -26 M10 52 L50 0 M10 78 L50 26 M10 104 L50 52 M10 130 L50 78 M10 156 L50 104 M10 182 L50 130 M10 208 L50 156 M10 234 L50 182 M10 260 L50 208" stroke="#000" stroke-width="2" fill="none"/>
+</g>
+<rect x="10" y="4" width="40" height="152" rx="6" fill="none" stroke="#000" stroke-width="2"/>
+</symbol>
+<symbol id="wr-lll" viewBox="0 0 60 160">
+<defs><clipPath id="wr-lll-clip"><rect x="10" y="4" width="40" height="152" rx="6"/></clipPath></defs>
+<rect x="10" y="4" width="40" height="152" rx="6" fill="#fff"/>
+<g clip-path="url(#wr-lll-clip)">
+<path d="M44 -25.6 L32 -31.6 M28 -46.4 L16 -52.4 M44 0.4 L32 -5.6 M28 -20.4 L16 -26.4 M44 26.4 L32 20.4 M28 5.6 L16 -0.4 M44 52.4 L32 46.4 M28 31.6 L16 25.6 M44 78.4 L32 72.4 M28 57.6 L16 51.6 M44 104.4 L32 98.4 M28 83.6 L16 77.6 M44 130.4 L32 124.4 M28 109.6 L16 103.6 M44 156.4 L32 150.4 M28 135.6 L16 129.6 M44 182.4 L32 176.4 M28 161.6 L16 155.6 M44 208.4 L32 202.4 M28 187.6 L16 181.6 M44 234.4 L32 228.4 M28 213.6 L16 207.6 M44 260.4 L32 254.4 M28 239.6 L16 233.6" stroke="#666" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+<path d="M50 -26 L10 -78 M50 0 L10 -52 M50 26 L10 -26 M50 52 L10 0 M50 78 L10 26 M50 104 L10 52 M50 130 L10 78 M50 156 L10 104 M50 182 L10 130 M50 208 L10 156 M50 234 L10 182 M50 260 L10 208" stroke="#000" stroke-width="2" fill="none"/>
+</g>
+<rect x="10" y="4" width="40" height="152" rx="6" fill="none" stroke="#000" stroke-width="2"/>
+</symbol>
+<symbol id="wr-measure-ok" viewBox="0 0 140 110">
+<g transform="translate(32 20)"><use href="#wr-6x19-fc" width="76" height="76"/></g>
+<rect x="36" y="14" width="82" height="6" fill="#2d7d7d"/>
+<rect x="36" y="96" width="82" height="6" fill="#2d7d7d"/>
+<rect x="112" y="14" width="6" height="88" fill="#2d7d7d"/>
+<text x="134" y="18" font-size="18" font-family="sans-serif" font-weight="bold" text-anchor="end" fill="#2d7d7d">✔</text>
+</symbol>
+<symbol id="wr-measure-bad" viewBox="0 0 140 110">
+<g transform="translate(32 20)"><use href="#wr-6x19-fc" width="76" height="76"/></g>
+<rect x="28.89" y="28" width="6" height="60" fill="#b00000"/>
+<rect x="105.11" y="28" width="6" height="60" fill="#b00000"/>
+<rect x="28.89" y="100" width="82.21" height="6" fill="#b00000"/>
+<rect x="28.89" y="28" width="6" height="72" fill="#b00000"/>
+<rect x="105.11" y="28" width="6" height="72" fill="#b00000"/>
+<text x="134" y="18" font-size="18" font-family="sans-serif" font-weight="bold" text-anchor="end" fill="#b00000">✘</text>
+</symbol>
+    <symbol id="wire-rope-icon" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10.5" fill="none" stroke="#000" stroke-width="1.6"/>
+      <circle cx="12" cy="12" r="3" fill="#000"/>
+      <g fill="#000"><circle cx="18.3" cy="12" r="3"/><circle cx="15.15" cy="17.46" r="3"/><circle cx="8.85" cy="17.46" r="3"/><circle cx="5.7" cy="12" r="3"/><circle cx="8.85" cy="6.54" r="3"/><circle cx="15.15" cy="6.54" r="3"/></g>
+    </symbol>
+
+    <!-- ===== RIGGING BASICS DRAWINGS ===== -->
+    <symbol id="rb-hook-small" viewBox="0 0 20 24">
+      <circle cx="10" cy="4" r="3" fill="none" stroke="#000" stroke-width="2"/>
+      <path d="M10 7 V14 A5 5 0 0 0 20 14 V11" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round"/>
+    </symbol>
+
+    <symbol id="rb-hitch-vertical" viewBox="0 0 90 110">
+      <use href="#rb-hook-small" x="35" y="0" width="20" height="24"/>
+      <path d="M45 22 V64" stroke="#2d7d7d" stroke-width="4"/>
+      <path d="M39 70 A6 6 0 0 1 51 70" fill="none" stroke="#000" stroke-width="3"/>
+      <rect x="15" y="70" width="60" height="30" rx="3" fill="#b3b3b3" stroke="#000" stroke-width="2"/>
+    </symbol>
+
+    <symbol id="rb-hitch-choker" viewBox="0 0 90 110">
+      <use href="#rb-hook-small" x="35" y="0" width="20" height="24"/>
+      <rect x="15" y="70" width="60" height="30" rx="3" fill="#b3b3b3" stroke="#000" stroke-width="2"/>
+      <path d="M45 22 L32 66" stroke="#2d7d7d" stroke-width="4"/>
+      <path d="M32 66 C10 66, 8 104, 30 104 L62 104 C82 104, 82 66, 60 66 Z" fill="none" stroke="#2d7d7d" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="32" cy="66" r="4" fill="#000"/>
+    </symbol>
+
+    <symbol id="rb-hitch-basket" viewBox="0 0 90 110">
+      <use href="#rb-hook-small" x="35" y="0" width="20" height="24"/>
+      <rect x="17" y="70" width="56" height="30" rx="3" fill="#b3b3b3" stroke="#000" stroke-width="2"/>
+      <path d="M42 22 L13 68 V103 H77 V68 L48 22" fill="none" stroke="#2d7d7d" stroke-width="4" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- shackle: bow on top, pin across the bottom -->
+    <symbol id="rb-shackle-shape" viewBox="0 0 70 90">
+      <path d="M20 62 V36 A15 15 0 0 1 50 36 V62" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>
+      <rect x="11" y="60" width="48" height="8" rx="3" fill="#000"/>
+      <circle cx="61" cy="64" r="4" fill="#000"/>
+    </symbol>
+    <symbol id="rb-shackle-ok" viewBox="0 0 70 100">
+      <use href="#rb-shackle-shape" width="70" height="90" y="4"/>
+      <path d="M35 34 V6" stroke="#2d7d7d" stroke-width="4" stroke-linecap="round"/>
+      <path d="M29 12 L35 5 L41 12" fill="none" stroke="#2d7d7d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M35 70 V96" stroke="#2d7d7d" stroke-width="4" stroke-linecap="round"/>
+      <path d="M29 90 L35 97 L41 90" fill="none" stroke="#2d7d7d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="rb-shackle-bad" viewBox="0 0 70 100">
+      <use href="#rb-shackle-shape" width="70" height="90" y="4"/>
+      <path d="M35 34 V6" stroke="#b00000" stroke-width="4" stroke-linecap="round"/>
+      <path d="M29 12 L35 5 L41 12" fill="none" stroke="#b00000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M35 70 L64 94" stroke="#b00000" stroke-width="4" stroke-linecap="round"/>
+      <path d="M55 95 L65 95 L64 85" fill="none" stroke="#b00000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- hook: eye on top, latch from tip to shank -->
+    <symbol id="rb-hook-shape" viewBox="0 0 70 90">
+      <circle cx="28" cy="9" r="6" fill="none" stroke="#000" stroke-width="4"/>
+      <path d="M28 15 V46 A16 16 0 0 0 60 46 V36" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>
+      <path d="M60 33 L31 27" stroke="#666" stroke-width="2.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="rb-hook-ok" viewBox="0 0 70 100">
+      <use href="#rb-hook-shape" width="70" height="90"/>
+      <ellipse cx="44" cy="62" rx="9" ry="5" fill="none" stroke="#2d7d7d" stroke-width="4"/>
+      <path d="M44 67 V96" stroke="#2d7d7d" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="rb-hook-bad" viewBox="0 0 70 100">
+      <use href="#rb-hook-shape" width="70" height="90"/>
+      <ellipse cx="62" cy="32" rx="5" ry="8" fill="none" stroke="#b00000" stroke-width="4"/>
+      <path d="M62 40 V96" stroke="#b00000" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- eyebolts: angled pull. Shouldered seated on plate = OK; plain shank = NO -->
+    <symbol id="rb-eyebolt-ok" viewBox="0 0 70 100">
+      <rect x="2" y="78" width="66" height="20" fill="#b3b3b3" stroke="#000" stroke-width="2"/>
+      <rect x="31" y="58" width="8" height="34" fill="#000"/>
+      <rect x="22" y="70" width="26" height="8" rx="2" fill="#000"/>
+      <circle cx="35" cy="48" r="11" fill="none" stroke="#000" stroke-width="6"/>
+      <path d="M40 38 L60 8" stroke="#2d7d7d" stroke-width="4" stroke-linecap="round"/>
+      <path d="M52 9 L61 7 L62 16" fill="none" stroke="#2d7d7d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="rb-eyebolt-bad" viewBox="0 0 70 100">
+      <rect x="2" y="78" width="66" height="20" fill="#b3b3b3" stroke="#000" stroke-width="2"/>
+      <rect x="31" y="58" width="8" height="34" fill="#000"/>
+      <circle cx="35" cy="48" r="11" fill="none" stroke="#000" stroke-width="6"/>
+      <path d="M40 38 L60 8" stroke="#b00000" stroke-width="4" stroke-linecap="round"/>
+      <path d="M52 9 L61 7 L62 16" fill="none" stroke="#b00000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <symbol id="rb-basics-icon" viewBox="0 0 24 24">
+      <circle cx="12" cy="4" r="2.5" fill="none" stroke="#000" stroke-width="1.8"/>
+      <path d="M12 6.5 L4 16 M12 6.5 L20 16" stroke="#000" stroke-width="1.8"/>
+      <rect x="2" y="16" width="20" height="6" rx="1" fill="#000"/>
+    </symbol>
+    <symbol id="rb-critical-icon" viewBox="0 0 24 24">
+      <path d="M12 2 L23 21 H1 Z" fill="#000"/>
+      <rect x="11" y="8" width="2.4" height="7" fill="#fff"/>
+      <rect x="11" y="16.6" width="2.4" height="2.4" fill="#fff"/>
+    </symbol>
   </defs>
+<!-- ===== HAND SIGNALS (generated by scripts/hand-signals-svg.py) ===== -->
+<symbol id="hs-hoist" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L29 44 L29 26" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="29" cy="26" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M29 23 L29 15" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M29 23 L29 15" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M21.5 10 L22.1 9.5 L22.9 9.1 L23.9 8.7 L25 8.4 L26.3 8.2 L27.6 8 L29 8 L30.4 8 L31.7 8.2 L33 8.4 L34.1 8.7 L35.1 9.1 L35.9 9.5 L36.5 10 L36.9 10.5 L37 11 L36.9 11.5 L36.5 12 L35.9 12.5 L35.1 12.9 L34.1 13.3 L33 13.6 L31.7 13.8 L30.4 14 L29 14 L27.6 14 L26.3 13.8 L25 13.6 L23.9 13.3 L22.9 12.9" stroke="#000" stroke-width="1.6" fill="none"/><path d="M22.9 12.9 L26.3 12.2 L25 15.7 Z" fill="#000"/>
+</symbol>
+<symbol id="hs-lower" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L32 50 L27 64" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="27" cy="64" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M26 67 L25 76" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M26 67 L25 76" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M17.5 80 L18.1 79.5 L18.9 79.1 L19.9 78.7 L21 78.4 L22.3 78.2 L23.6 78 L25 78 L26.4 78 L27.7 78.2 L29 78.4 L30.1 78.7 L31.1 79.1 L31.9 79.5 L32.5 80 L32.9 80.5 L33 81 L32.9 81.5 L32.5 82 L31.9 82.5 L31.1 82.9 L30.1 83.3 L29 83.6 L27.7 83.8 L26.4 84 L25 84 L23.6 84 L22.3 83.8 L21 83.6 L19.9 83.3 L18.9 82.9" stroke="#000" stroke-width="1.6" fill="none"/><path d="M18.9 82.9 L22.3 82.2 L21 85.7 Z" fill="#000"/>
+</symbol>
+<symbol id="hs-main" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L27 22 L46 2" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="46" cy="2" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M40.2 0.4 L36.3 -0.6" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M43.7 -3.5 L42.2 -7.2" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M49 -3.2 L51 -6.7" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+</symbol>
+<symbol id="hs-whip" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L68 45 L68 24" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="68" cy="24" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L43 50 L63 46" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="63" cy="46" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M73.6 42.9 L77.4 41.6" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M73.6 47.1 L77.4 48.4" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M71 50.2 L73 53.7" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+</symbol>
+<symbol id="hs-boom-up" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L25 33 L13 33" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="13" cy="33" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M13 29 L13 21" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M13 29 L13 21" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+</symbol>
+<symbol id="hs-boom-down" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L25 33 L13 33" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="13" cy="33" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M13 37 L13 45" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M13 37 L13 45" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+</symbol>
+<symbol id="hs-boom-up-load-down" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L25 33 L13 33" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="13" cy="33" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M13 29 L13 21" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M13 29 L13 21" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M8 42 q2 3 4 0 q2 -3 4 0 q2 3 4 0" stroke="#000" stroke-width="1.4" fill="none"/><path d="M8 46 q2 3 4 0 q2 -3 4 0 q2 3 4 0" stroke="#000" stroke-width="1.4" fill="none"/>
+</symbol>
+<symbol id="hs-boom-down-load-up" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L25 33 L13 33" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="13" cy="33" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M13 37 L13 45" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M13 37 L13 45" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M8 19 q2 3 4 0 q2 -3 4 0 q2 3 4 0" stroke="#000" stroke-width="1.4" fill="none"/><path d="M8 23 q2 3 4 0 q2 -3 4 0 q2 3 4 0" stroke="#000" stroke-width="1.4" fill="none"/>
+</symbol>
+<symbol id="hs-swing" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L25 33 L13 33" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="13" cy="33" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M10 33 L3 33" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M10 33 L3 33" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M30 24 Q17 15 5 22" stroke="#000" stroke-width="1.8" fill="none"/><path d="M5 22 L6.8 18.4 L9 22.1 Z" fill="#000"/>
+</symbol>
+<symbol id="hs-stop" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L25 33 L13 33" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M10 33 L3 33" stroke="#000" stroke-width="5.6" stroke-linecap="round"/><path d="M10 33 L3 33" stroke="#2d7d7d" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M8 44 L32 44" stroke="#000" stroke-width="1.8" fill="none"/>
+<path d="M32 44 L28.6 46.1 L28.6 41.9 Z" fill="#000"/>
+<path d="M8 44 L11.4 41.9 L11.4 46.1 Z" fill="#000"/>
+</symbol>
+<symbol id="hs-estop" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M42 33 L25 33 L13 33" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M10 33 L3 33" stroke="#000" stroke-width="5.6" stroke-linecap="round"/><path d="M10 33 L3 33" stroke="#2d7d7d" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M58 33 L75 33 L87 33" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M90 33 L97 33" stroke="#000" stroke-width="5.6" stroke-linecap="round"/><path d="M90 33 L97 33" stroke="#2d7d7d" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M5 44 L30 44" stroke="#000" stroke-width="1.8" fill="none"/>
+<path d="M30 44 L26.6 46.1 L26.6 41.9 Z" fill="#000"/>
+<path d="M5 44 L8.4 41.9 L8.4 46.1 Z" fill="#000"/>
+<path d="M70 44 L95 44" stroke="#000" stroke-width="1.8" fill="none"/>
+<path d="M95 44 L91.6 46.1 L91.6 41.9 Z" fill="#000"/>
+<path d="M70 44 L73.4 41.9 L73.4 46.1 Z" fill="#000"/>
+</symbol>
+<symbol id="hs-dog" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M42 33 L38 48 L48 56" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="48" cy="56" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M58 33 L62 48 L52 56" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="52" cy="56" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<circle cx="50" cy="56" r="5" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+</symbol>
+<symbol id="hs-slow" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M42 33 L30 54 L30 45" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="30" cy="45" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M30 42 L30 36" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M30 42 L30 36" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M58 33 L66 44 L44 32" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M42 31 L20 31" stroke="#000" stroke-width="5.6" stroke-linecap="round"/><path d="M42 31 L20 31" stroke="#2d7d7d" stroke-width="3.6" stroke-linecap="round"/>
+</symbol>
+<symbol id="hs-extend" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M42 33 L36 50 L42 45" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="42" cy="45" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M38 45 L31 45" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M38 45 L31 45" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M58 33 L64 50 L58 45" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="58" cy="45" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M62 45 L69 45" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M62 45 L69 45" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M30 39 L20 39" stroke="#000" stroke-width="1.8" fill="none"/>
+<path d="M20 39 L23.4 36.9 L23.4 41.1 Z" fill="#000"/>
+<path d="M70 39 L80 39" stroke="#000" stroke-width="1.8" fill="none"/>
+<path d="M80 39 L76.6 41.1 L76.6 36.9 Z" fill="#000"/>
+</symbol>
+<symbol id="hs-retract" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M42 33 L31 50 L34 45" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="34" cy="45" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M38 45 L44 45" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M38 45 L44 45" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M58 33 L69 50 L66 45" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="66" cy="45" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M62 45 L56 45" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M62 45 L56 45" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M22 39 L32 39" stroke="#000" stroke-width="1.8" fill="none"/>
+<path d="M32 39 L28.6 41.1 L28.6 36.9 Z" fill="#000"/>
+<path d="M78 39 L68 39" stroke="#000" stroke-width="1.8" fill="none"/>
+<path d="M68 39 L71.4 36.9 L71.4 41.1 Z" fill="#000"/>
+</symbol>
+<symbol id="hs-extend-1" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L34 50 L46 42" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="46" cy="42" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M46 42 L51 40" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M46 42 L51 40" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M41.9 37.5 L38.5 35.5" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M46.2 34.2 L45.2 30.4" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M51.5 34.9 L53.5 31.5" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+</symbol>
+<symbol id="hs-retract-1" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L34 50 L47 43" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="47" cy="43" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M44 41 L37 37" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M44 41 L37 37" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M52.5 37.9 L54.5 34.5" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M55.8 42.2 L59.6 41.2" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M55.1 47.5 L58.5 49.5" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+</symbol>
+<symbol id="hs-travel" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L25 36 L13 32" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M10 24 L10 33" stroke="#000" stroke-width="5.6" stroke-linecap="round"/><path d="M10 24 L10 33" stroke="#2d7d7d" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M7 28 L0.5 28" stroke="#000" stroke-width="1.8" fill="none"/>
+<path d="M0.5 28 L3.9 25.9 L3.9 30.1 Z" fill="#000"/>
+</symbol>
+<symbol id="hs-travel-both" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M42 33 L36 52 L44 44" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="44" cy="44" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M58 33 L64 56 L56 52" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="56" cy="52" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M56 37.6 L57.3 38.5 L58.5 39.5 L59.5 40.7 L60.4 42 L61.1 43.4 L61.6 44.9 L61.9 46.4 L62 48 L61.9 49.6 L61.6 51.1 L61.1 52.6 L60.4 54 L59.5 55.3 L58.5 56.5 L57.3 57.5 L56 58.4 L54.6 59.1 L53.1 59.6 L51.6 59.9 L50 60 L48.4 59.9 L46.9 59.6 L45.4 59.1 L44 58.4 L42.7 57.5 L41.5 56.5 L40.5 55.3 L39.6 54 L38.9 52.6 L38.4 51.1 L38.1 49.6 L38 48 L38.1 46.4 L38.4 44.9 L38.9 43.4 L39.6 42 L40.5 40.7 L41.5 39.5 L42.7 38.5 L44 37.6" stroke="#000" stroke-width="1.6" fill="none"/><path d="M44 37.6 L42.6 40.8 L40.5 37.7 Z" fill="#000"/>
+</symbol>
+<symbol id="hs-travel-one" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L70 44 L70 22" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="70" cy="22" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L34 52 L36 44" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="36" cy="44" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M27.5 40.9 L28 39.8 L28.6 38.8 L29.4 37.9 L30.2 37.1 L31.2 36.4 L32.2 35.8 L33.3 35.4 L34.4 35.1 L35.6 35 L36.8 35 L37.9 35.2 L39.1 35.5 L40.2 36 L41.2 36.6 L42.1 37.4 L42.9 38.2 L43.6 39.2 L44.2 40.2 L44.6 41.3 L44.9 42.4 L45 43.6 L45 44.8 L44.8 45.9 L44.5 47.1 L44 48.2 L43.4 49.2 L42.6 50.1 L41.8 50.9 L40.8 51.6 L39.8 52.2 L38.7 52.6 L37.6 52.9 L36.4 53 L35.2 53 L34.1 52.8 L32.9 52.5 L31.8 52 L30.8 51.4 L29.9 50.6 L29.1 49.8" stroke="#000" stroke-width="1.6" fill="none"/><path d="M29.1 49.8 L32.5 50.6 L29.8 53.2 Z" fill="#000"/>
+</symbol>
+<symbol id="hs-trolley" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L28 44 L18 42" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="18" cy="42" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M14 42 L7 42" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M14 42 L7 42" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M24 52 L6 52" stroke="#000" stroke-width="1.8" fill="none"/>
+<path d="M6 52 L9.4 49.9 L9.4 54.1 Z" fill="#000"/>
+<path d="M22 56 l-3 3 l3 3 M16 56 l-3 3 l3 3" stroke="#000" stroke-width="1.4" fill="none"/>
+</symbol>
+<symbol id="hs-multi" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M58 33 L61 48 L60 61" stroke="#555" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="60" cy="61" r="4" fill="#555" stroke="#000" stroke-width="1"/>
+<path d="M42 33 L29 44 L29 26" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="29" cy="26" r="4" fill="#2d7d7d" stroke="#000" stroke-width="1"/>
+<path d="M28 23 L25 14" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M28 23 L25 14" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M30 23 L33 14" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><path d="M30 23 L33 14" stroke="#2d7d7d" stroke-width="2.6" stroke-linecap="round"/>
+<text x="14" y="16" font-family="sans-serif" font-size="13" font-weight="700" fill="#000">2</text>
+</symbol>
+<symbol id="hs-magnet" viewBox="0 -8 100 113">
+<path d="M45 60 L43 101 M55 60 L57 101" stroke="#555" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50 31 L50 58" stroke="#555" stroke-width="17" stroke-linecap="round"/>
+<circle cx="50" cy="17" r="7.5" fill="#d9b38c" stroke="#555" stroke-width="1.2"/>
+<path d="M41 15 A9 9 0 0 1 59 15 Z" fill="#f0b400" stroke="#000" stroke-width="1"/>
+<path d="M39 15 H61" stroke="#000" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M42 33 L36 50 L24 52" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M22 52 L12 52" stroke="#000" stroke-width="5.6" stroke-linecap="round"/><path d="M22 52 L12 52" stroke="#2d7d7d" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M58 33 L64 50 L76 52" stroke="#2d7d7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M78 52 L88 52" stroke="#000" stroke-width="5.6" stroke-linecap="round"/><path d="M78 52 L88 52" stroke="#2d7d7d" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M16 60 L6 60" stroke="#000" stroke-width="1.8" fill="none"/>
+<path d="M6 60 L9.4 57.9 L9.4 62.1 Z" fill="#000"/>
+<path d="M84 60 L94 60" stroke="#000" stroke-width="1.8" fill="none"/>
+<path d="M94 60 L90.6 62.1 L90.6 57.9 Z" fill="#000"/>
+</symbol>
+<symbol id="hs-icon" viewBox="0 0 24 24">
+  <circle cx="12" cy="4" r="2.6" fill="#000"/>
+  <path d="M12 8 V15 M12 15 L9 22 M12 15 L15 22 M12 9 L18 11 M12 9 L6 9 L4 3" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</symbol>
+<!-- ===== END HAND SIGNALS ===== -->
 </svg>
 </body>
 </html>

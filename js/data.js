@@ -10,6 +10,11 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.8.0", date: "03 DEC 2026", notes: "Crane Hand Signals: added Overhead tab (ASME B30.2) with bridge, trolley, multiple trolleys and magnet signals." },
+  { v: "3.7.0", date: "03 DEC 2026", notes: "Added Crane Hand Signals (mobile cranes, ASME B30.5): 20 drawn signals, operator's view." },
+  { v: "3.6.0", date: "03 DEC 2026", notes: "Added Rigging Basics (stop triggers, before the lift, hitches, angles, hardware, hoists, during/after) and Critical Lift Check with copyable summary. Removed the Portland Bolt link (use Bolt Torque instead)." },
+  { v: "3.5.0", date: "03 DEC 2026", notes: "Added Wire Rope reference (anatomy, reading a rope description, lay, construction classes, cores, measuring, sizes)." },
+  { v: "3.4.0", date: "03 DEC 2026", notes: "Added Back button (goes up one menu level) next to Home." },
   { v: "3.3.0", date: "03 DEC 2026", notes: "Added Bolt Torque calculator (structural, SAE, B7, metric; finish, lubrication, condition) and Turn-of-Nut reference with rotation calculator." },
   { v: "3.2.0", date: "03 DEC 2026", notes: "Added Rail section with Rail Profile Condition Index (RPCI) scoring." },
   { v: "3.1.0", date: "03 DEC 2026", notes: "Added Load Angles / Sling Tension calculator (Rigging)." },
@@ -186,4 +191,40 @@ NP.TURN_OF_NUT = {
     "One face square, one sloped ≤ 1:20 (no beveled washer)",
     "Both faces sloped ≤ 1:20 (no beveled washers)",
   ],
+};
+
+/* Wire rope, 6x19 / 6x37 class, IWRC, EIPS. Typical catalog values.
+   d (in), weight (lb/ft), MBF = minimum breaking force (US tons)        */
+NP.WIRE_ROPE = [
+  { d: '1/4"',   lbft: 0.12, mbf: 3.40 },
+  { d: '5/16"',  lbft: 0.18, mbf: 5.27 },
+  { d: '3/8"',   lbft: 0.26, mbf: 7.55 },
+  { d: '7/16"',  lbft: 0.35, mbf: 10.2 },
+  { d: '1/2"',   lbft: 0.46, mbf: 13.3 },
+  { d: '9/16"',  lbft: 0.59, mbf: 16.8 },
+  { d: '5/8"',   lbft: 0.72, mbf: 20.6 },
+  { d: '3/4"',   lbft: 1.04, mbf: 29.4 },
+  { d: '7/8"',   lbft: 1.42, mbf: 39.8 },
+  { d: '1"',     lbft: 1.85, mbf: 51.7 },
+  { d: '1-1/8"', lbft: 2.34, mbf: 65.0 },
+  { d: '1-1/4"', lbft: 2.89, mbf: 79.9 },
+  { d: '1-3/8"', lbft: 3.50, mbf: 96.0 },
+  { d: '1-1/2"', lbft: 4.16, mbf: 114 },
+];
+
+/* =====================================================================
+   CRITICAL LIFT — company criteria. Edit freely.
+   ===================================================================== */
+NP.CRITICAL_LIFT = {
+  pctLimit: 75,          // % of crane's rated capacity (at radius & configuration)
+  tonsLimit: 50,         // total weight, US tons
+  checks: [              // tick-box criteria (the two numeric ones are automatic)
+    { id: "multi",    text: "More than one crane" },
+    { id: "equip",    text: "Over or near critical operating equipment" },
+    { id: "guided",   text: "Load guided by hand" },
+    { id: "points",   text: "Lifting points unknown" },
+    { id: "people",   text: "Lifting personnel" },
+    { id: "power",    text: "Over or near power lines", link: "ref-powerlines", linkText: "Check clearance →" },
+  ],
+  sendTo: ["Engineer of record", "Senior FSE on site", "Manager", "On-site HSE"],
 };

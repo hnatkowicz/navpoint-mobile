@@ -609,6 +609,138 @@ NP.tools["calc-turnofnut"] = function () {
 };
 
 /* ------------------------------------------------------------------ */
+NP.tools["rig-wirerope"] = function () {
+  setRows($("wrRows"), NP.WIRE_ROPE.map((r) => [r.d, r.lbft.toFixed(2), String(r.mbf)]));
+};
+
+/* ------------------------------------------------------------------ */
+/* Critical Lift Check: criteria live in NP.CRITICAL_LIFT (data.js)    */
+NP.tools["rig-critical"] = function () {
+  const C = NP.CRITICAL_LIFT;
+  const loadEl = $("clLoad"), unitEl = $("clUnit"), rigEl = $("clRig"), capEl = $("clCap");
+  const errEl = $("clErr"), autoEl = $("clAuto"), checksEl = $("clChecks"), resultEl = $("clResult");
+  const TO_TONS = { lb: 1 / 2000, ton: 1, kg: 1 / 907.18474 };
+  const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+  checksEl.innerHTML = C.checks.map((c) =>
+    `<label id="clL-${c.id}"><input type="checkbox" id="clC-${c.id}"> <span>${esc(c.text)}</span>` +
+    (c.link ? `<a href="#${c.link}">${esc(c.linkText || "More →")}</a>` : "") + `</label>`).join("");
+
+  let summary = "";
+
+  function num(el, name, required) {
+    if (!el.value.trim()) return required ? { err: null, val: null } : { val: 0 };
+    const r = evalExpr(el.value);
+    if (!r.ok) return { err: `${name}: ${r.msg}` };
+    if (r.val < 0 || (required && r.val === 0)) return { err: `${name} must be more than 0.` };
+    return { val: r.val };
+  }
+
+  function update() {
+    errEl.textContent = "";
+    const u = unitEl.value, uText = unitEl.options[unitEl.selectedIndex].text;
+    const load = num(loadEl, "Load", true), rig = num(rigEl, "Rigging", false), cap = num(capEl, "Crane capacity", true);
+    const bad = [load, rig, cap].find((x) => x.err);
+    if (bad) errEl.textContent = bad.err;
+
+    const reasons = [];
+    let overCapacity = false;
+    const lines = [];
+    const sumLines = [];
+    const haveLoad = !bad && load.val !== null;
+    if (haveLoad) {
+      const total = load.val + rig.val;
+      const tons = total * TO_TONS[u];
+      const overTons = tons > C.tonsLimit;
+      const tonsNote = u === "ton" ? "" : ` (${fmt(tons, 1)} US tons)`;
+      const dec = u === "ton" ? 1 : 0;
+      lines.push(`<div class="cl-line${overTons ? " hit" : ""}"><span>Total weight</span><span>${fmt(total, dec)} ${esc(uText)}${tonsNote}</span></div>`);
+      sumLines.push(`Load ${fmt(load.val, dec)} ${uText}` + (rig.val ? ` + rigging ${fmt(rig.val, dec)} = ${fmt(total, dec)} ${uText}` : "") + tonsNote);
+      if (overTons) reasons.push(`Total weight over ${C.tonsLimit} tons`);
+      if (cap.val) {
+        const pct = (total / cap.val) * 100;
+        const overPct = pct > C.pctLimit;
+        lines.push(`<div class="cl-line${overPct ? " hit" : ""}"><span>Of crane's rated capacity</span><span>${pct.toFixed(0)}%${pct > 100 ? " ⛔ OVER CAPACITY" : ""}</span></div>`);
+        sumLines.push(`Crane capacity at radius ${fmt(cap.val, u === "ton" ? 1 : 0)} ${uText}: ${pct.toFixed(0)}% of rated capacity`);
+        if (pct > 100) overCapacity = true;
+        if (overPct) reasons.push(pct > 100 ? `OVER crane capacity (${pct.toFixed(0)}%)` : `Over ${C.pctLimit}% of rated capacity (${pct.toFixed(0)}%)`);
+      } else {
+        lines.push(`<div class="cl-line"><span>Of crane's rated capacity</span><span>enter capacity</span></div>`);
+      }
+    }
+    autoEl.innerHTML = lines.join("");
+
+    C.checks.forEach((c) => {
+      const on = $(`clC-${c.id}`).checked;
+      $(`clL-${c.id}`).classList.toggle("hit", on);
+      if (on) reasons.push(c.text);
+    });
+
+    const stamp = new Date();
+    const mon = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][stamp.getMonth()];
+    const when = `${String(stamp.getDate()).padStart(2, "0")} ${mon} ${stamp.getFullYear()} ${String(stamp.getHours()).padStart(2, "0")}:${String(stamp.getMinutes()).padStart(2, "0")}`;
+
+    if (reasons.length) {
+      resultEl.className = "cl-result critical";
+      resultEl.innerHTML = (overCapacity ? `<h3>⛔ DO NOT LIFT: over crane capacity</h3>` : `<h3>⛔ CRITICAL LIFT</h3>`) + `<ul>${reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` +
+        `<strong>Stop.</strong> Before lifting, send this summary to any or all of: ${C.sendTo.map(esc).join(", ")}.`;
+      summary = [`NavPoint lift check, ${when}`, ...sumLines, overCapacity ? "DO NOT LIFT (over crane capacity). CRITICAL LIFT:" : "CRITICAL LIFT:", ...reasons.map((r) => `- ${r}`)].join("\n");
+    } else if (haveLoad && cap.val) {
+      resultEl.className = "cl-result standard";
+      resultEl.innerHTML = `<h3>Standard lift</h3>No critical criteria met. Still run <a href="#rig-basics">Before the Lift</a>.`;
+      summary = [`NavPoint lift check, ${when}`, ...sumLines, "Standard lift: no critical criteria met."].join("\n");
+    } else {
+      resultEl.className = "cl-result";
+      resultEl.innerHTML = `<span class="note">Enter the load and crane capacity, and tick anything that applies.</span>`;
+      summary = "";
+    }
+    $("clCopied").textContent = "";
+  }
+
+  async function copy() {
+    const out = $("clCopied");
+    if (!summary) { out.textContent = "Nothing to copy yet."; return; }
+    try {
+      await navigator.clipboard.writeText(summary);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = summary; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch {}
+      ta.remove();
+    }
+    out.textContent = "Copied. Paste it into a text, email, or your report.";
+  }
+
+  [loadEl, rigEl, capEl].forEach((el) => el.addEventListener("input", update));
+  unitEl.addEventListener("change", update);
+  checksEl.addEventListener("change", update);
+  $("clCopy").onclick = copy;
+  $("clClear").onclick = () => {
+    loadEl.value = rigEl.value = capEl.value = "";
+    checksEl.querySelectorAll("input").forEach((i) => (i.checked = false));
+    update();
+  };
+  update();
+};
+
+/* ------------------------------------------------------------------ */
+/* Crane hand signals: Mobile / Overhead tabs (last choice remembered) */
+NP.tools["rig-signals"] = function () {
+  const view = document.getElementById("view");
+  const tabs = [...view.querySelectorAll("[data-tab]")];
+  const show = (name) => {
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+    view.querySelectorAll("[data-panel]").forEach((el) => { el.hidden = el.dataset.panel !== name; });
+    try { localStorage.setItem("np_signals_tab", name); } catch {}
+  };
+  tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
+  let saved = null;
+  try { saved = localStorage.getItem("np_signals_tab"); } catch {}
+  show(tabs.some((t) => t.dataset.tab === saved) ? saved : "mobile");
+};
+
+/* ------------------------------------------------------------------ */
 NP.tools["about"] = function () {
   $("aboutVersion").textContent = `v${NP.CHANGELOG[0].v}`;
   setRows($("changelogRows"), NP.CHANGELOG.map((c) => [c.v, c.date, c.notes]));

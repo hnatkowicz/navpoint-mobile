@@ -7,9 +7,25 @@
   const view = document.getElementById("view");
   const APP_NAME = "NavPoint Mobile";
 
+  /* ---------------- Back button: goes "up" to the menu that links to this page ----------------
+     Built automatically from the menus, so new pages get a working Back button for free. */
+  const parentOf = {};
+  document.querySelectorAll("template").forEach((tpl) => {
+    tpl.content.querySelectorAll("[data-nav]").forEach((el) => {
+      const child = el.dataset.nav;
+      if (child !== tpl.id && child !== "home" && !(child in parentOf)) parentOf[child] = tpl.id;
+    });
+  });
+  const backBtn = document.getElementById("backBtn");
+  backBtn.addEventListener("click", () => {
+    const id = (location.hash || "#home").slice(1);
+    location.hash = "#" + (parentOf[id] || "home");
+  });
+
   /* ---------------- Router: #page-id in the URL picks a <template> ---------------- */
   function render() {
     const id = (location.hash || "#home").slice(1);
+    backBtn.hidden = id === "home";
     const tpl = document.getElementById(id);
     if (!tpl || tpl.tagName !== "TEMPLATE") {
       view.innerHTML = `<section class="card"><h1>Page not found</h1><p><button class="btn" data-nav="home">Go home</button></p></section>`;

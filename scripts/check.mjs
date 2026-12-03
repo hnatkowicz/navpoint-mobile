@@ -39,8 +39,10 @@ for (const id of Object.keys(NP.tools))
 for (const [, t] of html.matchAll(/<template id="([^"]+)"(?![^>]*data-title)/g))
   problems.push(`<template id="${t}"> has no data-title.`);
 const symbols = new Set([...html.matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]));
-for (const [, id] of html.matchAll(/href="#([^"]+)"/g))
+for (const [, id] of html.matchAll(/<use href="#([^"]+)"/g))
   if (!symbols.has(id)) problems.push(`Icon "#${id}" is used but not defined in the icon library.`);
+for (const [, id] of html.matchAll(/<a [^>]*href="#([^"]+)"/g))
+  if (!templates.has(id)) problems.push(`A link goes to "#${id}" but there's no <template id="${id}">.`);
 
 // 4. Calculator self-tests (known answers)
 const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));

@@ -66,6 +66,8 @@ body {
   font-weight: 800; font-size: 13px; padding: 9px 12px; border-radius: 10px; line-height: 1;
   cursor: pointer; touch-action: manipulation; white-space: nowrap;
 }
+.back-btn { display: flex; align-items: center; justify-content: center; padding: 9px 14px; }
+.back-btn svg { width: 11px; height: 13px; display: block; }
 .stripe { height: calc(var(--ribbon-h) / 8); background: var(--c1); }
 
 .update-bar {
@@ -214,3 +216,51 @@ table.np-table.compact { min-width: 0; }
 .s3 { background: var(--risk-med)  !important; }
 .s2 { background: var(--risk-high) !important; }
 .s1 { background: var(--risk-ext)  !important; }
+
+/* Wire rope page */
+.wr-spec { display: flex; flex-wrap: wrap; gap: 6px; font-weight: 900; font-size: 18px; }
+.wr-spec span { background: #eef6f6; border: 1px solid var(--c1); border-radius: 8px; padding: 4px 8px; }
+.wr-lays { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 4px; }
+.wr-lays svg { width: 100%; max-width: 64px; height: auto; display: block; margin: 0 auto; }
+.wr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.wr-grid.two { grid-template-columns: 1fr 1fr; }
+.wr-grid svg { width: 100%; max-width: 140px; height: auto; display: block; margin: 0 auto; }
+figure { margin: 0; }
+figcaption { font-size: 13px; text-align: center; margin-top: 4px; line-height: 1.35; }
+
+/* Rigging basics & critical lift */
+.callout.stop { background: #ffe9e9; border-color: #b00000; }
+.callout.stop .list { margin-bottom: 0; }
+.btn.wide { width: 100%; margin-top: 4px; }
+.card a { color: #1d5f5f; font-weight: 700; }
+.rb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rb-grid svg { width: 100%; max-width: 110px; height: auto; display: block; margin: 0 auto; }
+.rb-pairs { display: grid; gap: 14px; }
+.rb-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+.rb-pair p { grid-column: 1 / -1; margin: 0; }
+.rb-pair svg { width: 100%; max-width: 90px; height: auto; display: block; margin: 0 auto; }
+/* Crane hand signals */
+.tabs { display: flex; gap: 8px; margin: 4px 0 12px; }
+.tabs button { flex: 1; padding: 10px 8px; font: inherit; font-weight: 800; border: 2px solid #000; border-radius: 10px; background: #fff; color: #000; }
+.tabs button[aria-selected="true"] { background: var(--c1); }
+.hs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; }
+.hs-grid figure { margin: 0; }
+.hs-grid svg { width: 100%; max-width: 150px; height: auto; display: block; margin: 0 auto; }
+.hs-grid figcaption { text-align: left; }
+.hs-grid figcaption strong { display: block; font-size: 15px; }
+figcaption.ok { color: #1d5f5f; font-weight: 800; }
+figcaption.bad { color: #b00000; font-weight: 800; }
+.cl-auto, .cl-checks { display: grid; gap: 8px; margin-top: 12px; }
+.cl-auto:empty { display: none; }
+.cl-line { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 14px;
+  padding: 8px 10px; border-radius: 10px; background: #f3f3f3; }
+.cl-line.hit { background: var(--risk-ext); font-weight: 800; }
+.cl-checks label { display: flex; gap: 10px; align-items: center; font-size: 15px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
+.cl-checks label.hit { background: var(--risk-ext); border-color: #b00000; font-weight: 800; }
+.cl-checks input { width: 22px; height: 22px; accent-color: #b00000; flex: 0 0 auto; }
+.cl-checks a { margin-left: auto; font-size: 13px; white-space: nowrap; }
+.cl-result { margin-top: 12px; padding: 12px; border-radius: 12px; font-size: 15px; line-height: 1.45; }
+.cl-result.critical { background: #b00000; color: #fff; }
+.cl-result.standard { background: var(--risk-low); }
+.cl-result h3 { margin: 0 0 6px; font-size: 18px; }
+.cl-result ul { margin: 6px 0; padding-left: 20px; }
