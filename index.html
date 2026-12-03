@@ -67,6 +67,8 @@
       <button type="button" data-nav="calc-24h"><svg aria-hidden="true"><use href="#hours-icon"></use></svg><span>24-Hour Tools</span></button>
       <button type="button" data-nav="calc-dates"><svg aria-hidden="true"><use href="#weeks-icon"></use></svg><span>Date ↔ Weeks</span></button>
       <button type="button" data-nav="calc-weight"><svg aria-hidden="true"><use href="#weight-icon"></use></svg><span>Weight Estimate</span></button>
+      <button type="button" data-nav="calc-torque"><svg aria-hidden="true"><use href="#bolt-icon"></use></svg><span>Bolt Torque</span></button>
+      <button type="button" data-nav="calc-turnofnut"><svg aria-hidden="true"><use href="#turn-icon"></use></svg><span>Turn-of-Nut</span></button>
       <button type="button" data-nav="conv-hp-kw"><svg aria-hidden="true"><use href="#kw-icon"></use></svg><span>HP ↔ kW</span></button>
       <button type="button" data-nav="conv-length"><svg aria-hidden="true"><use href="#length-icon"></use></svg><span>Length Conversion</span></button>
       <button type="button" data-nav="calc-concrete"><svg aria-hidden="true"><use href="#concrete-icon"></use></svg><span>Concrete Weight</span></button>
@@ -704,6 +706,98 @@
     <div class="error" id="wtErr"></div>
     <output class="result" id="wtOut">Result: —</output>
     <p class="note" id="wtNote"></p>
+  </section>
+</template>
+
+<template id="calc-torque" data-title="Bolt Torque">
+  <section class="card">
+    <h1>Bolt Torque</h1>
+    <p>Torque = K × D × F, where F is the target clamp load (a % of the bolt's proof load).</p>
+    <label class="field"><span>Bolt grade</span><select id="tqGrade"></select></label>
+    <div class="grid2">
+      <label class="field"><span>Size</span><select id="tqSize"></select></label>
+      <label class="field"><span>Thread</span><select id="tqThread"></select></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>Finish</span><select id="tqFinish"></select></label>
+      <label class="field"><span>Lubrication</span><select id="tqLube"></select></label>
+    </div>
+    <label class="field"><span>Condition</span>
+      <select id="tqCond">
+        <option value="new" selected>New, clean threads</option>
+        <option value="reused">Reused, clean threads</option>
+        <option value="rusty">Rusty, dirty, or damaged threads</option>
+      </select>
+    </label>
+    <div class="grid2">
+      <label class="field"><span id="tqPctLabel">Target (% of proof)</span><input id="tqPct" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>Custom K (optional)</span><input id="tqK" inputmode="decimal" autocomplete="off" placeholder="from table"></label>
+    </div>
+    <div class="error" id="tqErr"></div>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Item</th><th>Value</th><th>Units</th></tr></thead>
+        <tbody id="tqRows"><tr><td colspan="3">—</td></tr></tbody>
+      </table>
+    </div>
+    <div class="callout" id="tqWarn" hidden></div>
+    <p class="note">Torque is an <strong>estimate</strong> of clamp load. The same torque can give ±25% or more clamp load depending on friction.
+      Nut factors are typical values. Your spec or fastener supplier's data governs.</p>
+    <p><button type="button" class="btn" data-nav="calc-turnofnut">Turn-of-Nut method →</button></p>
+  </section>
+  <section class="card">
+    <h2>Nut Factor (K) Reference</h2>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead id="tqKHead"></thead>
+        <tbody id="tqKRows"></tbody>
+      </table>
+    </div>
+  </section>
+</template>
+
+<template id="calc-turnofnut" data-title="Turn-of-Nut">
+  <section class="card">
+    <h1>Turn-of-Nut</h1>
+    <p>Rotation applied past <strong>snug-tight</strong> to pretension structural bolts (A325 / A490), per RCSC.</p>
+    <div class="grid2">
+      <label class="field"><span>Bolt diameter</span><select id="tnDia"></select></label>
+      <label class="field"><span>Bolt length (in)</span><input id="tnLen" autocomplete="off" placeholder="e.g., 2-1/2 → 2+1/2"></label>
+    </div>
+    <label class="field"><span>Outer faces of bolted parts</span><select id="tnFaces"></select></label>
+    <div class="error" id="tnErr"></div>
+    <output class="result" id="tnOut">Rotation: —</output>
+    <p class="note">Bolt length is measured from under the head to the end of the bolt.</p>
+  </section>
+  <section class="card">
+    <h2>Rotation Table</h2>
+    <div class="table-wrap">
+      <table class="np-table">
+        <thead><tr><th>Bolt length</th><th>Both faces square</th><th>One face sloped</th><th>Both faces sloped</th></tr></thead>
+        <tbody id="tnRows"></tbody>
+      </table>
+    </div>
+    <p class="note">Tolerance: ±30° for ½ turn or less; ±45° for ⅔ turn or more. Lengths over 12d: rotation must be set by testing on the actual assembly.</p>
+  </section>
+  <section class="card">
+    <h2>Procedure</h2>
+    <ol class="list">
+      <li>Install bolts in all holes. Bring the joint to <strong>snug-tight</strong>, working <strong>from the most rigid part outward</strong>: all plies pulled into firm contact, and every nut tight enough that it can't be removed without a wrench.</li>
+      <li><strong>Match-mark</strong> the nut, bolt end, and steel so rotation can be checked.</li>
+      <li>Turn the nut the required rotation, working systematically from the most rigid part outward. <strong>Keep the bolt from turning</strong> (hold the head if needed).</li>
+      <li>Inspect: match marks show the rotation was applied to every bolt.</li>
+    </ol>
+    <div class="callout">Don't reuse A490 bolts or galvanized A325 bolts in pretensioned joints.</div>
+  </section>
+  <section class="card">
+    <h2>Minimum Pretension (RCSC)</h2>
+    <p>What a correctly turned bolt achieves: 70% of minimum tensile strength.</p>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Diameter</th><th>A325 (kips)</th><th>A490 (kips)</th></tr></thead>
+        <tbody id="tnPreRows"></tbody>
+      </table>
+    </div>
   </section>
 </template>
 
@@ -1422,6 +1516,21 @@
       <path d="M40 92 L80 92" stroke="#555" stroke-width="1.5" stroke-dasharray="4 3"/>
       <path d="M68 92 A28 28 0 0 0 59.5 72" stroke="#2d7d7d" stroke-width="2.5" fill="none"/>
       <text x="72" y="86" font-size="12" font-family="sans-serif" font-weight="bold" fill="#2d7d7d">θ</text>
+    </symbol>
+
+    <!-- ===== BOLT ICON (menu) ===== -->
+    <symbol id="bolt-icon" viewBox="0 0 24 24">
+      <path d="M5 3 H19 L21 7 L19 11 H5 L3 7 Z" fill="#000"/>
+      <rect x="9" y="11" width="6" height="11" fill="#000"/>
+      <path d="M9 14 L15 13 M9 17 L15 16 M9 20 L15 19" stroke="#fff" stroke-width="1.2"/>
+    </symbol>
+
+    <!-- ===== TURN ICON (menu) ===== -->
+    <symbol id="turn-icon" viewBox="0 0 24 24">
+      <path d="M12 6.5 L16.8 9.25 V14.75 L12 17.5 L7.2 14.75 V9.25 Z" fill="#000"/>
+      <circle cx="12" cy="12" r="2" fill="#fff"/>
+      <path d="M12 2.5 A9.5 9.5 0 0 1 21.2 14.5" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M22.8 12.2 L21.2 15 L18.5 13.4" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
   </defs>
 </svg>
