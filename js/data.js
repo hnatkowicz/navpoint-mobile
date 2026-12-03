@@ -10,6 +10,7 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.13.1", date: "03 DEC 2026", notes: "Rail Defects: removed the Crane / Riding / Yard tags." },
   { v: "3.13.0", date: "03 DEC 2026", notes: "Rail: added Rail Defects (27 defects in 6 groups, each with a diagram). Search now jumps straight to the matching defect." },
   { v: "3.12.0", date: "03 DEC 2026", notes: "Fixed overlapping date boxes on iPhone. All number boxes now take arithmetic on iPhone. Trimmed Clips & Fasteners intro." },
   { v: "3.11.0", date: "03 DEC 2026", notes: "Crane hand signals redrawn: detailed leather-gloved hands, NavPoint blue pants, yellow hard hat." },
