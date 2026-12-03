@@ -66,3 +66,14 @@ standard definitions and don't need checking.
 |---|------|-------|---------|
 | [ ] | 13 clip and fastener drawings match what you see in the field | Rail → Clips & Fasteners (`scripts/rail-fasteners-svg.py`) | |
 | [ ] | 27 rail defect descriptions and drawings | Rail → Rail Defects (`index.html`, `scripts/rail-defects-svg.py`) | |
+
+## 6. Mechanical calculators
+
+The formulas are standard and `scripts/check.mjs` tests them against known answers.
+Worth a spot check against a job you already know the answer to.
+
+| ✓ | Item | Where | Checked |
+|---|------|-------|---------|
+| [ ] | Cylinder force (push = P × bore area; pull = P × (bore − rod) area) | Hydraulics → Cylinder Force | |
+| [ ] | Slip warning above 10% (flags a wrong supply or pole count) | Motors → Motor Speed & Torque, `js/tools.js` | |
+| [ ] | Belt length and wrap formulas (open belt, pitch diameters) | Motors → Pulleys & Belts | |

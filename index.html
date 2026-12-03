@@ -61,6 +61,7 @@
       <button type="button" data-nav="calculators"><svg aria-hidden="true"><use href="#calc-icon"></use></svg><span>Calculators</span></button>
       <button type="button" data-nav="rigging"><svg aria-hidden="true"><use href="#rig-icon"></use></svg><span>Rigging</span></button>
       <button type="button" data-nav="hydraulics"><svg aria-hidden="true"><use href="#hyd-icon"></use></svg><span>Hydraulics</span></button>
+      <button type="button" data-nav="motors"><svg aria-hidden="true"><use href="#mot-icon"></use></svg><span>Motors</span></button>
       <button type="button" data-nav="rail"><svg aria-hidden="true"><use href="#rail-icon"></use></svg><span>Rail</span></button>
       <button type="button" data-nav="reference"><svg aria-hidden="true"><use href="#ref-icon"></use></svg><span>Reference</span></button>
       <button type="button" data-nav="about"><svg aria-hidden="true"><use href="#about-icon"></use></svg><span>About</span></button>
@@ -102,6 +103,7 @@
   <section class="card">
     <h1>Hydraulics</h1>
     <nav class="menu" aria-label="Hydraulics">
+      <button type="button" data-nav="hyd-cyl"><svg aria-hidden="true"><use href="#cyl-icon"></use></svg><span>Cylinder Force</span></button>
       <button type="button" data-nav="hyd-ruleofthumb"><svg aria-hidden="true"><use href="#matrix-icon"></use></svg><span>PSI–HP <em>(Rule of Thumb)</em></span></button>
       <button type="button" data-nav="hyd-pressure"><svg aria-hidden="true"><use href="#gauge-icon"></use></svg><span>Pressure Converter</span></button>
       <button type="button" data-nav="hyd-oil"><svg aria-hidden="true"><use href="#oil-icon"></use></svg><span>Hydraulic Oils</span></button>
@@ -1287,6 +1289,209 @@
     <p><strong>1/4" Rule:</strong> For NPT, BSPT, and BSPP sizes, nominal is roughly 1/4" smaller than actual measured OD.</p>
     <p><strong>Dash Numbers:</strong> US fittings use "dash sizes" representing 1/16 of an inch.</p>
     <p><strong>Metric Exceptions:</strong> Measured by <em>actual</em> OD in millimeters and distance between thread crests.</p>
+  </section>
+</template>
+
+<!-- ======================= MECHANICAL CALCULATORS (cylinder + motors) ======================= -->
+<template id="hyd-cyl" data-title="Cylinder Force">
+  <section class="card">
+    <h1>Cylinder Force</h1>
+    <svg class="mech-fig" viewBox="0 0 240 100" role="img" aria-label="Hydraulic cylinder: bore, rod, push and pull"><use href="#mech-cyl"></use></svg>
+    <div class="row">
+      <strong class="lbl">Units:</strong>
+      <label class="check"><input type="radio" name="cylUnits" id="cylImp" checked> Imperial</label>
+      <label class="check"><input type="radio" name="cylUnits" id="cylMet"> Metric</label>
+    </div>
+    <div class="grid3">
+      <label class="field"><span id="cylBoreL">Bore (in)</span><input id="cylBore" autocomplete="off" placeholder="e.g., 4"></label>
+      <label class="field"><span id="cylRodL">Rod (in)</span><input id="cylRod" autocomplete="off" placeholder="optional"></label>
+      <label class="field"><span id="cylPresL">Pressure (psi)</span><input id="cylPres" autocomplete="off" placeholder="e.g., 2500"></label>
+    </div>
+    <div class="row">
+      <button type="button" class="btn primary" id="cylCalc">Calculate</button>
+      <button type="button" class="btn" id="cylClear">Clear</button>
+    </div>
+    <div class="error" id="cylErr"></div>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Result</th><th>Value</th><th>Units</th></tr></thead>
+        <tbody id="cylRows"><tr><td colspan="3">—</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note">Force = pressure × area. Push uses the full bore; pull uses the bore minus the rod. Leave the rod blank for push only.</p>
+    <p class="note">Theoretical force. Real force is lower: seal friction, back-pressure on the other side, and pressure lost in the lines. Use the pressure at the cylinder, not at the pump.</p>
+  </section>
+</template>
+
+<template id="motors" data-title="Motors">
+  <section class="card">
+    <h1>Motors</h1>
+    <nav class="menu" aria-label="Motors">
+      <button type="button" data-nav="mot-speed"><svg aria-hidden="true"><use href="#mot-icon"></use></svg><span>Motor Speed &amp; Torque</span></button>
+      <button type="button" data-nav="mot-pulley"><svg aria-hidden="true"><use href="#pul-icon"></use></svg><span>Pulleys &amp; Belts</span></button>
+      <button type="button" data-nav="mot-gears"><svg aria-hidden="true"><use href="#gear-icon"></use></svg><span>Gears &amp; Sprockets</span></button>
+      <button type="button" data-nav="mot-spindle"><svg aria-hidden="true"><use href="#sp-icon"></use></svg><span>Spindle Speed</span></button>
+    </nav>
+    <p class="note">Motor reference (NEMA frames, mounts, enclosures, nameplate, brakes) is planned.</p>
+  </section>
+</template>
+
+<template id="mot-speed" data-title="Motor Speed &amp; Torque">
+  <section class="card">
+    <h1>Motor Speed &amp; Torque</h1>
+    <svg class="mech-fig" viewBox="0 0 240 100" role="img" aria-label="AC motor with nameplate and shaft"><use href="#mech-motor"></use></svg>
+    <h2>Speed</h2>
+    <div class="grid3">
+      <label class="field"><span>Supply</span>
+        <select id="msHz"><option value="60" selected>60 Hz</option><option value="50">50 Hz</option></select>
+      </label>
+      <label class="field"><span>Poles</span>
+        <select id="msPoles">
+          <option value="auto" selected>From rpm</option>
+          <option value="2">2</option><option value="4">4</option><option value="6">6</option>
+          <option value="8">8</option><option value="10">10</option><option value="12">12</option>
+        </select>
+      </label>
+      <label class="field"><span>Nameplate rpm</span><input id="msRpm" autocomplete="off" placeholder="e.g., 1750"></label>
+    </div>
+    <div class="row">
+      <button type="button" class="btn primary" id="msCalc">Calculate</button>
+      <button type="button" class="btn" id="msClear">Clear</button>
+    </div>
+    <div class="error" id="msErr"></div>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Result</th><th>Value</th><th>Units</th></tr></thead>
+        <tbody id="msRows"><tr><td colspan="3">—</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note">Synchronous speed = 120 × Hz ÷ poles. An induction motor runs a little below it; the difference is slip. With poles on "From rpm", the app picks the synchronous speed just above the nameplate rpm.</p>
+  </section>
+  <section class="card">
+    <h2>Torque from power</h2>
+    <div class="grid3">
+      <label class="field"><span>Power</span><input id="mtPow" autocomplete="off" placeholder="e.g., 50"></label>
+      <label class="field"><span>Units</span>
+        <select id="mtUnit"><option value="hp" selected>hp</option><option value="kw">kW</option></select>
+      </label>
+      <label class="field"><span>Shaft rpm</span><input id="mtRpm" autocomplete="off" placeholder="e.g., 1780"></label>
+    </div>
+    <div class="row">
+      <button type="button" class="btn primary" id="mtCalc">Calculate</button>
+      <button type="button" class="btn" id="mtClear">Clear</button>
+    </div>
+    <div class="error" id="mtErr"></div>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Result</th><th>Value</th><th>Units</th></tr></thead>
+        <tbody id="mtRows"><tr><td colspan="3">—</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note">lb-ft = hp × 5252 ÷ rpm · N·m = kW × 9549 ÷ rpm. This is running (full-load) torque at that power. Starting and breakdown torque are higher and depend on the motor design.</p>
+  </section>
+</template>
+
+<template id="mot-pulley" data-title="Pulleys &amp; Belts">
+  <section class="card">
+    <h1>Pulleys &amp; Belts</h1>
+    <svg class="mech-fig" viewBox="0 0 240 100" role="img" aria-label="Driver and driven pulleys with belt and center distance"><use href="#mech-pulley"></use></svg>
+    <div class="row">
+      <strong class="lbl">Units:</strong>
+      <label class="check"><input type="radio" name="puUnits" id="puImp" checked> Imperial</label>
+      <label class="check"><input type="radio" name="puUnits" id="puMet"> Metric</label>
+    </div>
+    <div class="grid3">
+      <label class="field"><span id="puD1L">Driver D1 (in)</span><input id="puD1" autocomplete="off" placeholder="e.g., 5"></label>
+      <label class="field"><span id="puD2L">Driven D2 (in)</span><input id="puD2" autocomplete="off" placeholder="e.g., 10"></label>
+      <label class="field"><span>Driver rpm</span><input id="puRpm" autocomplete="off" placeholder="e.g., 1750"></label>
+    </div>
+    <h2>Optional</h2>
+    <div class="grid3">
+      <label class="field"><span id="puCL">Center C (in)</span><input id="puC" autocomplete="off" placeholder="belt length"></label>
+      <label class="field"><span id="puPowL">Power (hp)</span><input id="puPow" autocomplete="off" placeholder="torque"></label>
+      <label class="field"><span>Efficiency %</span><input id="puEff" autocomplete="off" placeholder="100"></label>
+    </div>
+    <div class="row">
+      <button type="button" class="btn primary" id="puCalc">Calculate</button>
+      <button type="button" class="btn" id="puClear">Clear</button>
+    </div>
+    <div class="error" id="puErr"></div>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Result</th><th>Value</th><th>Units</th></tr></thead>
+        <tbody id="puRows"><tr><td colspan="3">—</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note">Driven rpm = driver rpm × D1 ÷ D2. Torque goes up by the same ratio that speed comes down. Use pitch diameters for V-belts and timing belts; outside diameters get you close. V-belts slip a little, so real driven rpm is slightly lower.</p>
+    <p class="note">Belt length is the pitch length for an open (not crossed) belt: 2C + π(D1 + D2)/2 + (D2 − D1)² ÷ 4C. Wrap is the contact angle on the small pulley.</p>
+  </section>
+</template>
+
+<template id="mot-gears" data-title="Gears &amp; Sprockets">
+  <section class="card">
+    <h1>Gears &amp; Sprockets</h1>
+    <svg class="mech-fig" viewBox="0 0 240 100" role="img" aria-label="Driver and driven spur gears"><use href="#mech-gears"></use></svg>
+    <label class="field"><span>Stages</span>
+      <select id="gStages"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select>
+    </label>
+    <div class="grid2" id="gStage1"><label class="field"><span>Stage 1 driver teeth</span><input id="gA1" autocomplete="off" placeholder="e.g., 12"></label><label class="field"><span>Stage 1 driven teeth</span><input id="gB1" autocomplete="off" placeholder="e.g., 48"></label></div>
+    <div class="grid2" id="gStage2" hidden><label class="field"><span>Stage 2 driver teeth</span><input id="gA2" autocomplete="off"></label><label class="field"><span>Stage 2 driven teeth</span><input id="gB2" autocomplete="off"></label></div>
+    <div class="grid2" id="gStage3" hidden><label class="field"><span>Stage 3 driver teeth</span><input id="gA3" autocomplete="off"></label><label class="field"><span>Stage 3 driven teeth</span><input id="gB3" autocomplete="off"></label></div>
+    <label class="field"><span>Input rpm</span><input id="gRpm" autocomplete="off" placeholder="e.g., 1750"></label>
+    <h2>Optional</h2>
+    <div class="grid3">
+      <label class="field"><span>Input power</span><input id="gPow" autocomplete="off" placeholder="torque"></label>
+      <label class="field"><span>Units</span>
+        <select id="gUnit"><option value="hp" selected>hp</option><option value="kw">kW</option></select>
+      </label>
+      <label class="field"><span>Eff. % per stage</span><input id="gEff" autocomplete="off" placeholder="100"></label>
+    </div>
+    <div class="row">
+      <button type="button" class="btn primary" id="gCalc">Calculate</button>
+      <button type="button" class="btn" id="gClear">Clear</button>
+    </div>
+    <div class="error" id="gErr"></div>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Result</th><th>Value</th><th>Units</th></tr></thead>
+        <tbody id="gRows"><tr><td colspan="3">—</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note">Ratio = driven teeth ÷ driver teeth; stages multiply. Chain sprockets work the same way. For a reducer with a nameplate ratio (e.g., 15:1), enter 1 and 15 as one stage.</p>
+  </section>
+</template>
+
+<template id="mot-spindle" data-title="Spindle Speed">
+  <section class="card">
+    <h1>Spindle Speed</h1>
+    <svg class="mech-fig" viewBox="0 0 240 100" role="img" aria-label="Rotating cutter: diameter, rpm and surface speed"><use href="#mech-spindle"></use></svg>
+    <div class="row">
+      <strong class="lbl">Units:</strong>
+      <label class="check"><input type="radio" name="spUnits" id="spImp" checked> Imperial</label>
+      <label class="check"><input type="radio" name="spUnits" id="spMet"> Metric</label>
+    </div>
+    <div class="row">
+      <strong class="lbl">Find:</strong>
+      <label class="check"><input type="radio" name="spFind" id="spFindRpm" checked> rpm</label>
+      <label class="check"><input type="radio" name="spFind" id="spFindSpeed"> Surface speed</label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span id="spDL">Diameter (in)</span><input id="spD" autocomplete="off" placeholder="e.g., 1/2"></label>
+      <label class="field"><span id="spVL">Surface speed (SFM)</span><input id="spV" autocomplete="off" placeholder="e.g., 80"></label>
+    </div>
+    <div class="row">
+      <button type="button" class="btn primary" id="spCalc">Calculate</button>
+      <button type="button" class="btn" id="spClear">Clear</button>
+    </div>
+    <div class="error" id="spErr"></div>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Result</th><th>Value</th><th>Units</th></tr></thead>
+        <tbody id="spRows"><tr><td colspan="3">—</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note">rpm = SFM × 12 ÷ (π × D in) ≈ SFM × 3.82 ÷ D · metric: rpm = 1000 × m/min ÷ (π × D mm). Cutting speeds come from the tool maker.</p>
+    <p class="note"><strong>Wheels and blades:</strong> never run above the max rpm marked on them.</p>
   </section>
 </template>
 
@@ -3179,6 +3384,18 @@
   <rect x="1" y="20" width="22" height="2.5" fill="#000"/>
 </symbol>
 <!-- ===== END RAIL FASTENERS ===== -->
+<!-- ===== MECH DRAWINGS (generated by scripts/mech-svg.py) ===== -->
+<symbol id="mech-cyl" viewBox="0 0 240 100"><rect x="22" y="22" width="136" height="56" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="32" y="30" width="116" height="40" fill="#d7ebeb" stroke="#000" stroke-width="0.8"/><rect x="78" y="30" width="10" height="40" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="88" y="43" width="132" height="14" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="146" y="26" width="12" height="48" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="88" y="43" width="58" height="14" fill="#bdbdbd" stroke="#000" stroke-width="0"/><path d="M88 43 L146 43" fill="none" stroke="#000" stroke-width="1"/><path d="M88 57 L146 57" fill="none" stroke="#000" stroke-width="1"/><rect x="16" y="26" width="10" height="48" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="214" y="40" width="10" height="20" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="40" y="16" width="8" height="6" fill="#a6a6a6" stroke="#000" stroke-width="1"/><rect x="132" y="16" width="8" height="6" fill="#a6a6a6" stroke="#000" stroke-width="1"/><path d="M58 31 L58 69" fill="none" stroke="#2d7d7d" stroke-width="1"/><path d="M58 69 L56.3 65.4 L59.7 65.4 Z" fill="#2d7d7d"/><path d="M58 31 L59.7 34.6 L56.3 34.6 Z" fill="#2d7d7d"/><text x="54" y="53" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="end">bore</text><path d="M196 43.5 L196 56.5" fill="none" stroke="#2d7d7d" stroke-width="1"/><path d="M196 56.5 L194.3 52.9 L197.7 52.9 Z" fill="#2d7d7d"/><path d="M196 43.5 L197.7 47.1 L194.3 47.1 Z" fill="#2d7d7d"/><text x="196" y="38" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="middle">rod</text><text x="44" y="12" font-family="sans-serif" font-size="7" fill="#555" text-anchor="middle">cap end</text><text x="136" y="12" font-family="sans-serif" font-size="7" fill="#555" text-anchor="middle">rod end</text><path d="M40 86 L80 86" fill="none" stroke="#2d7d7d" stroke-width="1.6"/><path d="M80 86 L75.5 88.1 L75.5 83.9 Z" fill="#2d7d7d"/><text x="86" y="89" font-family="sans-serif" font-size="7.5" fill="#555" text-anchor="start">PUSH (extend): full bore area</text><path d="M80 96 L40 96" fill="none" stroke="#2d7d7d" stroke-width="1.6"/><path d="M40 96 L44.5 93.9 L44.5 98.1 Z" fill="#2d7d7d"/><text x="86" y="99" font-family="sans-serif" font-size="7.5" fill="#555" text-anchor="start">PULL (retract): bore area − rod area</text><text x="118" y="66" font-family="sans-serif" font-size="6.5" fill="#555" text-anchor="middle">pull side</text></symbol>
+<symbol id="mech-motor" viewBox="0 0 240 100"><rect x="48" y="22" width="104" height="56" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M56 22 L56 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M64 22 L64 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M72 22 L72 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M80 22 L80 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M88 22 L88 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M96 22 L96 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M104 22 L104 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M112 22 L112 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M120 22 L120 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M128 22 L128 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M136 22 L136 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M144 22 L144 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M48 26 H30 Q22 26 22 34 V66 Q22 74 30 74 H48 Z" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><path d="M26 34 L44 34" fill="none" stroke="#555" stroke-width="0.8"/><path d="M26 39 L44 39" fill="none" stroke="#555" stroke-width="0.8"/><path d="M26 44 L44 44" fill="none" stroke="#555" stroke-width="0.8"/><path d="M26 49 L44 49" fill="none" stroke="#555" stroke-width="0.8"/><path d="M26 54 L44 54" fill="none" stroke="#555" stroke-width="0.8"/><path d="M26 59 L44 59" fill="none" stroke="#555" stroke-width="0.8"/><path d="M26 64 L44 64" fill="none" stroke="#555" stroke-width="0.8"/><rect x="152" y="30" width="8" height="40" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="160" y="46" width="40" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="176" y="46" width="14" height="3" fill="#555" stroke="#000" stroke-width="0.6"/><rect x="58" y="78" width="20" height="6" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="122" y="78" width="20" height="6" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><path d="M14 84 L226 84" fill="none" stroke="#000" stroke-width="1.2"/><rect x="78" y="30" width="46" height="30" fill="#fff" stroke="#000" stroke-width="0.8"/><text x="101" y="39" font-family="sans-serif" font-size="6.5" fill="#333" text-anchor="middle">HP · RPM</text><text x="101" y="48" font-family="sans-serif" font-size="6.5" fill="#333" text-anchor="middle">Hz · V · FLA</text><text x="101" y="57" font-family="sans-serif" font-size="6.5" fill="#333" text-anchor="middle">FRAME</text><text x="101" y="95" font-family="sans-serif" font-size="7.5" fill="#555" text-anchor="middle">nameplate rpm = sync speed − slip</text><path d="M211.5 38.7 A13 13 0 0 1 211.5 61.3" fill="none" stroke="#2d7d7d" stroke-width="1.4"/><path d="M211.5 61.3 L214.1 57.6 L216 60.9 Z" fill="#2d7d7d"/><text x="222" y="28" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="middle">rpm</text><text x="222" y="80" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="middle">torque</text></symbol>
+<symbol id="mech-pulley" viewBox="0 0 240 100"><circle cx="58" cy="50" r="19" fill="#555"/><circle cx="172" cy="50" r="35" fill="#555"/><path d="M55.6 33.2 L167.4 17.3" fill="none" stroke="#555" stroke-width="4"/><path d="M55.6 66.8 L167.4 82.7" fill="none" stroke="#555" stroke-width="4"/><circle cx="58" cy="50" r="17" fill="#bdbdbd" stroke="#000" stroke-width="1"/><circle cx="172" cy="50" r="33" fill="#bdbdbd" stroke="#000" stroke-width="1"/><circle cx="172" cy="50" r="25" fill="#a6a6a6" stroke="#000" stroke-width="0.6"/><circle cx="58" cy="50" r="4" fill="#fff" stroke="#000"/><circle cx="172" cy="50" r="5" fill="#fff" stroke="#000"/><path d="M42 50 L53 50" fill="none" stroke="#2d7d7d" stroke-width="1"/><path d="M53 50 L49.4 51.7 L49.4 48.3 Z" fill="#2d7d7d"/><path d="M42 50 L45.6 48.3 L45.6 51.7 Z" fill="#2d7d7d"/><path d="M63 50 L74 50" fill="none" stroke="#2d7d7d" stroke-width="1"/><path d="M74 50 L70.4 51.7 L70.4 48.3 Z" fill="#2d7d7d"/><path d="M63 50 L66.6 48.3 L66.6 51.7 Z" fill="#2d7d7d"/><path d="M140 50 L166 50" fill="none" stroke="#2d7d7d" stroke-width="1"/><path d="M166 50 L162.4 51.7 L162.4 48.3 Z" fill="#2d7d7d"/><path d="M140 50 L143.6 48.3 L143.6 51.7 Z" fill="#2d7d7d"/><path d="M178 50 L204 50" fill="none" stroke="#2d7d7d" stroke-width="1"/><path d="M204 50 L200.4 51.7 L200.4 48.3 Z" fill="#2d7d7d"/><path d="M178 50 L181.6 48.3 L181.6 51.7 Z" fill="#2d7d7d"/><text x="62" y="80" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="middle">driver D1</text><text x="236" y="97" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="end">driven D2</text><path d="M93.7 21.8 L129.3 16.7" fill="none" stroke="#2d7d7d" stroke-width="1.6"/><path d="M129.3 16.7 L125.1 19.4 L124.5 15.3 Z" fill="#2d7d7d"/><text x="107.5" y="12.2" font-family="sans-serif" font-size="7.5" fill="#2d7d7d" text-anchor="middle">belt speed</text><path d="M49.4 73.5 A25 25 0 0 1 34.5 41.4" fill="none" stroke="#2d7d7d" stroke-width="1.4"/><path d="M34.5 41.4 L34.9 45.9 L31.3 44.6 Z" fill="#2d7d7d"/><text x="22" y="76" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="middle">rpm</text><path d="M58 94 L172 94" fill="none" stroke="#555" stroke-width="0.8"/><path d="M172 94 L168.4 95.7 L168.4 92.3 Z" fill="#555"/><path d="M58 94 L61.6 92.3 L61.6 95.7 Z" fill="#555"/><text x="98" y="91" font-family="sans-serif" font-size="7" fill="#555" text-anchor="middle">C = center distance</text></symbol>
+<symbol id="mech-gears" viewBox="0 0 240 100"><path d="M77.1 48 L81.1 48.3 L84.4 48.8 L84.4 51.2 L81.1 51.7 L77.1 52 L76 55.8 L79.4 58.1 L82 60.2 L80.8 62.2 L77.7 61 L74.1 59.3 L71.3 62.1 L73 65.7 L74.2 68.8 L72.2 70 L70.1 67.4 L67.8 64 L64 65.1 L63.7 69.1 L63.2 72.4 L60.8 72.4 L60.3 69.1 L60 65.1 L56.2 64 L53.9 67.4 L51.8 70 L49.8 68.8 L51 65.7 L52.7 62.1 L49.9 59.3 L46.3 61 L43.2 62.2 L42 60.2 L44.6 58.1 L48 55.8 L46.9 52 L42.9 51.7 L39.6 51.2 L39.6 48.8 L42.9 48.3 L46.9 48 L48 44.2 L44.6 41.9 L42 39.8 L43.2 37.8 L46.3 39 L49.9 40.7 L52.7 37.9 L51 34.3 L49.8 31.2 L51.8 30 L53.9 32.6 L56.2 36 L60 34.9 L60.3 30.9 L60.8 27.6 L63.2 27.6 L63.7 30.9 L64 34.9 L67.8 36 L70.1 32.6 L72.2 30 L74.2 31.2 L73 34.3 L71.3 37.9 L74.1 40.7 L77.7 39 L80.8 37.8 L82 39.8 L79.4 41.9 L76 44.2 Z" fill="#bdbdbd" stroke="#000" stroke-width="1"/><circle cx="62" cy="50" r="6.8" fill="#a6a6a6" stroke="#000" stroke-width="0.8"/><circle cx="62" cy="50" r="3" fill="#fff" stroke="#000" stroke-width="0.8"/><path d="M85.3 47.8 L81.4 46.7 L78.3 45.6 L78.6 43.5 L81.8 43.3 L85.9 43.4 L87.2 39.1 L83.7 36.9 L81 35.1 L81.9 33.1 L85.1 33.8 L89 35 L91.4 31.3 L88.7 28.3 L86.7 25.7 L88.1 24 L90.9 25.7 L94.3 27.9 L97.7 25 L96 21.3 L94.7 18.3 L96.6 17.1 L98.8 19.5 L101.4 22.6 L105.5 20.8 L104.9 16.7 L104.5 13.5 L106.6 12.9 L108.1 15.8 L109.8 19.5 L114.2 18.9 L114.7 14.8 L115.3 11.6 L117.5 11.6 L118.1 14.8 L118.6 18.9 L123 19.5 L124.7 15.8 L126.2 12.9 L128.3 13.5 L127.9 16.7 L127.3 20.8 L131.4 22.6 L134 19.5 L136.2 17.1 L138.1 18.3 L136.8 21.3 L135.1 25 L138.5 27.9 L141.9 25.7 L144.7 24 L146.1 25.7 L144.1 28.3 L141.4 31.3 L143.8 35 L147.7 33.8 L150.9 33.1 L151.8 35.1 L149.1 36.9 L145.6 39.1 L146.9 43.4 L151 43.3 L154.2 43.5 L154.5 45.6 L151.4 46.7 L147.5 47.8 L147.5 52.2 L151.4 53.3 L154.5 54.4 L154.2 56.5 L151 56.7 L146.9 56.6 L145.6 60.9 L149.1 63.1 L151.8 64.9 L150.9 66.9 L147.7 66.2 L143.8 65 L141.4 68.7 L144.1 71.7 L146.1 74.3 L144.7 76 L141.9 74.3 L138.5 72.1 L135.1 75 L136.8 78.7 L138.1 81.7 L136.2 82.9 L134 80.5 L131.4 77.4 L127.3 79.2 L127.9 83.3 L128.3 86.5 L126.2 87.1 L124.7 84.2 L123 80.5 L118.6 81.1 L118.1 85.2 L117.5 88.4 L115.3 88.4 L114.7 85.2 L114.2 81.1 L109.8 80.5 L108.1 84.2 L106.6 87.1 L104.5 86.5 L104.9 83.3 L105.5 79.2 L101.4 77.4 L98.8 80.5 L96.6 82.9 L94.7 81.7 L96 78.7 L97.7 75 L94.3 72.1 L90.9 74.3 L88.1 76 L86.7 74.3 L88.7 71.7 L91.4 68.7 L89 65 L85.1 66.2 L81.9 66.9 L81 64.9 L83.7 63.1 L87.2 60.9 L85.9 56.6 L81.8 56.7 L78.6 56.5 L78.3 54.4 L81.4 53.3 L85.3 52.2 Z" fill="#bdbdbd" stroke="#000" stroke-width="1"/><circle cx="116.4" cy="50" r="14" fill="#a6a6a6" stroke="#000" stroke-width="0.8"/><circle cx="116.4" cy="50" r="5" fill="#fff" stroke="#000" stroke-width="0.8"/><path d="M47.9 74.4 A28.2 28.2 0 0 1 40.4 31.9" fill="none" stroke="#2d7d7d" stroke-width="1.4"/><path d="M40.4 31.9 L39.2 36.2 L36.3 33.8 Z" fill="#2d7d7d"/><path d="M138.5 88.3 A44.2 44.2 0 0 0 150.3 21.6" fill="none" stroke="#2d7d7d" stroke-width="1.4"/><path d="M150.3 21.6 L154.3 23.5 L151.4 25.9 Z" fill="#2d7d7d"/><text x="82" y="90" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="end">driver: N1 teeth</text><text x="116.4" y="98" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="middle">driven: N2 teeth</text><text x="236" y="12" font-family="sans-serif" font-size="7.5" fill="#555" text-anchor="end">ratio = N2 ÷ N1</text><text x="236" y="22" font-family="sans-serif" font-size="7" fill="#555" text-anchor="end">meshing gears reverse</text><text x="236" y="30" font-family="sans-serif" font-size="7" fill="#555" text-anchor="end">direction; chain doesn't</text></symbol>
+<symbol id="mech-spindle" viewBox="0 0 240 100"><circle cx="66" cy="52" r="32" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M93 52 L97.7 56.5" fill="none" stroke="#000" stroke-width="1"/><path d="M89.4 65.5 L91.2 71.7" fill="none" stroke="#000" stroke-width="1"/><path d="M79.5 75.4 L78 81.7" fill="none" stroke="#000" stroke-width="1"/><path d="M66 79 L61.5 83.7" fill="none" stroke="#000" stroke-width="1"/><path d="M52.5 75.4 L46.3 77.2" fill="none" stroke="#000" stroke-width="1"/><path d="M42.6 65.5 L36.3 64" fill="none" stroke="#000" stroke-width="1"/><path d="M39 52 L34.3 47.5" fill="none" stroke="#000" stroke-width="1"/><path d="M42.6 38.5 L40.8 32.3" fill="none" stroke="#000" stroke-width="1"/><path d="M52.5 28.6 L54 22.3" fill="none" stroke="#000" stroke-width="1"/><path d="M66 25 L70.5 20.3" fill="none" stroke="#000" stroke-width="1"/><path d="M79.5 28.6 L85.7 26.8" fill="none" stroke="#000" stroke-width="1"/><path d="M89.4 38.5 L95.7 40" fill="none" stroke="#000" stroke-width="1"/><circle cx="66" cy="52" r="6" fill="#fff" stroke="#000"/><path d="M35 52 L59 52" fill="none" stroke="#2d7d7d" stroke-width="1"/><path d="M59 52 L55.4 53.7 L55.4 50.3 Z" fill="#2d7d7d"/><path d="M35 52 L38.6 50.3 L38.6 53.7 Z" fill="#2d7d7d"/><path d="M73 52 L97 52" fill="none" stroke="#2d7d7d" stroke-width="1"/><path d="M97 52 L93.4 53.7 L93.4 50.3 Z" fill="#2d7d7d"/><path d="M73 52 L76.6 50.3 L76.6 53.7 Z" fill="#2d7d7d"/><text x="66" y="68" font-family="sans-serif" font-size="9" fill="#2d7d7d" text-anchor="middle" font-weight="bold">D</text><path d="M64 20 L106 20" fill="none" stroke="#2d7d7d" stroke-width="1.6"/><path d="M106 20 L101.5 22.1 L101.5 17.9 Z" fill="#2d7d7d"/><text x="110" y="23" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="start">surface speed</text><text x="110" y="33" font-family="sans-serif" font-size="7" fill="#555" text-anchor="start">(SFM or m/min)</text><path d="M59.1 91.4 A40 40 0 0 1 26.6 58.9" fill="none" stroke="#2d7d7d" stroke-width="1.4"/><path d="M26.6 58.9 L29.2 62.6 L25.4 63.3 Z" fill="#2d7d7d"/><text x="26" y="86" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="middle">rpm</text><text x="124" y="62" font-family="sans-serif" font-size="7.5" fill="#555" text-anchor="start">Cutter, drill, wheel, blade,</text><text x="124" y="72" font-family="sans-serif" font-size="7.5" fill="#555" text-anchor="start">or the work in a lathe:</text><text x="124" y="82" font-family="sans-serif" font-size="7.5" fill="#555" text-anchor="start">D is what's turning.</text></symbol>
+<symbol id="mot-icon" viewBox="0 0 24 24"><path d="M7 5 H18 V17 H7 Z" fill="#000"/><path d="M2.5 7 Q2 7 2 8 V14 Q2 15 2.5 15 H7 V7 Z" fill="#000"/><rect x="18" y="10" width="5" height="2.6" fill="#000"/><rect x="8" y="17" width="3" height="2.5" fill="#000"/><rect x="14" y="17" width="3" height="2.5" fill="#000"/><path d="M10 7.5 V14.5 M12.5 7.5 V14.5 M15 7.5 V14.5" stroke="#fff" stroke-width="1"/></symbol>
+<symbol id="cyl-icon" viewBox="0 0 24 24"><rect x="1.5" y="7" width="13" height="10" fill="#000"/><rect x="14.5" y="10.5" width="8" height="3" fill="#000"/><rect x="3.5" y="9" width="4" height="6" fill="#fff"/><rect x="9" y="9" width="3.5" height="6" fill="#fff"/></symbol>
+<symbol id="pul-icon" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3.8" fill="none" stroke="#000" stroke-width="2"/><circle cx="16.5" cy="12" r="6" fill="none" stroke="#000" stroke-width="2"/><path d="M6 7.2 L16.5 5 M6 16.8 L16.5 19" stroke="#000" stroke-width="2"/><circle cx="6" cy="12" r="1.2" fill="#000"/><circle cx="16.5" cy="12" r="1.6" fill="#000"/></symbol>
+<symbol id="gear-icon" viewBox="0 0 24 24"><path d="M19.1 10.9 L22.5 11.2 L22.5 12.8 L19.1 13.1 L18.4 15.3 L20.9 17.5 L20 18.8 L17.1 17.1 L15.3 18.4 L16 21.7 L14.5 22.2 L13.1 19.1 L10.9 19.1 L9.5 22.2 L8 21.7 L8.7 18.4 L6.9 17.1 L4 18.8 L3.1 17.5 L5.6 15.3 L4.9 13.1 L1.5 12.8 L1.5 11.2 L4.9 10.9 L5.6 8.7 L3.1 6.5 L4 5.2 L6.9 6.9 L8.7 5.6 L8 2.3 L9.5 1.8 L10.9 4.9 L13.1 4.9 L14.5 1.8 L16 2.3 L15.3 5.6 L17.1 6.9 L20 5.2 L20.9 6.5 L18.4 8.7 Z" fill="#000"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></symbol>
+<symbol id="sp-icon" viewBox="0 0 24 24"><circle cx="10" cy="14" r="7.5" fill="none" stroke="#000" stroke-width="2.2"/><circle cx="10" cy="14" r="2" fill="#000"/><path d="M10 6.5 H20" stroke="#000" stroke-width="2"/><path d="M23 6.5 L18.5 3.8 V9.2 Z" fill="#000"/></symbol>
+<!-- ===== END MECH DRAWINGS ===== -->
 <symbol id="search-icon" viewBox="0 0 24 24">
   <circle cx="10" cy="10" r="6.5" fill="none" stroke="#000" stroke-width="2.4"/>
   <path d="M15 15 L21.5 21.5" stroke="#000" stroke-width="2.8" stroke-linecap="round"/>

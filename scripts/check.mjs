@@ -56,6 +56,23 @@ for (const [expr, want] of tests) {
 for (const bad of ["", "abc", "2**3", "1..2", "(1", "1/0", "alert(1)"])
   if (NP.evalExpr(bad).ok) problems.push(`evalExpr("${bad}") should have been rejected.`);
 
+// 5. Mechanical calculator math (known answers)
+const M = NP.mech;
+const mechTests = [
+  ["cylinder push 4in bore @1000psi", M.cylinder(4, 2, 1000).push, 12566.3706],
+  ["cylinder pull 4in bore, 2in rod @1000psi", M.cylinder(4, 2, 1000).pull, 9424.7780],
+  ["sync speed 4-pole 60 Hz", M.syncRpm(60, 4), 1800],
+  ["sync speed 6-pole 50 Hz", M.syncRpm(50, 6), 1000],
+  ["torque 1 hp @ 5252 rpm", M.lbftFromHp(1, 5252.113), 1],
+  ["torque 1 kW @ 1000 rpm", M.nmFromKw(1, 1000), 9.5493],
+  ["belt length 4/8 in pulleys, C 20", M.beltLength(4, 8, 20), 59.0496],
+  ["wrap equal pulleys", M.wrapDeg(6, 6, 20), 180],
+  ["spindle 100 SFM, 1 in", M.rpmFromSpeed(100, 1, false), 381.9719],
+  ["spindle 30 m/min, 10 mm", M.rpmFromSpeed(30, 10, true), 954.9297],
+];
+for (const [name, got, want] of mechTests)
+  if (!near(got, want, 1e-4)) problems.push(`Mechanical math "${name}" gave ${got}, expected ${want}.`);
+
 if (problems.length) {
   console.error(`✖ ${problems.length} problem(s):\n  - ` + problems.join("\n  - "));
   process.exit(1);

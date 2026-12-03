@@ -307,3 +307,6 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .rd-words summary { font-weight: 700; font-size: 14px; margin: 8px 0; cursor: pointer; }
 .rd-flash { animation: rdflash 1.6s ease-out; }
 @keyframes rdflash { from { background: #cfe5e5; } to { background: transparent; } }
+
+/* Drawings on the mechanical calculators */
+.mech-fig { width: 100%; max-width: 380px; height: auto; display: block; margin: 4px auto 2px; }

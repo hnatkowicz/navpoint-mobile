@@ -741,6 +741,266 @@ NP.tools["rig-signals"] = function () {
 };
 
 /* ------------------------------------------------------------------ */
+/* Mechanical math (cylinder, motors, pulleys, gears, spindle).
+   Pure functions, so scripts/check.mjs can test them with known answers. */
+NP.mech = {
+  circleArea: (d) => Math.PI * d * d / 4,
+  /** Cylinder: diameters and pressure in matching units (in & psi -> lbf). */
+  cylinder(bore, rod, p) {
+    const aBore = NP.mech.circleArea(bore), aAnn = rod ? aBore - NP.mech.circleArea(rod) : null;
+    return { aBore, aAnn, push: p * aBore, pull: rod ? p * aAnn : null };
+  },
+  syncRpm: (hz, poles) => 120 * hz / poles,
+  /** Running torque from power. */
+  lbftFromHp: (hp, rpm) => hp * 33000 / (2 * Math.PI * rpm),
+  nmFromKw: (kw, rpm) => kw * 60000 / (2 * Math.PI * rpm),
+  /** Open-belt pitch length and wrap angle on the small pulley (degrees). */
+  beltLength: (d1, d2, c) => 2 * c + Math.PI * (d1 + d2) / 2 + (d2 - d1) ** 2 / (4 * c),
+  wrapDeg: (d1, d2, c) => 180 - 2 * Math.asin(Math.abs(d2 - d1) / (2 * c)) * 180 / Math.PI,
+  /** Spindle: imperial uses inches and SFM; metric uses mm and m/min. */
+  rpmFromSpeed: (v, d, metric) => metric ? 1000 * v / (Math.PI * d) : 12 * v / (Math.PI * d),
+  speedFromRpm: (rpm, d, metric) => metric ? Math.PI * d * rpm / 1000 : Math.PI * d * rpm / 12,
+};
+
+const LBF_PER_N = 0.224808943, NM_PER_LBFT = 1.3558179483, W_PER_HP = 745.699872;
+
+/** Read an input as a number. opt.optional: blank gives null. Throws a message for the error line. */
+function readNum(el, name, opt = {}) {
+  if (opt.optional && !el.value.trim()) return null;
+  const r = evalExpr(el.value);
+  if (!r.ok) throw `${name}: ${r.msg}`;
+  if (r.val <= 0) throw `${name} must be more than 0.`;
+  if (opt.max != null && r.val > opt.max) throw `${name} can't be more than ${opt.max}.`;
+  return r.val;
+}
+
+/** Shared wiring for the small calculators: run calc(), show any thrown message. */
+function wireCalc({ calcId, clearId, errId, rowsId, inputs, calc, reset }) {
+  const errEl = $(errId), rowsEl = $(rowsId);
+  const run = () => {
+    errEl.textContent = "";
+    try { setRows(rowsEl, calc(), 2); }
+    catch (msg) { errEl.textContent = String(msg); clearRows(rowsEl); }
+  };
+  $(calcId).onclick = run;
+  $(clearId).onclick = () => {
+    inputs.forEach((el) => (el.value = ""));
+    if (reset) reset();
+    errEl.textContent = ""; clearRows(rowsEl);
+  };
+  onEnter(inputs, run);
+  return run;
+}
+
+/** Imperial/Metric radio pair: relabel fields, and re-run if there are results. */
+function unitToggle(impId, metId, relabel, rowsId, run) {
+  const imp = $(impId), met = $(metId);
+  const update = () => {
+    relabel(met.checked);
+    if (!$(rowsId).querySelector("td[colspan]")) run();
+  };
+  imp.addEventListener("change", update);
+  met.addEventListener("change", update);
+  relabel(met.checked);
+  return () => met.checked;
+}
+
+/* Cylinder Force -------------------------------------------------- */
+NP.tools["hyd-cyl"] = function () {
+  const boreEl = $("cylBore"), rodEl = $("cylRod"), presEl = $("cylPres");
+  let isMetric = () => false;
+  const run = wireCalc({
+    calcId: "cylCalc", clearId: "cylClear", errId: "cylErr", rowsId: "cylRows",
+    inputs: [boreEl, rodEl, presEl],
+    calc() {
+      const bore = readNum(boreEl, "Bore"), rod = readNum(rodEl, "Rod", { optional: true }), p = readNum(presEl, "Pressure");
+      if (rod != null && rod >= bore) throw "Rod must be smaller than the bore.";
+      const met = isMetric();
+      // metric: mm and bar -> area in mm², force in N (1 bar = 0.1 N/mm²)
+      const c = NP.mech.cylinder(bore, rod, met ? p * 0.1 : p);
+      const forceRows = (name, F) => {
+        const lbf = met ? F * LBF_PER_N : F, kN = met ? F / 1000 : F / LBF_PER_N / 1000;
+        return met
+          ? [[name, kN, "kN"], ["", kN / 9.80665, "t (metric)"], ["", lbf, "lbf"]]
+          : [[name, lbf, "lbf"], ["", lbf / 2000, "US ton"], ["", kN, "kN"]];
+      };
+      const rows = [["Bore area", met ? c.aBore / 100 : c.aBore, met ? "cm²" : "in²"]];
+      if (c.aAnn != null) rows.push(["Rod-side area", met ? c.aAnn / 100 : c.aAnn, met ? "cm²" : "in²"]);
+      rows.push(...forceRows("Push (extend)", c.push));
+      if (c.pull != null) rows.push(...forceRows("Pull (retract)", c.pull));
+      return rows;
+    },
+  });
+  isMetric = unitToggle("cylImp", "cylMet", (met) => {
+    $("cylBoreL").textContent = met ? "Bore (mm)" : "Bore (in)";
+    $("cylRodL").textContent = met ? "Rod (mm)" : "Rod (in)";
+    $("cylPresL").textContent = met ? "Pressure (bar)" : "Pressure (psi)";
+    boreEl.placeholder = met ? "e.g., 100" : "e.g., 4";
+    presEl.placeholder = met ? "e.g., 170" : "e.g., 2500";
+  }, "cylRows", run);
+};
+
+/* Motor Speed & Torque -------------------------------------------- */
+NP.tools["mot-speed"] = function () {
+  const hzEl = $("msHz"), polesEl = $("msPoles"), rpmEl = $("msRpm");
+  const run = wireCalc({
+    calcId: "msCalc", clearId: "msClear", errId: "msErr", rowsId: "msRows",
+    inputs: [rpmEl],
+    reset: () => { hzEl.value = "60"; polesEl.value = "auto"; },
+    calc() {
+      const hz = Number(hzEl.value);
+      const rpm = readNum(rpmEl, "Nameplate rpm", { optional: polesEl.value !== "auto" });
+      let poles = Number(polesEl.value);
+      if (polesEl.value === "auto") {
+        // the synchronous speed just above the nameplate rpm
+        poles = [2, 4, 6, 8, 10, 12].find((n) => NP.mech.syncRpm(hz, n + 2) <= rpm) || 12;
+        if (rpm >= NP.mech.syncRpm(hz, 2)) throw `At ${hz} Hz, no induction motor runs at ${fmt(rpm, 0)} rpm or more (2-pole is ${NP.mech.syncRpm(hz, 2)}). Check the supply.`;
+      }
+      const sync = NP.mech.syncRpm(hz, poles);
+      const rows = [["Poles", String(poles), ""], ["Synchronous speed", sync, "rpm"]];
+      if (rpm != null) {
+        if (rpm >= sync) throw `Nameplate rpm should be below synchronous speed (${fmt(sync, 0)}).`;
+        const slip = (sync - rpm) / sync * 100;
+        // induction motors slip a few percent; a big number means the wrong supply or poles
+        if (slip > 10) throw `${fmt(rpm, 0)} rpm would be ${fmt(slip, 0)}% slip on a ${poles}-pole ${hz} Hz motor. Check the supply frequency and poles.`;
+        rows.push(["Slip", sync - rpm, "rpm"], ["Slip", slip, "%"]);
+      }
+      return rows;
+    },
+  });
+  [hzEl, polesEl].forEach((el) => el.addEventListener("change", () => { if (!$("msRows").querySelector("td[colspan]")) run(); }));
+
+  const powEl = $("mtPow"), unitEl = $("mtUnit"), tRpmEl = $("mtRpm");
+  const runT = wireCalc({
+    calcId: "mtCalc", clearId: "mtClear", errId: "mtErr", rowsId: "mtRows",
+    inputs: [powEl, tRpmEl],
+    reset: () => { unitEl.value = "hp"; },
+    calc() {
+      const pow = readNum(powEl, "Power"), rpm = readNum(tRpmEl, "Shaft rpm");
+      const kw = unitEl.value === "kw" ? pow : pow * W_PER_HP / 1000;
+      const nm = NP.mech.nmFromKw(kw, rpm), lbft = nm / NM_PER_LBFT;
+      return [["Torque", lbft, "lb-ft"], ["", lbft * 12, "lb-in"], ["", nm, "N·m"]];
+    },
+  });
+  unitEl.addEventListener("change", () => { if (!$("mtRows").querySelector("td[colspan]")) runT(); });
+};
+
+/** Torque rows (lb-ft and N·m) from power in kW at a given rpm. */
+const torqueRows = (name, kw, rpm) => {
+  const nm = NP.mech.nmFromKw(kw, rpm);
+  return [[name, nm / NM_PER_LBFT, "lb-ft"], ["", nm, "N·m"]];
+};
+
+/* Pulleys & Belts ------------------------------------------------- */
+NP.tools["mot-pulley"] = function () {
+  const d1El = $("puD1"), d2El = $("puD2"), rpmEl = $("puRpm"), cEl = $("puC"), powEl = $("puPow"), effEl = $("puEff");
+  let isMetric = () => false;
+  const run = wireCalc({
+    calcId: "puCalc", clearId: "puClear", errId: "puErr", rowsId: "puRows",
+    inputs: [d1El, d2El, rpmEl, cEl, powEl, effEl],
+    calc() {
+      const met = isMetric();
+      const d1 = readNum(d1El, "D1"), d2 = readNum(d2El, "D2"), rpm = readNum(rpmEl, "Driver rpm");
+      const c = readNum(cEl, "Center distance", { optional: true });
+      const pow = readNum(powEl, "Power", { optional: true });
+      const eff = (readNum(effEl, "Efficiency", { optional: true, max: 100 }) ?? 100) / 100;
+      const ratio = d2 / d1, rpm2 = rpm / ratio;
+      const d1in = met ? d1 / 25.4 : d1;
+      const fpm = NP.mech.speedFromRpm(rpm, d1in, false);
+      const rows = [
+        ["Ratio", `${fmt(ratio, 3)} : 1`, ratio >= 1 ? "speed down" : "speed up"],
+        ["Driven speed", rpm2, "rpm"],
+        ["Belt speed", fpm, "ft/min"],
+        ["", fpm * 0.00508, "m/s"],
+      ];
+      if (c != null) {
+        if (c <= Math.abs(d2 - d1) / 2) throw "Center distance is too short for those pulleys.";
+        const L = NP.mech.beltLength(d1, d2, c);
+        rows.push(met ? ["Belt length", L, "mm"] : ["Belt length", L, "in"]);
+        rows.push(["Wrap, small pulley", NP.mech.wrapDeg(d1, d2, c), "°"]);
+      }
+      if (pow != null) {
+        const kw = met ? pow : pow * W_PER_HP / 1000;
+        rows.push(...torqueRows("Torque at driver", kw, rpm), ...torqueRows("Torque at driven", kw * eff, rpm2));
+        rows.push(met ? ["Power out", kw * eff, "kW"] : ["Power out", pow * eff, "hp"]);
+      }
+      return rows;
+    },
+  });
+  isMetric = unitToggle("puImp", "puMet", (met) => {
+    const u = met ? "mm" : "in";
+    $("puD1L").textContent = `Driver D1 (${u})`; $("puD2L").textContent = `Driven D2 (${u})`;
+    $("puCL").textContent = `Center C (${u})`; $("puPowL").textContent = met ? "Power (kW)" : "Power (hp)";
+    d1El.placeholder = met ? "e.g., 125" : "e.g., 5"; d2El.placeholder = met ? "e.g., 250" : "e.g., 10";
+  }, "puRows", run);
+};
+
+/* Gears & Sprockets ----------------------------------------------- */
+NP.tools["mot-gears"] = function () {
+  const stagesEl = $("gStages"), rpmEl = $("gRpm"), powEl = $("gPow"), unitEl = $("gUnit"), effEl = $("gEff");
+  const teeth = [1, 2, 3].map((n) => [$("gA" + n), $("gB" + n)]);
+  const showStages = () => [1, 2, 3].forEach((n) => ($("gStage" + n).hidden = n > Number(stagesEl.value)));
+  const run = wireCalc({
+    calcId: "gCalc", clearId: "gClear", errId: "gErr", rowsId: "gRows",
+    inputs: [...teeth.flat(), rpmEl, powEl, effEl],
+    reset: () => { stagesEl.value = "1"; unitEl.value = "hp"; showStages(); },
+    calc() {
+      const n = Number(stagesEl.value), rows = [];
+      let ratio = 1;
+      for (let i = 0; i < n; i++) {
+        const a = readNum(teeth[i][0], `Stage ${i + 1} driver`), b = readNum(teeth[i][1], `Stage ${i + 1} driven`);
+        ratio *= b / a;
+        if (n > 1) rows.push([`Stage ${i + 1} ratio`, `${fmt(b / a, 3)} : 1`, ""]);
+      }
+      const rpm = readNum(rpmEl, "Input rpm");
+      const pow = readNum(powEl, "Input power", { optional: true });
+      const eff = (readNum(effEl, "Efficiency", { optional: true, max: 100 }) ?? 100) / 100;
+      const out = rpm / ratio;
+      rows.push(["Overall ratio", `${fmt(ratio, 3)} : 1`, ratio >= 1 ? "speed down" : "speed up"], ["Output speed", out, "rpm"]);
+      if (pow != null) {
+        const kw = unitEl.value === "kw" ? pow : pow * W_PER_HP / 1000, effAll = eff ** n;
+        rows.push(...torqueRows("Input torque", kw, rpm), ...torqueRows("Output torque", kw * effAll, out));
+        rows.push(["Power out", unitEl.value === "kw" ? kw * effAll : pow * effAll, unitEl.value === "kw" ? "kW" : "hp"]);
+        if (n > 1 && eff < 1) rows.push(["Overall efficiency", effAll * 100, "%"]);
+      }
+      return rows;
+    },
+  });
+  stagesEl.addEventListener("change", showStages);
+  unitEl.addEventListener("change", () => { if (!$("gRows").querySelector("td[colspan]")) run(); });
+  showStages();
+};
+
+/* Spindle Speed --------------------------------------------------- */
+NP.tools["mot-spindle"] = function () {
+  const dEl = $("spD"), vEl = $("spV"), findRpm = $("spFindRpm"), findSpeed = $("spFindSpeed");
+  let isMetric = () => false;
+  const relabel = () => {
+    const met = isMetric();
+    $("spDL").textContent = met ? "Diameter (mm)" : "Diameter (in)";
+    $("spVL").textContent = findRpm.checked ? (met ? "Surface speed (m/min)" : "Surface speed (SFM)") : "rpm";
+    dEl.placeholder = met ? "e.g., 12" : "e.g., 1/2";
+    vEl.placeholder = findRpm.checked ? (met ? "e.g., 25" : "e.g., 80") : "e.g., 600";
+  };
+  const run = wireCalc({
+    calcId: "spCalc", clearId: "spClear", errId: "spErr", rowsId: "spRows",
+    inputs: [dEl, vEl],
+    calc() {
+      const met = isMetric(), d = readNum(dEl, "Diameter");
+      const v = readNum(vEl, findRpm.checked ? "Surface speed" : "rpm");
+      const rpm = findRpm.checked ? NP.mech.rpmFromSpeed(v, d, met) : v;
+      const sfm = NP.mech.speedFromRpm(rpm, met ? d / 25.4 : d, false);
+      return [["Spindle speed", rpm, "rpm"], ["Surface speed", sfm, "SFM (ft/min)"], ["", sfm * 0.3048, "m/min"], ["", sfm * 0.00508, "m/s"]];
+    },
+  });
+  isMetric = unitToggle("spImp", "spMet", relabel, "spRows", run);
+  [findRpm, findSpeed].forEach((el) => el.addEventListener("change", () => {
+    vEl.value = ""; relabel(); $("spErr").textContent = ""; clearRows($("spRows"));
+  }));
+  relabel();
+};
+
+/* ------------------------------------------------------------------ */
 /* Home: search every page (titles, headings, captions, tables, and    */
 /* the extra words in NP.SEARCH_WORDS). Works offline.                 */
 NP.searchIndex = null;

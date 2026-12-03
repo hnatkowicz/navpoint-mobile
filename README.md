@@ -40,7 +40,7 @@ works with no signal, and updates itself the next time it has signal.
 | `sw.js` | The offline copy and update check |
 | `manifest.webmanifest`, `icons/` | App name and home-screen icon |
 | `VERIFY.md` | Checklist of numbers still to confirm against a source |
-| `scripts/` | Release check, plus the scripts that draw the wire rope, hand signal and rail figures |
+| `scripts/` | Release check, plus the scripts that draw the wire rope, hand signal, rail and motor/cylinder figures |
 
 ## Add a page
 
