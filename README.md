@@ -32,13 +32,15 @@ works with no signal, and updates itself the next time it has signal.
 | File | What's in it |
 |---|---|
 | `index.html` | Every page (one `<template>` each), plus the icon library at the bottom |
-| `js/data.js` | **Edit me:** release notes, W-shapes, PSI–HP rows, densities, concrete mixes |
+| `js/data.js` | **Edit me:** release notes, W-shapes, PSI–HP rows, densities, concrete mixes, bolting, wire rope, critical lift criteria, extra search words |
 | `js/tools.js` | Calculator logic, one block per page |
 | `js/lib.js` | Shared helpers (arithmetic input, number formatting) |
 | `js/app.js` | Page switching, offline badge, update banner |
 | `css/app.css` | All styling. Colors are at the top. |
 | `sw.js` | The offline copy and update check |
 | `manifest.webmanifest`, `icons/` | App name and home-screen icon |
+| `VERIFY.md` | Checklist of numbers still to confirm against a source |
+| `scripts/` | Release check, plus the scripts that draw the wire rope, hand signal and rail figures |
 
 ## Add a page
 
@@ -46,6 +48,7 @@ works with no signal, and updates itself the next time it has signal.
 2. Add a button on a menu page: `<button type="button" data-nav="your-id">…</button>`.
 3. If it calculates something, add `NP.tools["your-id"] = function () { … }` in `js/tools.js`.
 4. Bump the version (see above).
+5. Search finds the new page automatically. If people would search for it by a word that isn't on the page, add that word in `NP.SEARCH_WORDS` in `js/data.js`.
 
 ## Test on your computer
 

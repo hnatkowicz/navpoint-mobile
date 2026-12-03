@@ -10,6 +10,9 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.11.0", date: "03 DEC 2026", notes: "Crane hand signals redrawn: detailed leather-gloved hands, NavPoint blue pants, yellow hard hat." },
+  { v: "3.10.0", date: "03 DEC 2026", notes: "Added search on the home page (works offline)." },
+  { v: "3.9.0", date: "03 DEC 2026", notes: "Rail: added Clips & Fasteners ID page (13 types, end and top views, standard names)." },
   { v: "3.8.0", date: "03 DEC 2026", notes: "Crane Hand Signals: added Overhead tab (ASME B30.2) with bridge, trolley, multiple trolleys and magnet signals." },
   { v: "3.7.0", date: "03 DEC 2026", notes: "Added Crane Hand Signals (mobile cranes, ASME B30.5): 20 drawn signals, operator's view." },
   { v: "3.6.0", date: "03 DEC 2026", notes: "Added Rigging Basics (stop triggers, before the lift, hitches, angles, hardware, hoists, during/after) and Critical Lift Check with copyable summary. Removed the Portland Bolt link (use Bolt Torque instead)." },
@@ -227,4 +230,36 @@ NP.CRITICAL_LIFT = {
     { id: "power",    text: "Over or near power lines", link: "ref-powerlines", linkText: "Check clearance →" },
   ],
   sendTo: ["Engineer of record", "Senior FSE on site", "Manager", "On-site HSE"],
+};
+
+/* ---------- Search: extra words people might type for a page ----------
+   The search already reads every word on every page. Add words here only
+   for things that AREN'T written on the page (nicknames, other spellings). */
+NP.SEARCH_WORDS = {
+  "calc-torque":     "torque tighten tightening ft-lb ftlb nm wrench bolt grade 8 a325 a490 b7 stud nut factor",
+  "calc-turnofnut":  "turn of nut structural snug tight pretension rcsc",
+  "calc-weight":     "weight steel plate bar block lbs kg how heavy",
+  "calc-concrete":   "concrete cement yard yd3 m3 slab footing weight",
+  "calc-24h":        "military time 24 hour clock am pm",
+  "calc-dates":      "date weeks days calendar week number schedule",
+  "conv-hp-kw":      "horsepower kilowatt motor power convert",
+  "conv-length":     "inch inches mm millimeter feet foot meter metric convert fraction",
+  "hyd-pressure":    "psi bar kpa mpa pressure convert",
+  "hyd-ruleofthumb": "pump horsepower gpm flow psi",
+  "hyd-threads":     "thread npt bspp bspt jic orfs sae fitting hose",
+  "hyd-oil":         "oil viscosity iso vg aw hydraulic fluid",
+  "rig-signals":     "hand signal signals crane operator signal person signalman b30.5 b30.2 overhead bridge trolley",
+  "rig-angles":      "sling angle tension bridle leg load angle factor",
+  "rig-critical":    "critical lift plan percent capacity 75% 50 tons",
+  "rig-basics":      "rigging basics hitch choker basket shackle hook eyebolt sling",
+  "rig-wirerope":    "wire rope cable lay iwrc fiber core diameter breaking strength mbf",
+  "rig-inspection":  "inspection sling shackle hook chain discard remove from service",
+  "ref-powerlines":  "power line powerline voltage clearance distance electrical kv overhead lines",
+  "ref-utilities":   "utility locate apwa marking paint color dig 811",
+  "ref-diamond":     "nfpa 704 hazard diamond chemical health flammability",
+  "ref-risk":        "risk matrix likelihood severity consequence",
+  "ref-wshapes":     "beam wide flange w shape i-beam steel section",
+  "ref-msha":        "msha reportable incident dirty dozen mine",
+  "rail-clips":      "rail clip clips fastener spike e-clip clamp hook bolt pad joint bar anchor",
+  "rail-rpci":       "rail profile condition rpci wear head",
 };

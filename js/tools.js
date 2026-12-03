@@ -741,6 +741,106 @@ NP.tools["rig-signals"] = function () {
 };
 
 /* ------------------------------------------------------------------ */
+/* Home: search every page (titles, headings, captions, tables, and    */
+/* the extra words in NP.SEARCH_WORDS). Works offline.                 */
+NP.searchIndex = null;
+NP.buildSearchIndex = function () {
+  const norm = (t) => String(t).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[–—‐]/g, "-").replace(/\s+/g, " ").trim();
+  const pages = [];
+  document.querySelectorAll("template[id]").forEach((tpl) => {
+    if (tpl.id === "home") return;
+    const frag = tpl.content;
+    const title = tpl.dataset.title || tpl.id;
+    // small text pieces we can show as "found in"
+    const bits = [...frag.querySelectorAll("h2,h3,figcaption strong,th,td,li,label > span,p,button span,summary")]
+      .map((el) => el.textContent.replace(/\s+/g, " ").trim()).filter((t) => t && t.length < 200);
+    let extra = (NP.SEARCH_WORDS && NP.SEARCH_WORDS[tpl.id]) || "";
+    if (tpl.id === "ref-wshapes" && NP.W_SHAPES) extra += " " + NP.W_SHAPES.map((r) => r.type).join(" ");
+    if (tpl.id === "rig-wirerope" && NP.WIRE_ROPE) extra += " " + NP.WIRE_ROPE.map((r) => r.d).join(" ");
+    pages.push({
+      id: tpl.id, title,
+      t: norm(title), k: norm(extra),
+      h: norm([...frag.querySelectorAll("h1,h2,h3,figcaption strong")].map((e) => e.textContent).join(" | ")),
+      b: norm(frag.textContent), bits, nbits: bits.map(norm),
+    });
+  });
+  NP.searchIndex = { pages, norm };
+  return NP.searchIndex;
+};
+
+NP.search = function (query) {
+  const { pages, norm } = NP.searchIndex || NP.buildSearchIndex();
+  const q = norm(query);
+  if (!q) return [];
+  // "clips" finds "clip"; "480v" finds "480 V"
+  const words = q.replace(/(\d)\s*(v|kv|psi|ft|in|mm)\b/g, "$1 $2").split(" ")
+    .map((w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w)).filter(Boolean);
+  const out = [];
+  for (const p of pages) {
+    let score = 0;
+    let all = true;
+    for (const w of words) {
+      const s = (p.t.includes(w) ? 20 : 0) + (p.k.includes(w) ? 8 : 0) + (p.h.includes(w) ? 5 : 0) + (p.b.includes(w) ? 1 : 0);
+      if (!s) { all = false; break; }
+      score += s;
+    }
+    if (!all) continue;
+    if (p.t.startsWith(words[0])) score += 10;
+    // best "found in" line: one that holds the most query words
+    let snip = "", best = 0;
+    p.nbits.forEach((nb, i) => {
+      const n = words.filter((w) => nb.includes(w)).length;
+      if (n > best && norm(p.bits[i]) !== p.t) { best = n; snip = p.bits[i]; }
+    });
+    out.push({ id: p.id, title: p.title, score, snip });
+  }
+  // Drop a menu page (e.g. "Rigging") when the page it links to is already in the results
+  const ids = new Set(out.map((r) => r.id));
+  const kept = out.filter((r) => !Object.keys(NP.parentOf || {}).some((child) => NP.parentOf[child] === r.id && ids.has(child)));
+  return kept.sort((a, b) => b.score - a.score).slice(0, 12).map((r) => ({ ...r, words }));
+};
+
+NP.tools["home"] = function () {
+  const box = $("searchBox"), resEl = $("searchResults"), menu = $("homeMenu");
+  const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  const mark = (text, words) => {
+    let h = esc(text);
+    for (const w of words) if (w.length > 1) h = h.replace(new RegExp(`(${esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<mark>$1</mark>");
+    return h;
+  };
+  const crumb = (id) => {
+    const path = [];
+    for (let p = NP.parentOf && NP.parentOf[id]; p && p !== "home"; p = NP.parentOf[p]) {
+      const t = document.getElementById(p);
+      path.unshift(t ? t.dataset.title : p);
+    }
+    return path.join(" › ");
+  };
+  const show = () => {
+    const q = box.value.trim();
+    menu.hidden = !!q;
+    resEl.hidden = !q;
+    if (!q) { resEl.replaceChildren(); return; }
+    const results = NP.search(q);
+    if (!results.length) {
+      resEl.innerHTML = `<p class="note">Nothing found for “${esc(q)}”. Try fewer or shorter words.</p>`;
+      return;
+    }
+    resEl.innerHTML = `<div class="results">` + results.map((r) =>
+      `<button type="button" data-nav="${esc(r.id)}"><b>${mark(r.title, r.words)}</b>` +
+      (crumb(r.id) ? `<small>${esc(crumb(r.id))}</small>` : "") +
+      (r.snip ? `<span>${mark(r.snip.length > 90 ? r.snip.slice(0, 88) + "…" : r.snip, r.words)}</span>` : "") +
+      `</button>`).join("") + `</div>`;
+  };
+  box.addEventListener("input", show);
+  box.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { const first = resEl.querySelector("[data-nav]"); if (first) first.click(); }
+    if (e.key === "Escape") { box.value = ""; show(); }
+  });
+};
+
+/* ------------------------------------------------------------------ */
 NP.tools["about"] = function () {
   $("aboutVersion").textContent = `v${NP.CHANGELOG[0].v}`;
   setRows($("changelogRows"), NP.CHANGELOG.map((c) => [c.v, c.date, c.notes]));

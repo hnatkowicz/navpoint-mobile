@@ -16,6 +16,7 @@
       if (child !== tpl.id && child !== "home" && !(child in parentOf)) parentOf[child] = tpl.id;
     });
   });
+  NP.parentOf = parentOf;
   const backBtn = document.getElementById("backBtn");
   backBtn.addEventListener("click", () => {
     const id = (location.hash || "#home").slice(1);

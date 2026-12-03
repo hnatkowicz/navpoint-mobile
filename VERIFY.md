@@ -1,0 +1,67 @@
+# NavPoint Mobile: numbers to verify
+
+Values in the app that came from general references, not from a checked source.
+Work down the list. When a row is confirmed (or corrected), tick it and fill in
+**Checked** with your initials, date, and the source you used.
+
+- If a value is wrong, fix it where the **Where** column says, then bump the version (see README).
+- Most values live in `js/data.js`. Page text lives in `index.html`.
+
+## 1. Bolting (Bolt Torque, Turn-of-Nut)
+
+| ✓ | Item | Value in app | Where | Check against | Checked |
+|---|------|--------------|-------|---------------|---------|
+| [ ] | A325 proof stress | 85 ksi, all sizes 1/2"–1-1/2" | `NP.BOLT.grades.a325` | ASTM F3125 | |
+| [ ] | A490 proof stress | 120 ksi | `NP.BOLT.grades.a490` | ASTM F3125 | |
+| [ ] | SAE Grade 5 proof | 85 ksi to 1"; 74 ksi over 1" to 1-1/2" | `NP.BOLT.grades.sae5` | SAE J429 | |
+| [ ] | SAE Grade 8 proof | 120 ksi | `NP.BOLT.grades.sae8` | SAE J429 | |
+| [ ] | A193 B7 basis | 105 ksi **yield** (not proof) | `NP.BOLT.grades.b7` | ASTM A193 (B7 yield is 105 ksi to 2-1/2") | |
+| [ ] | Metric 8.8 proof | 580 MPa to M16; 600 MPa over | `NP.BOLT.grades.m88` | ISO 898-1 | |
+| [ ] | Metric 10.9 proof | 830 MPa | `NP.BOLT.grades.m109` | ISO 898-1 | |
+| [ ] | RCSC minimum pretension (kips, A325 / A490) | 1/2": 12/15 · 5/8": 19/24 · 3/4": 28/35 · 7/8": 39/49 · 1": 51/64 · 1-1/8": 64/80 · 1-1/4": 81/102 · 1-3/8": 97/121 · 1-1/2": 118/148 | `NP.BOLT.rcscPretension` | RCSC Specification, Table 8.1 | |
+| [ ] | Default target | 75% of proof | `NP.BOLT.defaultTargetPct` | Your company spec | |
+| [ ] | Nut factor K: plain / black oxide | dry .20 · as received .18 · anti-seize .15 · moly .12 | `NP.BOLT.K.plain` | Your spec or supplier data | |
+| [ ] | Nut factor K: zinc plated | dry .20 · as received .17 · anti-seize .15 · moly .12 | `NP.BOLT.K.zinc` | Your spec or supplier data | |
+| [ ] | Nut factor K: hot-dip galvanized | dry .25 · as received .17 · anti-seize .15 · moly .12 | `NP.BOLT.K.hdg` | Your spec or supplier data | |
+| [ ] | Thread pitches (UNC / UNF / 8-UN, metric coarse / fine) | as listed | `NP.BOLT.inchSizes`, `metricSizes` | ASME B1.1, ISO 261 | |
+| [ ] | Turn-of-nut rotations | ≤4d: 1/3, 1/2, 2/3 · 4d–8d: 1/2, 2/3, 5/6 · 8d–12d: 2/3, 5/6, 1 | `NP.TURN_OF_NUT` | RCSC Specification, Table 8.2 | |
+
+## 2. Rigging
+
+| ✓ | Item | Value in app | Where | Check against | Checked |
+|---|------|--------------|-------|---------------|---------|
+| [ ] | Wire rope weight and minimum breaking force (6x19 / 6x37 IWRC, EIPS), 1/4"–1-1/2" | `NP.WIRE_ROPE` table (e.g. 1/2": 0.46 lb/ft, 13.3 t · 1": 1.85 lb/ft, 51.7 t) | `js/data.js` | Your rope supplier's catalog | |
+| [ ] | New rope diameter tolerance | "up to about 5% over nominal" | Wire Rope page, `index.html` | ASME B30.9 / supplier | |
+| [ ] | Sling angle leg loads | 45° ≈ 1.4×, 30° = 2× each leg's share | Rigging Basics, `index.html` | ASME B30.9 | |
+| [ ] | Hoists & forklifts lines (no cheater bars; no loads from forks without a rated attachment) | as written | Rigging Basics, `index.html` | Your site procedures | |
+| [ ] | Critical lift triggers | > 75% of rated capacity; > 50 US tons; 6 tick-box items; send-to list | `NP.CRITICAL_LIFT` | Your company lift procedure | |
+| [ ] | Mobile crane hand signals (20) | wording and drawings | Crane Hand Signals, Mobile tab | ASME B30.5 chart | |
+| [ ] | Overhead crane hand signals (9) | wording and drawings | Crane Hand Signals, Overhead tab | ASME B30.2 chart | |
+
+## 3. Reference pages
+
+| ✓ | Item | Value in app | Where | Check against | Checked |
+|---|------|--------------|-------|---------------|---------|
+| [ ] | Power line clearance table | 0–50 kV: 10 ft · 50–200: 15 · 200–350: 20 · 350–500: 25 · 500–750: 35 · 750–1,000: 45 | Power Line Clearance, `index.html` | OSHA 29 CFR 1926.1408, Table A | |
+| [ ] | Unknown voltage rule | 20 ft up to 350 kV; 50 ft over 350 kV | Power Line Clearance | OSHA 1926.1408(a)(2) / 1926.1407 | |
+| [ ] | Insulator rule of thumb | 1 disc ≈ 11 kV (rough estimate only) | Power Line Clearance | Your utility / electrical lead | |
+| [ ] | MSHA reportable incidents list | as written (you said you'd fix this) | MSHA page, `index.html` | 30 CFR 50.2(h) | |
+| [ ] | Risk matrix cell colors | e.g. Possible × Major = EXT (you said you'd review) | Risk Matrix, `index.html` | Your company risk matrix | |
+| [ ] | W-shape dimensions | `NP.W_SHAPES` (D, W, Tf) | `js/data.js` | AISC Steel Construction Manual, Table 1-1 | |
+| [ ] | Utility marking colors | as listed | Utility Markings, `index.html` | APWA Uniform Color Code | |
+
+## 4. Calculator constants
+
+| ✓ | Item | Value in app | Where | Check against | Checked |
+|---|------|--------------|-------|---------------|---------|
+| [ ] | Densities (kg/m³) | steel 7850 · aluminum 2700 · manganese steel 7470 · copper 8960 | `NP.DENSITY_KG_M3` | Supplier / handbook for the actual alloy | |
+| [ ] | Concrete unit weights (lb/ft³) | normal 145 · lightweight 110 · heavyweight 155 · grout 140 | `NP.CONCRETE_MIX` | Mix design for the job | |
+
+Exact conversions (inch/mm, psi/bar, HP/kW, the 1714 hydraulic HP constant) are
+standard definitions and don't need checking.
+
+## 5. Rail drawings
+
+| ✓ | Item | Where | Checked |
+|---|------|-------|---------|
+| [ ] | 13 clip and fastener drawings match what you see in the field | Rail → Clips & Fasteners (`scripts/rail-fasteners-svg.py`) | |
