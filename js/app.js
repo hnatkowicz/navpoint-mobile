@@ -1,0 +1,115 @@
+/* =====================================================================
+   NavPoint Mobile — app shell: page router, offline badge, updates
+   You shouldn't need to edit this file to add pages or data.
+   ===================================================================== */
+
+(function () {
+  const view = document.getElementById("view");
+  const APP_NAME = "NavPoint Mobile";
+
+  /* ---------------- Router: #page-id in the URL picks a <template> ---------------- */
+  function render() {
+    const id = (location.hash || "#home").slice(1);
+    const tpl = document.getElementById(id);
+    if (!tpl || tpl.tagName !== "TEMPLATE") {
+      view.innerHTML = `<section class="card"><h1>Page not found</h1><p><button class="btn" data-nav="home">Go home</button></p></section>`;
+      document.title = APP_NAME;
+      return;
+    }
+    view.replaceChildren(tpl.content.cloneNode(true));
+    const title = tpl.dataset.title || id;
+    document.title = id === "home" ? APP_NAME : `${title} – ${APP_NAME}`;
+    const tool = NP.tools[id];
+    if (tool) {
+      try { tool(); } catch (err) { console.error(`Page "${id}" failed to start:`, err); }
+    }
+    window.scrollTo(0, 0);
+    const h = view.querySelector("h1");
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } // screen readers announce the new page
+  }
+
+  addEventListener("hashchange", render);
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-nav]");
+    if (!el) return;
+    const target = "#" + el.dataset.nav;
+    if (location.hash === target) render(); else location.hash = target;
+  });
+
+  /* ---------------- Offline badge ---------------- */
+  const badge = document.getElementById("offlineBadge");
+  const updateBadge = () => { badge.hidden = navigator.onLine; };
+  addEventListener("online", updateBadge);
+  addEventListener("offline", updateBadge);
+  updateBadge();
+
+  /* ---------------- Service worker: offline copy + update check ----------------
+     1. First visit: sw.js saves every file on the phone.
+     2. Every launch with signal: the browser checks for a changed sw.js.
+     3. If there is one, it downloads the new files in the background and we
+        show the "new version" bar. Tapping it switches over and reloads.      */
+  const bar = document.getElementById("updateBar");
+  let reg = null;
+  let waiting = null;
+
+  function offerUpdate(worker) {
+    waiting = worker;
+    bar.hidden = false;
+  }
+
+  let userAskedForUpdate = false;
+  document.getElementById("updateBtn").onclick = () => {
+    if (!waiting) return;
+    userAskedForUpdate = true;
+    waiting.postMessage("SKIP_WAITING");
+  };
+
+  NP.swStatus = function () {
+    if (!("serviceWorker" in navigator)) return "Offline mode isn't supported in this browser.";
+    if (location.protocol === "file:") return "Opened as a local file: offline mode and updates only work from the website.";
+    if (waiting) return "A new version is downloaded — tap Update now at the top.";
+    return navigator.serviceWorker.controller ? "Saved for offline use ✔" : "Saving for offline use…";
+  };
+
+  NP.checkForUpdate = async function () {
+    if (!reg) return NP.swStatus();
+    if (!navigator.onLine) return "No signal — can't check right now. Your saved copy still works.";
+    try {
+      await reg.update();
+      // give the browser a moment to start installing if something changed
+      await new Promise((r) => setTimeout(r, 1500));
+      if (waiting || reg.waiting || reg.installing) return "Update found — tap Update now at the top.";
+      return `You have the latest version (v${NP.CHANGELOG[0].v}).`;
+    } catch {
+      return "Couldn't reach the server. Your saved copy still works.";
+    }
+  };
+
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (reloading || !userAskedForUpdate) return; // first install: no reload needed
+      reloading = true;
+      location.reload();
+    });
+
+    navigator.serviceWorker.register("sw.js").then((r) => {
+      reg = r;
+      if (r.waiting && navigator.serviceWorker.controller) offerUpdate(r.waiting);
+      r.addEventListener("updatefound", () => {
+        const nw = r.installing;
+        nw.addEventListener("statechange", () => {
+          // Only offer an update if an older version is already running
+          if (nw.state === "installed" && navigator.serviceWorker.controller) offerUpdate(nw);
+        });
+      });
+      // Re-check when the app comes back to the foreground (phones rarely "reload")
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && navigator.onLine) r.update().catch(() => {});
+      });
+    }).catch((err) => console.warn("Service worker registration failed:", err));
+  }
+
+  /* Draw the first page last, so everything above is ready (e.g. opening straight to #about) */
+  render();
+})();

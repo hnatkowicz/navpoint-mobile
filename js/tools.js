@@ -1,0 +1,344 @@
+/* =====================================================================
+   NavPoint Mobile — page logic
+   NP.tools["<template id>"] runs each time that page is shown.
+   Pages with no entry here are plain reference pages.
+   ===================================================================== */
+
+window.NP = window.NP || {};
+NP.tools = {};
+
+const { $, fmt, evalExpr, setRows, clearRows, onEnter } = NP;
+
+/* ------------------------------------------------------------------ */
+NP.tools["ref-wshapes"] = function () {
+  const rows = [...NP.W_SHAPES].sort((a, b) =>
+    (parseFloat(a.D) - parseFloat(b.D)) || a.type.localeCompare(b.type, undefined, { numeric: true }));
+  setRows($("wshapeRows"), rows.map((r) => [r.type, r.D, r.W, r.Tf]));
+};
+
+/* ------------------------------------------------------------------ */
+NP.tools["hyd-ruleofthumb"] = function () {
+  setRows($("hpRuleRows"),
+    NP.HP_RULE_ROWS.map((r) => [r.psi.toLocaleString(), String(r.gpm), (r.psi * r.gpm / 1714).toFixed(1)]));
+};
+
+/* ------------------------------------------------------------------ */
+NP.tools["calc-24h"] = function () {
+  const startEl = $("tStart"), endEl = $("tEnd"), rolloverEl = $("rollover");
+  const betweenOut = $("betweenOut"), betweenErr = $("betweenErr");
+  const t12El = $("t12"), ampmEl = $("ampm");
+  const convertOut = $("convertOut"), convertErr = $("convertErr");
+  const pad2 = (n) => String(n).padStart(2, "0");
+
+  NP.remember(ampmEl, "np_ampm_last");
+
+  // Accepts "H:MM", "HH:MM", "HMM", "HHMM"
+  function parse24(s) {
+    const raw = (s || "").trim();
+    if (!raw) return { ok: false, msg: "Enter a time." };
+    let m = /^(\d{1,2}):(\d{2})$/.exec(raw) || /^(\d{1,2})(\d{2})$/.exec(raw);
+    if (!m) return { ok: false, msg: "Use HH:MM or HHMM." };
+    const h = +m[1], min = +m[2];
+    if (h > 23) return { ok: false, msg: "Hours must be 0–23." };
+    if (min > 59) return { ok: false, msg: "Minutes must be 0–59." };
+    return { ok: true, minutes: h * 60 + min, norm: `${pad2(h)}:${pad2(min)}` };
+  }
+
+  // Accepts "H", "HH", "H:MM", "HH:MM", "HMM", "HHMM"
+  function parse12(s, ampm) {
+    const raw = (s || "").trim();
+    if (!raw) return { ok: false, msg: "Enter a time." };
+    let m = /^(\d{1,2})$/.exec(raw);
+    let h, min = 0;
+    if (m) h = +m[1];
+    else {
+      m = /^(\d{1,2}):(\d{2})$/.exec(raw) || /^(\d{1,2})(\d{2})$/.exec(raw);
+      if (!m) return { ok: false, msg: "Use H:MM or HHMM." };
+      h = +m[1]; min = +m[2];
+    }
+    if (h < 1 || h > 12) return { ok: false, msg: "Hours must be 1–12." };
+    if (min > 59) return { ok: false, msg: "Minutes must be 0–59." };
+    const hh = (h % 12) + (ampm === "PM" ? 12 : 0);
+    return { ok: true, norm24: `${pad2(hh)}:${pad2(min)}` };
+  }
+
+  function formatDuration(mins) {
+    const sign = mins < 0 ? "−" : "";
+    const abs = Math.abs(mins);
+    return `${sign}${Math.floor(abs / 60)}h ${pad2(abs % 60)}m  (${sign}${(abs / 60).toFixed(2)} h)`;
+  }
+
+  function calcBetween() {
+    betweenErr.textContent = "";
+    const a = parse24(startEl.value), b = parse24(endEl.value);
+    if (!a.ok) { betweenErr.textContent = `Start: ${a.msg}`; betweenOut.textContent = "Result: —"; return; }
+    if (!b.ok) { betweenErr.textContent = `End: ${b.msg}`; betweenOut.textContent = "Result: —"; return; }
+    startEl.value = a.norm; endEl.value = b.norm;
+    let diff = b.minutes - a.minutes;
+    if (rolloverEl.checked && diff < 0) diff += 24 * 60;
+    betweenOut.textContent = `Result: ${formatDuration(diff)}`;
+  }
+
+  function doConvert() {
+    convertErr.textContent = "";
+    const r = parse12(t12El.value, ampmEl.value);
+    if (!r.ok) { convertErr.textContent = r.msg; convertOut.textContent = "Converted: —"; return null; }
+    convertOut.textContent = `Converted: ${r.norm24}`;
+    return r.norm24;
+  }
+
+  function sendTo(el) {
+    const t = doConvert();
+    if (!t) return;
+    el.value = t;
+    if (startEl.value && endEl.value) calcBetween();
+  }
+
+  $("btnCalc").onclick = calcBetween;
+  $("btnSwap").onclick = () => { [startEl.value, endEl.value] = [endEl.value, startEl.value]; calcBetween(); };
+  $("btnClear").onclick = () => {
+    startEl.value = endEl.value = "";
+    betweenOut.textContent = "Result: —"; betweenErr.textContent = "";
+  };
+  $("btnConvert").onclick = doConvert;
+  $("sendStart").onclick = () => sendTo(startEl);
+  $("sendEnd").onclick = () => sendTo(endEl);
+  onEnter([startEl, endEl], calcBetween);
+  onEnter([t12El], doConvert);
+};
+
+/* ------------------------------------------------------------------ */
+NP.tools["calc-dates"] = function () {
+  const DAY = 86400000;
+
+  // "YYYY-MM-DD" from <input type=date>  ->  UTC midnight (avoids DST problems)
+  function parseDate(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((v || "").trim());
+    if (!m) return null;
+    const t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    const d = new Date(t);
+    return d.getUTCDate() === +m[3] ? t : null;
+  }
+  const show = (t) => {
+    const d = new Date(t);
+    const wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()];
+    return `${wd} ${String(d.getUTCMonth() + 1).padStart(2, "0")}/${String(d.getUTCDate()).padStart(2, "0")}/${d.getUTCFullYear()}`;
+  };
+  // Weeks as text with up to 4 decimals, so days -> weeks -> days comes back exact
+  const weeksText = (days) => String(+(days / 7).toFixed(4));
+
+  const dwStart = $("dwStart"), dwEnd = $("dwEnd"), dwOut = $("dwOut"), dwErr = $("dwErr");
+  const awStart = $("awStart"), awWeeks = $("awWeeks"), awOut = $("awOut"), awErr = $("awErr");
+  let lastSpan = null; // { start, days }
+
+  function calcDiff() {
+    dwErr.textContent = ""; dwOut.textContent = "Result: —"; lastSpan = null;
+    const a = parseDate(dwStart.value), b = parseDate(dwEnd.value);
+    if (a === null) { dwErr.textContent = "Pick a start date."; return; }
+    if (b === null) { dwErr.textContent = "Pick an end date."; return; }
+    const start = Math.min(a, b), end = Math.max(a, b);
+    const days = Math.round((end - start) / DAY) + 1; // inclusive
+    const whole = Math.floor(days / 7), rem = days % 7;
+    lastSpan = { start, days };
+    dwOut.textContent = `${days} days = ${(days / 7).toFixed(1)} weeks (${whole} wk ${rem} d)`;
+  }
+
+  function calcAdd() {
+    awErr.textContent = ""; awOut.textContent = "Result: —";
+    const s = parseDate(awStart.value);
+    if (s === null) { awErr.textContent = "Pick a start date."; return; }
+    const w = evalExpr(awWeeks.value);
+    if (!w.ok) { awErr.textContent = `Weeks: ${w.msg}`; return; }
+    if (w.val <= 0) { awErr.textContent = "Weeks must be more than 0."; return; }
+    const days = Math.round(w.val * 7);
+    if (days < 1) { awErr.textContent = "That's less than one day."; return; }
+    awOut.innerHTML = "";
+    awOut.append(
+      `Last day: ${show(s + (days - 1) * DAY)}`, document.createElement("br"),
+      `Same day later: ${show(s + days * DAY)}`, document.createElement("br"),
+      `(${days} days)`
+    );
+  }
+
+  $("dwCalc").onclick = calcDiff;
+  $("dwClear").onclick = () => { dwStart.value = dwEnd.value = ""; dwErr.textContent = ""; dwOut.textContent = "Result: —"; lastSpan = null; };
+  $("awCalc").onclick = calcAdd;
+  $("awClear").onclick = () => { awStart.value = awWeeks.value = ""; awErr.textContent = ""; awOut.textContent = "Result: —"; };
+  $("awUseWeeks").onclick = () => {
+    if (!lastSpan) { awErr.textContent = "Run the calculator above first."; return; }
+    awWeeks.value = weeksText(lastSpan.days);
+    if (!awStart.value) awStart.value = new Date(lastSpan.start).toISOString().slice(0, 10);
+    calcAdd();
+  };
+  onEnter([dwStart, dwEnd], calcDiff);
+  onEnter([awStart, awWeeks], calcAdd);
+};
+
+/* ------------------------------------------------------------------ */
+/* Weight Estimate
+   Imperial: H and W in INCHES, L in FEET.
+   Metric:   H and W in MILLIMETERS, L in METERS.                        */
+NP.tools["calc-weight"] = function () {
+  const hEl = $("wtH"), wEl = $("wtW"), lEl = $("wtL");
+  const impEl = $("wtImp"), metEl = $("wtMet"), matEl = $("wtMat");
+  const pctEl = $("wtPct"), pctLabel = $("wtPctLabel");
+  const outEl = $("wtOut"), errEl = $("wtErr"), noteEl = $("wtNote");
+
+  const IN_TO_M = 0.0254, FT_TO_M = 0.3048, KG_TO_LB = 2.20462262185;
+
+  function updateLabels() {
+    const imp = impEl.checked;
+    $("wtHLabel").textContent = imp ? "H (in)" : "H (mm)";
+    $("wtWLabel").textContent = imp ? "W (in)" : "W (mm)";
+    $("wtLLabel").textContent = imp ? "L (ft)" : "L (m)";
+    pctLabel.textContent = `${pctEl.value}%`;
+  }
+
+  function calc() {
+    errEl.textContent = ""; noteEl.textContent = "";
+    const fields = [["H", hEl], ["W", wEl], ["L", lEl]];
+    const vals = [];
+    for (const [name, el] of fields) {
+      const r = evalExpr(el.value);
+      if (!r.ok) { errEl.textContent = `${name}: ${r.msg}`; outEl.textContent = "Result: —"; return; }
+      if (r.val <= 0) { errEl.textContent = `${name} must be more than 0.`; outEl.textContent = "Result: —"; return; }
+      vals.push(r.val);
+    }
+    const [H, W, L] = vals;
+    const imp = impEl.checked;
+    const m3 = imp ? (H * IN_TO_M) * (W * IN_TO_M) * (L * FT_TO_M)
+                   : (H / 1000) * (W / 1000) * L;
+    const rho = NP.DENSITY_KG_M3[matEl.value];
+    const kg = m3 * rho * (Number(pctEl.value) / 100);
+    const lb = kg * KG_TO_LB;
+
+    outEl.textContent = imp ? `Result: ${fmt(lb, 0)} lb  (${fmt(kg, 1)} kg)`
+                            : `Result: ${fmt(kg, 1)} kg  (${fmt(lb, 0)} lb)`;
+    const dims = imp ? `${H} in × ${W} in × ${L} ft` : `${H} mm × ${W} mm × ${L} m`;
+    noteEl.textContent = `${dims} at ${pctEl.value}% · ${matEl.options[matEl.selectedIndex].text} ≈ ${rho} kg/m³`;
+  }
+
+  impEl.addEventListener("change", updateLabels);
+  metEl.addEventListener("change", updateLabels);
+  pctEl.addEventListener("input", updateLabels);
+  $("wtCalc").onclick = calc;
+  $("wtClear").onclick = () => {
+    hEl.value = wEl.value = lEl.value = "";
+    pctEl.value = "100"; matEl.value = "steel"; impEl.checked = true;
+    outEl.textContent = "Result: —"; errEl.textContent = ""; noteEl.textContent = "";
+    updateLabels();
+  };
+  onEnter([hEl, wEl, lEl], calc);
+  updateLabels();
+};
+
+/* ------------------------------------------------------------------ */
+/* Generic "value + unit -> table of every unit" converter.
+   factors: how many BASE units are in one of each unit.                 */
+function unitConverter({ valId, unitId, rowsId, errId, convertId, clearId, defaultUnit, factors, labels, decimals }) {
+  const valEl = $(valId), unitEl = $(unitId), rowsEl = $(rowsId), errEl = $(errId);
+  function convert() {
+    errEl.textContent = "";
+    const r = evalExpr(valEl.value);
+    if (!r.ok) { errEl.textContent = r.msg; clearRows(rowsEl); return; }
+    const base = r.val * factors[unitEl.value];
+    setRows(rowsEl, Object.keys(labels).map((u) => [labels[u][0], base / factors[u], labels[u][1]]), decimals);
+  }
+  $(convertId).onclick = convert;
+  $(clearId).onclick = () => { valEl.value = ""; unitEl.value = defaultUnit; errEl.textContent = ""; clearRows(rowsEl); valEl.focus(); };
+  unitEl.addEventListener("change", () => { if (valEl.value.trim()) convert(); });
+  onEnter([valEl], convert);
+}
+
+NP.tools["conv-hp-kw"] = () => unitConverter({
+  valId: "hpVal", unitId: "hpUnit", rowsId: "hpRows", errId: "hpErr",
+  convertId: "hpConvert", clearId: "hpClear", defaultUnit: "hp_mech", decimals: 2,
+  factors: { kw: 1000, hp_mech: 745.699872, hp_metric: 735.49875, w: 1 },          // watts
+  labels:  { kw: ["kW", "kW"], hp_mech: ["hp (mech.)", "hp"], hp_metric: ["hp (metric)", "hp"], w: ["W", "W"] },
+});
+
+NP.tools["conv-length"] = () => unitConverter({
+  valId: "lenVal", unitId: "lenUnit", rowsId: "lenRows", errId: "lenErr",
+  convertId: "lenConvert", clearId: "lenClear", defaultUnit: "mm", decimals: 4,
+  factors: { in: 0.0254, ft: 0.3048, yd: 0.9144, mi: 1609.344, mm: 0.001, m: 1, km: 1000 }, // meters
+  labels:  { in: ["inch", "in"], ft: ["foot", "ft"], yd: ["yard", "yd"], mi: ["mile", "mi"],
+             mm: ["millimeter", "mm"], m: ["meter", "m"], km: ["kilometer", "km"] },
+});
+
+NP.tools["hyd-pressure"] = () => unitConverter({
+  valId: "presVal", unitId: "presUnit", rowsId: "presRows", errId: "presErr",
+  convertId: "presConvert", clearId: "presClear", defaultUnit: "psi", decimals: 4,
+  factors: { psi: 6894.757, bar: 100000, kpa: 1000, mpa: 1e6, atm: 101325, mmhg: 133.322, pa: 1 }, // pascals
+  labels:  { psi: ["psi", "psi"], bar: ["bar", "bar"], kpa: ["kPa", "kPa"], mpa: ["MPa", "MPa"],
+             atm: ["atm", "atm"], mmhg: ["mmHg", "mmHg"], pa: ["Pa", "Pa"] },
+});
+
+/* ------------------------------------------------------------------ */
+/* Concrete: all dimensions in inches OR all in mm */
+NP.tools["calc-concrete"] = function () {
+  const rowsEl = $("concRows"), errEl = $("concErr");
+  const metEl = $("concMet"), impEl = $("concImp"), rectEl = $("concRect"), cylEl = $("concCyl"), mixEl = $("concMix");
+  const inputs = ["concL", "concW", "concH", "concD", "concCH"].map($);
+
+  function showShape() {
+    $("concRectBox").hidden = cylEl.checked;
+    $("concCylBox").hidden = !cylEl.checked;
+    errEl.textContent = ""; clearRows(rowsEl);
+  }
+
+  function read(id, name) {
+    const r = evalExpr($(id).value);
+    if (!r.ok) throw `${name}: ${r.msg}`;
+    if (r.val <= 0) throw `${name} must be more than 0.`;
+    return r.val;
+  }
+
+  function calc() {
+    errEl.textContent = "";
+    let vol; // in input units cubed
+    try {
+      if (cylEl.checked) {
+        const d = read("concD", "Diameter"), h = read("concCH", "Height");
+        vol = Math.PI * (d / 2) ** 2 * h;
+      } else {
+        vol = read("concL", "L") * read("concW", "W") * read("concH", "H");
+      }
+    } catch (msg) { errEl.textContent = msg; clearRows(rowsEl); return; }
+
+    const m3 = metEl.checked ? vol * 1e-9 : vol * 1.6387064e-5;
+    const mix = NP.CONCRETE_MIX[mixEl.value] || NP.CONCRETE_MIX.normal;
+    const kg = m3 * mix.pcf * 16.01846337;
+    const ft3 = m3 * 35.314666721;
+    setRows(rowsEl, [
+      ["Mix", mix.label, `${mix.pcf} lb/ft³`],
+      ["Volume", ft3, "ft³"],
+      ["Volume", ft3 / 27, "yd³"],
+      ["Volume", m3, "m³"],
+      ["Weight", kg * 2.20462262185, "lb"],
+      ["Weight", kg, "kg"],
+    ], 2);
+  }
+
+  rectEl.addEventListener("change", showShape);
+  cylEl.addEventListener("change", showShape);
+  $("concCalc").onclick = calc;
+  $("concClear").onclick = () => {
+    inputs.forEach((el) => (el.value = ""));
+    impEl.checked = true; rectEl.checked = true; mixEl.value = "normal";
+    showShape();
+  };
+  onEnter(inputs, calc);
+  showShape();
+};
+
+/* ------------------------------------------------------------------ */
+NP.tools["about"] = function () {
+  $("aboutVersion").textContent = `v${NP.CHANGELOG[0].v}`;
+  setRows($("changelogRows"), NP.CHANGELOG.map((c) => [c.v, c.date, c.notes]));
+  const status = $("aboutStatus");
+  status.textContent = NP.swStatus();
+  $("checkUpdate").onclick = async () => {
+    status.textContent = "Checking…";
+    status.textContent = await NP.checkForUpdate();
+  };
+};

@@ -1,0 +1,58 @@
+# NavPoint Mobile
+
+Offline field reference and calculators. Installs to your phone's home screen,
+works with no signal, and updates itself the next time it has signal.
+
+## Install on a phone
+
+1. Open the site link once **with signal**.
+2. **iPhone:** Safari → Share → **Add to Home Screen**.
+   **Android:** Chrome → ⋮ menu → **Install app** (or "Add to Home screen").
+3. Open it from the home screen icon. About shows "Saved for offline use ✔" once it's ready.
+
+## Put it on GitHub Pages
+
+1. Create a repo and upload everything in this folder (keep the folder structure).
+2. Repo → **Settings → Pages** → Source: *Deploy from a branch* → Branch: `main`, folder `/ (root)` → Save.
+3. After a minute it's live at `https://<your-username>.github.io/<repo-name>/`.
+
+## Release an update
+
+1. Make your changes.
+2. Add a line at the **top** of `NP.CHANGELOG` in `js/data.js` with the new version.
+3. Change `VERSION` in `sw.js` to the **same** number.
+4. If you added a **new file**, add it to `FILES` in `sw.js`.
+5. Optional: run `node scripts/check.mjs` (GitHub also runs it automatically: a ✔ or ✖ appears next to your commit).
+6. Upload or push. Phones show **"A new version is ready — Update now"** the next time they open the app with signal.
+
+> If you change files but forget to change `VERSION`, phones keep the old copy. That's what the check catches.
+
+## Where things live
+
+| File | What's in it |
+|---|---|
+| `index.html` | Every page (one `<template>` each), plus the icon library at the bottom |
+| `js/data.js` | **Edit me:** release notes, W-shapes, PSI–HP rows, densities, concrete mixes |
+| `js/tools.js` | Calculator logic, one block per page |
+| `js/lib.js` | Shared helpers (arithmetic input, number formatting) |
+| `js/app.js` | Page switching, offline badge, update banner |
+| `css/app.css` | All styling. Colors are at the top. |
+| `sw.js` | The offline copy and update check |
+| `manifest.webmanifest`, `icons/` | App name and home-screen icon |
+
+## Add a page
+
+1. In `index.html`, copy an existing `<template>` and give it a new `id` and `data-title`.
+2. Add a button on a menu page: `<button type="button" data-nav="your-id">…</button>`.
+3. If it calculates something, add `NP.tools["your-id"] = function () { … }` in `js/tools.js`.
+4. Bump the version (see above).
+
+## Test on your computer
+
+Double-clicking `index.html` works for checking pages, but offline mode needs a web server:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000.

@@ -1,0 +1,208 @@
+/* =====================================================================
+   NavPoint Mobile — styles
+   ===================================================================== */
+
+:root {
+  --c1: #80b9b9;   /* teal accent */
+  --c2: #9b9b9b;
+  --c3: #b3b3b3;   /* table headers */
+  --c4: #d7d7d7;   /* page background */
+  --black: #000;
+  --white: #fff;
+  --text: #111;
+  --muted: #333;
+  --danger: #7a0000;
+  --border: rgba(0, 0, 0, .14);
+
+  --risk-low: lightgreen;
+  --risk-med: lightyellow;
+  --risk-high: #ffd580;
+  --risk-ext: #ffcccb;
+
+  --ribbon-h: 64px;
+  --page-max: 760px;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--c4);
+  color: var(--text);
+  font-family: Roboto, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ---------- Top ribbon ---------- */
+.topbar {
+  height: calc(var(--ribbon-h) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 12px 0;
+  background: var(--black);
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+}
+.topbar .logo { width: 20px; height: 20px; flex: 0 0 auto; }
+.title {
+  margin: 0; flex: 1; min-width: 0;
+  font-weight: 800; font-size: 18px; line-height: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.badge {
+  font-size: 11px; font-weight: 800; padding: 4px 8px;
+  border-radius: 999px; background: #444; color: #fff;
+}
+.home-btn {
+  appearance: none; border: 2px solid var(--white); background: var(--c1); color: var(--white);
+  font-weight: 800; font-size: 13px; padding: 9px 12px; border-radius: 10px; line-height: 1;
+  cursor: pointer; touch-action: manipulation; white-space: nowrap;
+}
+.stripe { height: calc(var(--ribbon-h) / 8); background: var(--c1); }
+
+.update-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 12px; background: #fffbe6; border-bottom: 1px solid #e0c84a;
+  font-weight: 700; font-size: 14px;
+}
+
+main {
+  flex: 1; width: 100%; max-width: var(--page-max); margin: 0 auto;
+  padding: 8px 8px calc(16px + env(safe-area-inset-bottom));
+}
+main h1:focus { outline: none; }
+
+/* ---------- Cards & text ---------- */
+.card {
+  background: #fff; border: 1px solid rgba(0, 0, 0, .10);
+  border-radius: 14px; padding: 10px;
+}
+.card + .card { margin-top: 10px; }
+h1, h2 { margin: 0 0 10px; }
+h1 { font-size: 18px; }
+h2 { font-size: 16px; margin-top: 14px; }
+.card > h2:first-child { margin-top: 0; }
+p { margin: 0 0 12px; font-size: 14px; color: #222; }
+.note { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+code { background: #eee; padding: 0 4px; border-radius: 4px; }
+
+.list { padding-left: 22px; margin: 8px 0 12px; font-size: 14px; line-height: 1.45; }
+.list ul { margin: 4px 0; padding-left: 18px; }
+
+.callout {
+  padding: 10px; border-radius: var(--radius);
+  background: #fff3f3; border: 1px solid rgba(122, 0, 0, .25);
+  margin: 10px 0;
+}
+.call-btn {
+  display: inline-block; margin-top: 4px; padding: 12px 14px; border-radius: var(--radius);
+  background: var(--danger); color: #fff; font-weight: 900; text-decoration: none;
+}
+
+/* ---------- Menus ---------- */
+.menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.menu > button, .menu > .menu-link {
+  width: 100%; padding: 14px 12px; border-radius: var(--radius);
+  border: 1px solid var(--border); background: #fff; color: var(--text);
+  font: inherit; font-weight: 900; font-size: 14px; text-decoration: none;
+  cursor: pointer; touch-action: manipulation;
+  display: grid; grid-template-columns: 28px 1fr 28px; align-items: center; text-align: center;
+}
+.menu > button::after { content: ""; } /* empty right column keeps the label centered */
+.menu svg { width: 20px; height: 20px; }
+.menu small { font-weight: 600; color: var(--muted); }
+.menu > *:active, .btn:active, .home-btn:active { transform: translateY(1px); }
+.menu > *:focus-visible, .btn:focus-visible, .home-btn:focus-visible {
+  outline: none; box-shadow: 0 0 0 3px rgba(128, 185, 185, .55);
+}
+
+/* ---------- Forms ---------- */
+.field { display: block; margin-top: 10px; }
+.field > span:first-child { display: block; font-weight: 900; font-size: 13px; margin-bottom: 6px; }
+.split { display: flex !important; justify-content: space-between; }
+input:not([type=checkbox]):not([type=radio]):not([type=range]), select {
+  width: 100%; padding: 10px; border-radius: var(--radius); border: 1px solid var(--border);
+  font: inherit; font-size: 16px; /* 16px stops iPhone from zooming in */
+  background: #fff; color: var(--text);
+}
+input[type=range] { width: 100%; accent-color: var(--c1); }
+.grid2, .grid3 { display: grid; gap: 10px; }
+.grid2 { grid-template-columns: 1fr 1fr; }
+.grid3 { grid-template-columns: 1fr 1fr 1fr; }
+.grid2 > .field, .grid3 > .field { margin-top: 10px; }
+
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.lbl { font-size: 13px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.check input { width: 18px; height: 18px; accent-color: var(--c1); }
+
+.btn {
+  padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: #fff; color: var(--text); font: inherit; font-weight: 900; font-size: 14px;
+  cursor: pointer; touch-action: manipulation;
+}
+.btn.primary { background: var(--c1); border-color: #5f9c9c; color: #000; }
+
+.result {
+  display: block; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius);
+  background: rgba(215, 215, 215, .35); border: 1px solid rgba(0, 0, 0, .06);
+  font-weight: 900; line-height: 1.5;
+}
+.error { color: var(--danger); font-size: 13px; font-weight: 700; margin-top: 6px; }
+.error:empty { display: none; }
+
+/* ---------- Tables ---------- */
+.table-wrap {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius); border: 1px solid rgba(0, 0, 0, .12);
+  background: #fff; margin-top: 10px;
+}
+table.np-table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 14px; }
+table.np-table.compact { min-width: 0; }
+.np-table thead th {
+  position: sticky; top: 0; background: var(--c3); text-align: left;
+  padding: 6px 4px; border-bottom: 1px solid rgba(0, 0, 0, .18); font-weight: 900;
+}
+.np-table td, .np-table tbody th { padding: 6px 4px; border-bottom: 1px solid rgba(0, 0, 0, .08); vertical-align: top; text-align: left; }
+.np-table tbody th { font-weight: 800; background: #f3f3f3; }
+.np-table tbody tr:nth-child(even) td { background: rgba(215, 215, 215, .28); }
+.np-table tbody tr:last-child td, .np-table tbody tr:last-child th { border-bottom: none; }
+.np-table .c { text-align: center; }
+
+.swatch { width: 48px; background: var(--sw) !important; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #888; }
+
+.nfpa-health { background: blue !important; color: #fff; }
+.nfpa-fire   { background: red !important; color: #fff; }
+.nfpa-react  { background: yellow !important; color: #000; }
+
+.risk td { text-align: center; font-weight: 800; }
+.r-low  { background: var(--risk-low)  !important; }
+.r-med  { background: var(--risk-med)  !important; }
+.r-high { background: var(--risk-high) !important; }
+.r-ext  { background: var(--risk-ext)  !important; }
+.legend { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.legend span { padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 800; border: 1px solid rgba(0,0,0,.1); }
+
+/* ---------- Diagrams ---------- */
+.diagram { display: block; width: 100%; max-width: 200px; height: auto; margin: 12px auto; }
+.diagram.diamond { max-width: 320px; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 420px) {
+  .menu { grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+  :root { --ribbon-h: 58px; }
+  .title { font-size: 16px; }
+  .home-btn { padding: 8px 10px; font-size: 12px; }
+  .grid3 { grid-template-columns: 1fr 1fr; }
+}
+.diagram.wide { max-width: 420px; }
