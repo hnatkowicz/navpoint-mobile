@@ -53,6 +53,7 @@
       <button type="button" data-nav="calculators"><svg aria-hidden="true"><use href="#calc-icon"></use></svg><span>Calculators</span></button>
       <button type="button" data-nav="rigging"><svg aria-hidden="true"><use href="#rig-icon"></use></svg><span>Rigging</span></button>
       <button type="button" data-nav="hydraulics"><svg aria-hidden="true"><use href="#hyd-icon"></use></svg><span>Hydraulics</span></button>
+      <button type="button" data-nav="rail"><svg aria-hidden="true"><use href="#rail-icon"></use></svg><span>Rail</span></button>
       <button type="button" data-nav="reference"><svg aria-hidden="true"><use href="#ref-icon"></use></svg><span>Reference</span></button>
       <button type="button" data-nav="about"><svg aria-hidden="true"><use href="#about-icon"></use></svg><span>About</span></button>
     </nav>
@@ -111,6 +112,52 @@
         <svg aria-hidden="true"><use href="#web-icon"></use></svg><span>Portland Bolt Torque Chart <small>(needs signal)</small></span><svg aria-hidden="true"><use href="#arrow-icon"></use></svg>
       </a>
     </nav>
+  </section>
+</template>
+
+<!-- ======================= RAIL ======================= -->
+<template id="rail" data-title="Rail">
+  <section class="card">
+    <h1>Rail</h1>
+    <nav class="menu" aria-label="Rail">
+      <button type="button" data-nav="rail-rpci"><svg aria-hidden="true"><use href="#rail-icon"></use></svg><span>Rail Profile Condition (RPCI)</span></button>
+    </nav>
+    <p class="note">Rail ID, rail types, clips &amp; fasteners, and defects are planned.</p>
+  </section>
+</template>
+
+<template id="rail-rpci" data-title="RPCI – Rail Profile Condition Index">
+  <section class="card">
+    <h1>RPCI – Rail Profile Condition Index</h1>
+    <h2>Interpretation</h2>
+    <div class="table-wrap">
+      <table class="np-table compact score">
+        <thead><tr><th>Score</th><th>Condition</th><th>Typical Action</th></tr></thead>
+        <tbody>
+          <tr><td class="s5">5</td><td>Excellent</td><td>No action</td></tr>
+          <tr><td class="s4">4</td><td>Good</td><td>Monitor</td></tr>
+          <tr><td class="s3">3</td><td>Fair</td><td>Plan maintenance (grind/repair)</td></tr>
+          <tr><td class="s2">2</td><td>Poor</td><td>Schedule corrective work soon</td></tr>
+          <tr><td class="s1">1</td><td>Very Poor</td><td>Urgent repair or replacement</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Scoring Criteria</h2>
+    <div class="table-wrap">
+      <table class="np-table score">
+        <thead><tr><th>Score</th><th>Condition</th><th>Wear / Section Loss</th><th>Surface &amp; Shape (Rollover, Corrugation)</th><th>Cracking / Defects</th></tr></thead>
+        <tbody>
+          <tr><td class="s5">5</td><td>Excellent</td><td>No measurable wear (&lt;5%)</td><td>Original profile maintained</td><td>No visible defects</td></tr>
+          <tr><td class="s4">4</td><td>Good</td><td>Light wear (5–10%)</td><td>Minor deformation or light corrugation</td><td>Minor, non-propagating indications</td></tr>
+          <tr><td class="s3">3</td><td>Fair</td><td>Moderate wear (10–20%)</td><td>Noticeable rollover or corrugation</td><td>Small cracks or early fatigue</td></tr>
+          <tr><td class="s2">2</td><td>Poor</td><td>Heavy wear (20–30%)</td><td>Significant profile distortion</td><td>Growing cracks or shelling</td></tr>
+          <tr><td class="s1">1</td><td>Very Poor</td><td>Severe wear (&gt;30%)</td><td>Major rollover or severe corrugation</td><td>Advanced cracking / spalling</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Scroll the table sideways to see all columns.</p>
   </section>
 </template>
 
@@ -1278,7 +1325,7 @@
        id="path42" /></g>
 	</symbol>
 				<!-- ===== RAIL-ICON ===== -->
-	<symbol id="rail-icon" viewBox="0 0 15.6776 8.4665422">
+	<symbol id="rail-icon" viewBox="-0.500 -0.500 29.626 33.723">
 	<g
      id="layer1"
      transform="translate(-266.69998,-221.98542)"><path
