@@ -206,3 +206,11 @@ table.np-table.compact { min-width: 0; }
   .grid3 { grid-template-columns: 1fr 1fr; }
 }
 .diagram.wide { max-width: 420px; }
+
+/* Condition scores (5 = best, 1 = worst) */
+.score td[class^="s"] { text-align: center; font-weight: 900; width: 48px; }
+.s5 { background: var(--risk-low)  !important; }
+.s4 { background: #d4f2c4 !important; }
+.s3 { background: var(--risk-med)  !important; }
+.s2 { background: var(--risk-high) !important; }
+.s1 { background: var(--risk-ext)  !important; }
