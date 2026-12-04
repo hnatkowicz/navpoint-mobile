@@ -116,7 +116,7 @@
   <section class="card">
     <h1>Reference</h1>
     <nav class="menu" aria-label="Reference">
-      <button type="button" data-nav="ref-wshapes"><svg aria-hidden="true"><use href="#w-icon"></use></svg><span>W-Flange Beams</span></button>
+      <button type="button" data-nav="ref-wshapes"><svg aria-hidden="true"><use href="#w-icon"></use></svg><span>Steel Shapes <em>(W, S, C, HP)</em></span></button>
       <button type="button" data-nav="ref-msha"><svg aria-hidden="true"><use href="#12-icon"></use></svg><span>MSHA – Dirty Dozen</span></button>
       <button type="button" data-nav="ref-diamond"><svg aria-hidden="true"><use href="#diamond-icon"></use></svg><span>NFPA Diamond Label</span></button>
       <button type="button" data-nav="ref-deformation"><svg aria-hidden="true"><use href="#deform-icon"></use></svg><span>Deformation</span></button>
@@ -479,18 +479,69 @@
 </template>
 
 <!-- ======================= REFERENCE ======================= -->
-<template id="ref-wshapes" data-title="W-Flange Field ID">
+<template id="ref-wshapes" data-title="Steel Shapes">
   <section class="card">
-    <h1>W-Flange Field ID</h1>
-    <p>Identify by measured <strong>depth</strong> (D), <strong>flange width</strong> (W), and <strong>flange thickness</strong> (T<sub>f</sub>). All dimensions in inches.</p>
+    <h1>Steel Shapes</h1>
+    <svg class="mech-fig" viewBox="0 0 240 108" role="img" aria-label="W-shape and channel showing d, bf, tf, tw and k"><use href="#shp-fig"></use></svg>
+    <p class="note">W, S (I-beam), HP, C and MC shapes from the AISC Shapes Database v16.0. Weight is nominal.</p>
+    <div class="row">
+      <strong class="lbl">Units:</strong>
+      <label class="check"><input type="radio" name="shpUnits" id="shpImp" checked> in, lb/ft</label>
+      <label class="check"><input type="radio" name="shpUnits" id="shpMet"> mm, kg/m</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Find by measurement</h2>
+    <label class="field"><span>Shape</span>
+      <select id="shpKind">
+        <option value="beam" selected>Beam: W, S, HP</option>
+        <option value="channel">Channel: C, MC</option>
+      </select>
+    </label>
+    <div class="grid2">
+      <label class="field"><span id="shpDL">Depth d (in)</span><input id="shpD" autocomplete="off" placeholder="e.g., 13+7/8"></label>
+      <label class="field"><span id="shpBL">Flange width bf (in)</span><input id="shpB" autocomplete="off" placeholder="e.g., 6.75"></label>
+      <label class="field"><span id="shpTfL">Flange thick. tf (in)</span><input id="shpTf" autocomplete="off" placeholder="optional"></label>
+      <label class="field"><span id="shpTwL">Web thick. tw (in)</span><input id="shpTw" autocomplete="off" placeholder="optional"></label>
+    </div>
+    <div class="row">
+      <button type="button" class="btn primary" id="shpFind">Find</button>
+      <button type="button" class="btn" id="shpClear">Clear</button>
+    </div>
+    <div class="error" id="shpErr"></div>
     <div class="table-wrap">
-      <table class="np-table compact">
-        <thead><tr><th>Type</th><th>D</th><th>W</th><th>T<sub>f</sub></th></tr></thead>
-        <tbody id="wshapeRows"></tbody>
+      <table class="np-table compact shp-table">
+        <thead><tr><th>Shape</th><th id="shpFindWt">lb/ft</th><th>d</th><th>bf</th><th>tf</th><th>tw</th><th>Off by</th></tr></thead>
+        <tbody id="shpFindRows"><tr><td colspan="7">—</td></tr></tbody>
       </table>
     </div>
-    <svg class="diagram" viewBox="0 0 46.356084 48.296211" role="img" aria-label="W-shape diagram"><use href="#wshape-diagram"></use></svg>
-    <p class="note">Verify section properties against the current AISC Manual before design use.</p>
+    <p class="note">Closest 8, best first. <strong>Off by</strong> is the biggest difference between what you measured and the table.</p>
+    <details class="rd-words"><summary>How to measure</summary>
+      <p><strong>d:</strong> outside of one flange to outside of the other, at the web.</p>
+      <p><strong>bf:</strong> flange tip to tip.</p>
+      <p><strong>tf, tw:</strong> these split close matches. Shapes in one family share rolls, so heavier sections are mostly thicker, not bigger. S and C flanges are sloped: measure halfway between the web and the tip.</p>
+      <p>Rolled sizes vary within mill tolerance (ASTM A6), and paint, scale and wear change readings. Expect the closest match, not an exact one.</p>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>All shapes</h2>
+    <div class="tabs" role="tablist" aria-label="Shape type">
+      <button type="button" role="tab" data-tab="W" aria-selected="true">W</button>
+      <button type="button" role="tab" data-tab="S" aria-selected="false">S</button>
+      <button type="button" role="tab" data-tab="HP" aria-selected="false">HP</button>
+      <button type="button" role="tab" data-tab="C" aria-selected="false">C</button>
+      <button type="button" role="tab" data-tab="MC" aria-selected="false">MC</button>
+    </div>
+    <label class="field"><span>Nominal depth</span><select id="shpGroup"></select></label>
+    <div class="table-wrap">
+      <table class="np-table compact shp-table">
+        <thead><tr><th>Shape</th><th id="shpListWt">lb/ft</th><th>d</th><th>bf</th><th>tf</th><th>tw</th><th>k</th></tr></thead>
+        <tbody id="shpRows"></tbody>
+      </table>
+    </div>
+    <p class="note">k is the design value (outer face of flange to the toe of the web fillet). Check section properties against the current AISC Manual before any design use.</p>
   </section>
 </template>
 
@@ -1852,6 +1903,7 @@
 
 <!-- ======================= SCRIPTS ======================= -->
 <script src="js/data.js"></script>
+<script src="js/shapes.js"></script>
 <script src="js/lib.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/app.js"></script>
@@ -1872,106 +1924,6 @@
     </symbol>
 
     <!-- ===== W-SHAPE DIAGRAM ===== -->
-    <symbol id="wshape-diagram" viewBox="0 0 46.356084 48.296211">
-     <path
-     id="rect836"
-     style="fill:#000000;fill-opacity:1;stroke:none;stroke-width:0.499999;stroke-linecap:square"
-     d="m 15.204883,8.4691582 v 1.7296098 h 5.6234 a 1.65,1.65 0 0 1 1.6454,1.65003 v 24.13961 a 1.65,1.65 0 0 1 -1.6454,1.65003 h -5.6234 v 1.72961 h 16.2207 v -1.72961 h -5.6234 a 1.65,1.65 0 0 1 -1.6454,-1.65003 v -24.13961 a 1.65,1.65 0 0 1 1.6454,-1.65003 h 5.6234 V 8.4691582 Z" /><path
-     style="font-weight:bold;font-size:9.87777px;font-family:'Segoe UI';-inkscape-font-specification:'Segoe UI Bold';text-align:center;letter-spacing:0.111125px;text-anchor:middle;stroke-width:0.5;stroke-linecap:square"
-     d="m 8.3292995e-5,26.439398 v -6.91637 H 2.4501833 q 3.6849,0 3.6849,3.37137 0,1.61575 -1.008,2.58038 -1.0032,0.96462 -2.6769,0.96462 z M 1.5579833,20.791518 v 4.38422 h 0.7717 q 1.0128,0 1.5868,-0.60771 0.5788,-0.60772 0.5788,-1.65434 0,-0.98874 -0.574,-1.55304 -0.5691,-0.56913 -1.6013,-0.56913 z"
-     id="text1502"
-     aria-label="D" /><path
-     style="font-weight:bold;font-size:9.87777px;font-family:'Segoe UI';-inkscape-font-specification:'Segoe UI Bold';text-align:center;letter-spacing:0.111125px;text-anchor:middle;stroke-width:0.5;stroke-linecap:square"
-     d="m 43.248983,41.379848 -1.828,6.91636 h -1.7267 l -1.1479,-4.43728 q -0.092,-0.34726 -0.1109,-0.77652 h -0.019 q -0.043,0.47267 -0.1254,0.77652 l -1.1769,4.43728 h -1.799 l -1.8183,-6.91636 h 1.7026 l 0.9742,4.60608 q 0.063,0.29422 0.092,0.791 h 0.029 q 0.019,-0.37138 0.1399,-0.81029 l 1.254,-4.58679 h 1.6688 l 1.1334,4.64467 q 0.063,0.25563 0.111,0.74276 h 0.019 q 0.019,-0.38103 0.1012,-0.7717 l 0.955,-4.61573 z"
-     id="text1503"
-     aria-label="W" /><g
-     id="g1508"
-     transform="translate(-1494.0708,293.43299)"><path
-       style="font-weight:bold;font-size:9.87777px;font-family:'Segoe UI';-inkscape-font-specification:'Segoe UI Bold';text-align:center;letter-spacing:0.111125px;text-anchor:middle;stroke-width:0.5;stroke-linecap:square"
-       d="m 1539.261,-286.61142 h -1.9727 v 5.64789 h -1.5627 v -5.64789 h -1.963 v -1.26848 h 5.4984 z"
-       id="text1504"
-       aria-label="T" /><path
-       d="m 1540.4269,-281.89762 q -0.1585,-0.0623 -0.3039,-0.0623 -0.3948,0 -0.3948,0.42857 v 0.28312 h 0.6078 v 0.60519 h -0.6078 v 2.05455 h -0.8182 v -2.05455 h -0.4468 v -0.60519 h 0.4468 v -0.32987 q 0,-0.45455 0.2961,-0.73247 0.2961,-0.27792 0.8052,-0.27792 0.2493,0 0.4156,0.0519 z"
-       id="text1508"
-       style="font-weight:bold;font-size:5.31948px;font-family:'Segoe UI';-inkscape-font-specification:'Segoe UI Bold';text-align:center;letter-spacing:0.0598441px;text-anchor:middle;stroke-width:0.499999;stroke-linecap:square"
-       aria-label="f" /></g><g
-     id="path1508"
-     style="opacity:1"
-     transform="translate(-1529.2239,338.16212)"><path
-       style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;stroke-linecap:square;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-       d="m 1565.1855,-338.16211 v 0.25 6.44336 0.25 h 0.5 v -0.25 -6.44336 -0.25 z"
-       id="path5782" /><g
-       id="g2297"><g
-         id="path5760"
-         style="opacity:1"><path
-           style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill-rule:evenodd;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-           d="m 1565.4358,-330.026 -1.25,-2.1625 h 2.5 z"
-           id="path5780" /><path
-           style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill-rule:evenodd;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-           d="m 1563.8965,-332.35547 1.539,2.66211 1.5391,-2.66211 z m 0.5781,0.33399 h 1.9219 l -0.961,1.66211 z"
-           id="path5781" /></g></g></g><g
-     id="path1513"
-     style="opacity:1"
-     transform="translate(-1529.2239,338.16212)"><path
-       style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;stroke-linecap:square;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-       d="m 1565.1855,-326.4375 v 0.25 6.44336 0.25 h 0.5 v -0.25 -6.44336 -0.25 z"
-       id="path5788" /><g
-       id="g5783"><g
-         id="path5783"
-         style="opacity:1"><path
-           style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill-rule:evenodd;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-           d="m 1565.4358,-327.63031 1.25,2.1625 h -2.5 z"
-           id="path5786" /><path
-           style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill-rule:evenodd;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-           d="m 1565.4355,-327.96289 -1.539,2.66211 h 3.0781 z m 0,0.66602 0.961,1.6621 h -1.9219 z"
-           id="path5787" /></g></g></g><g
-     id="path1514"
-     style="opacity:1"
-     transform="translate(-1529.2239,338.16212)"><path
-       style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;stroke-linecap:square;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-       d="m 1538.166,-328.21289 v 0.25 27.43945 0.25 h 0.5 v -0.25 -27.43945 -0.25 z"
-       id="path2296" /><g
-       id="g1524"><g
-         id="path1524"
-         style="opacity:1"><path
-           style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill-rule:evenodd;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-           d="m 1538.4165,-299.08118 -1.25,-2.1625 h 2.5 z"
-           id="path2226" /><path
-           style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill-rule:evenodd;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-           d="m 1536.877,-301.41016 1.539,2.66211 1.5391,-2.66211 z m 0.5781,0.33399 h 1.9219 l -0.961,1.66211 z"
-           id="path2228" /></g><g
-         id="path2280"
-         style="opacity:1"><path
-           style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill-rule:evenodd;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-           d="m 1538.4165,-329.40585 1.25,2.1625 h -2.5 z"
-           id="path2291" /><path
-           style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill-rule:evenodd;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-           d="m 1538.416,-329.73828 -1.539,2.66211 h 3.0781 z m 0,0.66601 0.961,1.66211 h -1.9219 z"
-           id="path2295" /></g></g></g><g
-     id="path1515"
-     style="opacity:1"
-     transform="translate(-1529.2239,338.16212)"><path
-       style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;stroke-linecap:square;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-       d="m 1545.9492,-293.64453 v 0.5 h 0.25 12.5742 0.25 v -0.5 h -0.25 -12.5742 z"
-       id="path5795" /><g
-       id="g5789"><g
-         id="path5789"
-         style="opacity:1"><path
-           style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill-rule:evenodd;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-           d="m 1544.7574,-293.39472 2.1625,-1.25 v 2.5 z"
-           id="path5790" /><path
-           style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill-rule:evenodd;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-           d="m 1547.0859,-294.93359 -2.6621,1.53906 2.6621,1.53906 z m -0.332,0.57812 v 1.92188 l -1.6641,-0.96094 z"
-           id="path5791" /></g><g
-         id="path5792"
-         style="opacity:1"><path
-           style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill-rule:evenodd;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-           d="m 1560.2167,-293.39472 -2.1625,1.25 v -2.5 z"
-           id="path5793" /><path
-           style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill-rule:evenodd;enable-background:accumulate;stop-color:#000000;stop-opacity:1"
-           d="m 1557.8867,-294.93359 v 3.07812 l 2.6621,-1.53906 z m 0.334,0.57812 1.6621,0.96094 -1.6621,0.96094 z"
-           id="path5794" /></g></g></g>
-    </symbol>
 	<!-- ===== HYD-ICON ===== -->
 	<symbol id="hyd-icon" viewBox="0 0 8.46665 8.4645882">
 	<g
@@ -3384,6 +3336,9 @@
   <rect x="1" y="20" width="22" height="2.5" fill="#000"/>
 </symbol>
 <!-- ===== END RAIL FASTENERS ===== -->
+<!-- ===== SHAPES DRAWING (generated by scripts/shapes-svg.py) ===== -->
+<symbol id="shp-fig" viewBox="0 0 240 108"><path d="M37 20 H87 V28 H68.5 Q64.5 28 64.5 32 V78 Q64.5 82 68.5 82 H87 V90 H37 V82 H55.5 Q59.5 82 59.5 78 V32 Q59.5 28 55.5 28 H37 Z" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M35 20 L24 20" fill="none" stroke="#888" stroke-width="0.5"/><path d="M35 90 L24 90" fill="none" stroke="#888" stroke-width="0.5"/><path d="M28 20 L28 90" fill="none" stroke="#2d7d7d" stroke-width="0.9"/><path d="M28 90 L26.5 86.8 L29.5 86.8 Z" fill="#2d7d7d"/><path d="M28 20 L29.5 23.2 L26.5 23.2 Z" fill="#2d7d7d"/><text x="22" y="58" font-family="sans-serif" font-size="9" fill="#2d7d7d" text-anchor="end">d</text><path d="M37 18 L37 8" fill="none" stroke="#888" stroke-width="0.5"/><path d="M87 18 L87 8" fill="none" stroke="#888" stroke-width="0.5"/><path d="M37 11 L87 11" fill="none" stroke="#2d7d7d" stroke-width="0.9"/><path d="M87 11 L83.8 12.5 L83.8 9.5 Z" fill="#2d7d7d"/><path d="M37 11 L40.2 9.5 L40.2 12.5 Z" fill="#2d7d7d"/><text x="62" y="8" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="middle">bf</text><path d="M82 24 L96 24" fill="none" stroke="#2d7d7d" stroke-width="0.8"/><circle cx="82" cy="24" r="1.2" fill="#2d7d7d"/><text x="98" y="27" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="start">tf</text><path d="M63 52 L96 52" fill="none" stroke="#2d7d7d" stroke-width="0.8"/><circle cx="63" cy="52" r="1.2" fill="#2d7d7d"/><text x="98" y="55" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="start">tw</text><path d="M89 78 L96 78" fill="none" stroke="#888" stroke-width="0.5"/><path d="M89 90 L96 90" fill="none" stroke="#888" stroke-width="0.5"/><path d="M93 78 L93 90" fill="none" stroke="#2d7d7d" stroke-width="0.9"/><path d="M93 90 L91.5 86.8 L94.5 86.8 Z" fill="#2d7d7d"/><path d="M93 78 L94.5 81.2 L91.5 81.2 Z" fill="#2d7d7d"/><text x="97" y="87" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="start">k</text><text x="62" y="103" font-family="sans-serif" font-size="7.5" fill="#555" text-anchor="middle">W, HP (S: sloped flange)</text><path d="M152 20 H182 V26 L161 29 Q157 29 157 33 V77 Q157 81 161 81 L182 84 V90 H152 Z" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M150 20 L136 20" fill="none" stroke="#888" stroke-width="0.5"/><path d="M150 90 L136 90" fill="none" stroke="#888" stroke-width="0.5"/><path d="M140 20 L140 90" fill="none" stroke="#2d7d7d" stroke-width="0.9"/><path d="M140 90 L138.5 86.8 L141.5 86.8 Z" fill="#2d7d7d"/><path d="M140 20 L141.5 23.2 L138.5 23.2 Z" fill="#2d7d7d"/><text x="134" y="58" font-family="sans-serif" font-size="9" fill="#2d7d7d" text-anchor="end">d</text><path d="M152 18 L152 8" fill="none" stroke="#888" stroke-width="0.5"/><path d="M182 18 L182 8" fill="none" stroke="#888" stroke-width="0.5"/><path d="M152 11 L182 11" fill="none" stroke="#2d7d7d" stroke-width="0.9"/><path d="M182 11 L178.8 12.5 L178.8 9.5 Z" fill="#2d7d7d"/><path d="M152 11 L155.2 9.5 L155.2 12.5 Z" fill="#2d7d7d"/><text x="167" y="8" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="middle">bf</text><path d="M170 24 L192 24" fill="none" stroke="#2d7d7d" stroke-width="0.8"/><circle cx="170" cy="24" r="1.2" fill="#2d7d7d"/><text x="194" y="27" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="start">tf (average)</text><path d="M154.5 55 L192 55" fill="none" stroke="#2d7d7d" stroke-width="0.8"/><circle cx="154.5" cy="55" r="1.2" fill="#2d7d7d"/><text x="194" y="58" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="start">tw</text><text x="167" y="103" font-family="sans-serif" font-size="7.5" fill="#555" text-anchor="middle">C, MC</text></symbol>
+<!-- ===== END SHAPES DRAWING ===== -->
 <!-- ===== MECH DRAWINGS (generated by scripts/mech-svg.py) ===== -->
 <symbol id="mech-cyl" viewBox="0 0 240 100"><rect x="22" y="22" width="136" height="56" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="32" y="30" width="116" height="40" fill="#d7ebeb" stroke="#000" stroke-width="0.8"/><rect x="78" y="30" width="10" height="40" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="88" y="43" width="132" height="14" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="146" y="26" width="12" height="48" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="88" y="43" width="58" height="14" fill="#bdbdbd" stroke="#000" stroke-width="0"/><path d="M88 43 L146 43" fill="none" stroke="#000" stroke-width="1"/><path d="M88 57 L146 57" fill="none" stroke="#000" stroke-width="1"/><rect x="16" y="26" width="10" height="48" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="214" y="40" width="10" height="20" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="40" y="16" width="8" height="6" fill="#a6a6a6" stroke="#000" stroke-width="1"/><rect x="132" y="16" width="8" height="6" fill="#a6a6a6" stroke="#000" stroke-width="1"/><path d="M58 31 L58 69" fill="none" stroke="#2d7d7d" stroke-width="1"/><path d="M58 69 L56.3 65.4 L59.7 65.4 Z" fill="#2d7d7d"/><path d="M58 31 L59.7 34.6 L56.3 34.6 Z" fill="#2d7d7d"/><text x="54" y="53" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="end">bore</text><path d="M196 43.5 L196 56.5" fill="none" stroke="#2d7d7d" stroke-width="1"/><path d="M196 56.5 L194.3 52.9 L197.7 52.9 Z" fill="#2d7d7d"/><path d="M196 43.5 L197.7 47.1 L194.3 47.1 Z" fill="#2d7d7d"/><text x="196" y="38" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="middle">rod</text><text x="44" y="12" font-family="sans-serif" font-size="7" fill="#555" text-anchor="middle">cap end</text><text x="136" y="12" font-family="sans-serif" font-size="7" fill="#555" text-anchor="middle">rod end</text><path d="M40 86 L80 86" fill="none" stroke="#2d7d7d" stroke-width="1.6"/><path d="M80 86 L75.5 88.1 L75.5 83.9 Z" fill="#2d7d7d"/><text x="86" y="89" font-family="sans-serif" font-size="7.5" fill="#555" text-anchor="start">PUSH (extend): full bore area</text><path d="M80 96 L40 96" fill="none" stroke="#2d7d7d" stroke-width="1.6"/><path d="M40 96 L44.5 93.9 L44.5 98.1 Z" fill="#2d7d7d"/><text x="86" y="99" font-family="sans-serif" font-size="7.5" fill="#555" text-anchor="start">PULL (retract): bore area − rod area</text><text x="118" y="66" font-family="sans-serif" font-size="6.5" fill="#555" text-anchor="middle">pull side</text></symbol>
 <symbol id="mech-motor" viewBox="0 0 240 100"><rect x="48" y="22" width="104" height="56" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><path d="M56 22 L56 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M64 22 L64 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M72 22 L72 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M80 22 L80 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M88 22 L88 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M96 22 L96 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M104 22 L104 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M112 22 L112 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M120 22 L120 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M128 22 L128 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M136 22 L136 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M144 22 L144 78" fill="none" stroke="#888" stroke-width="0.8"/><path d="M48 26 H30 Q22 26 22 34 V66 Q22 74 30 74 H48 Z" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><path d="M26 34 L44 34" fill="none" stroke="#555" stroke-width="0.8"/><path d="M26 39 L44 39" fill="none" stroke="#555" stroke-width="0.8"/><path d="M26 44 L44 44" fill="none" stroke="#555" stroke-width="0.8"/><path d="M26 49 L44 49" fill="none" stroke="#555" stroke-width="0.8"/><path d="M26 54 L44 54" fill="none" stroke="#555" stroke-width="0.8"/><path d="M26 59 L44 59" fill="none" stroke="#555" stroke-width="0.8"/><path d="M26 64 L44 64" fill="none" stroke="#555" stroke-width="0.8"/><rect x="152" y="30" width="8" height="40" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="160" y="46" width="40" height="8" fill="#bdbdbd" stroke="#000" stroke-width="1.2"/><rect x="176" y="46" width="14" height="3" fill="#555" stroke="#000" stroke-width="0.6"/><rect x="58" y="78" width="20" height="6" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><rect x="122" y="78" width="20" height="6" fill="#a6a6a6" stroke="#000" stroke-width="1.2"/><path d="M14 84 L226 84" fill="none" stroke="#000" stroke-width="1.2"/><rect x="78" y="30" width="46" height="30" fill="#fff" stroke="#000" stroke-width="0.8"/><text x="101" y="39" font-family="sans-serif" font-size="6.5" fill="#333" text-anchor="middle">HP · RPM</text><text x="101" y="48" font-family="sans-serif" font-size="6.5" fill="#333" text-anchor="middle">Hz · V · FLA</text><text x="101" y="57" font-family="sans-serif" font-size="6.5" fill="#333" text-anchor="middle">FRAME</text><text x="101" y="95" font-family="sans-serif" font-size="7.5" fill="#555" text-anchor="middle">nameplate rpm = sync speed − slip</text><path d="M211.5 38.7 A13 13 0 0 1 211.5 61.3" fill="none" stroke="#2d7d7d" stroke-width="1.4"/><path d="M211.5 61.3 L214.1 57.6 L216 60.9 Z" fill="#2d7d7d"/><text x="222" y="28" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="middle">rpm</text><text x="222" y="80" font-family="sans-serif" font-size="8" fill="#2d7d7d" text-anchor="middle">torque</text></symbol>

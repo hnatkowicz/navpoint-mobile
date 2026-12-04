@@ -12,7 +12,7 @@ const problems = [];
 const ctx = { window: {}, document: { getElementById: () => null }, console };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/lib.js", "js/tools.js"]) vm.runInContext(read(f), ctx, { filename: f });
+for (const f of ["js/data.js", "js/shapes.js", "js/lib.js", "js/tools.js"]) vm.runInContext(read(f), ctx, { filename: f });
 const NP = ctx.NP;
 
 // 1. Version in sw.js matches the newest changelog entry
@@ -72,6 +72,24 @@ const mechTests = [
 ];
 for (const [name, got, want] of mechTests)
   if (!near(got, want, 1e-4)) problems.push(`Mechanical math "${name}" gave ${got}, expected ${want}.`);
+
+// 6. Steel shapes data is complete, and the finder picks the right shape from real measurements
+const counts = { W: 289, S: 28, HP: 22, C: 32, MC: 40 };
+for (const [t, n] of Object.entries(counts))
+  if (!NP.SHAPES[t] || NP.SHAPES[t].length !== n) problems.push(`js/shapes.js: expected ${n} ${t} shapes, found ${NP.SHAPES[t] ? NP.SHAPES[t].length : 0}. Re-run scripts/aisc-shapes.py.`);
+for (const r of Object.values(NP.SHAPES).flat())
+  if (r.length !== 7 || r.slice(1).some((v) => !(v > 0))) problems.push(`js/shapes.js: bad row ${JSON.stringify(r)}.`);
+const finds = [
+  ["beam", { d: 13.84, bf: 6.73, tf: 0.385, tw: 0.27 }, "W14X30"],          // exact
+  ["beam", { d: 13.9, bf: 6.75, tf: 0.38, tw: 0.28 }, "W14X30"],            // field-rounded
+  ["beam", { d: 12.0, bf: 5.0, tf: 0.544, tw: 0.35 }, "S12X31.8"],
+  ["beam", { d: 11.8, bf: 12.0, tf: 0.435, tw: 0.435 }, "HP12X53"],
+  ["channel", { d: 10, bf: 2.6, tf: 0.436, tw: 0.24 }, "C10X15.3"],
+];
+for (const [kind, m, want] of finds) {
+  const got = NP.findShapes(kind, m)[0].r[0];
+  if (got !== want) problems.push(`Shape finder: ${JSON.stringify(m)} gave ${got}, expected ${want}.`);
+}
 
 if (problems.length) {
   console.error(`✖ ${problems.length} problem(s):\n  - ` + problems.join("\n  - "));

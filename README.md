@@ -32,7 +32,8 @@ works with no signal, and updates itself the next time it has signal.
 | File | What's in it |
 |---|---|
 | `index.html` | Every page (one `<template>` each), plus the icon library at the bottom |
-| `js/data.js` | **Edit me:** release notes, W-shapes, PSI–HP rows, densities, concrete mixes, bolting, wire rope, critical lift criteria, extra search words |
+| `js/shapes.js` | Steel shapes (W, S, HP, C, MC). **Don't edit by hand:** download the AISC Shapes Database and run `python3 scripts/aisc-shapes.py <file>.xlsx > js/shapes.js` |
+| `js/data.js` | **Edit me:** release notes, PSI–HP rows, densities, concrete mixes, bolting, wire rope, critical lift criteria, extra search words |
 | `js/tools.js` | Calculator logic, one block per page |
 | `js/lib.js` | Shared helpers (arithmetic input, number formatting) |
 | `js/app.js` | Page switching, offline badge, update banner |
@@ -40,7 +41,7 @@ works with no signal, and updates itself the next time it has signal.
 | `sw.js` | The offline copy and update check |
 | `manifest.webmanifest`, `icons/` | App name and home-screen icon |
 | `VERIFY.md` | Checklist of numbers still to confirm against a source |
-| `scripts/` | Release check, plus the scripts that draw the wire rope, hand signal, rail and motor/cylinder figures |
+| `scripts/` | Release check, plus the scripts that draw the wire rope, hand signal, rail, motor/cylinder and steel shape figures, and the AISC converter |
 
 ## Add a page
 

@@ -10,10 +10,87 @@ NP.tools = {};
 const { $, fmt, evalExpr, setRows, clearRows, onEnter } = NP;
 
 /* ------------------------------------------------------------------ */
+/* Steel Shapes: find by measurement + full table (data: js/shapes.js, from AISC) */
+NP.shapeFit = function (row, m) {
+  // m = { d, bf, tf, tw } in inches (tf, tw may be null). Relative error, thicknesses weighted lower.
+  const dims = [[m.d, row[2], 1], [m.bf, row[3], 1], [m.tf, row[4], 0.6], [m.tw, row[5], 0.6]].filter((x) => x[0] != null);
+  let sum = 0, wsum = 0, off = 0;
+  for (const [meas, v, w] of dims) { sum += w * ((meas - v) / v) ** 2; wsum += w; off = Math.max(off, Math.abs(meas - v)); }
+  return { score: Math.sqrt(sum / wsum), off };
+};
+NP.findShapes = function (kind, m, n = 8) {
+  const pool = (kind === "channel" ? ["C", "MC"] : ["W", "S", "HP"]).flatMap((t) => NP.SHAPES[t]);
+  return pool.map((r) => ({ r, ...NP.shapeFit(r, m) })).sort((a, b) => a.score - b.score).slice(0, n);
+};
+
 NP.tools["ref-wshapes"] = function () {
-  const rows = [...NP.W_SHAPES].sort((a, b) =>
-    (parseFloat(a.D) - parseFloat(b.D)) || a.type.localeCompare(b.type, undefined, { numeric: true }));
-  setRows($("wshapeRows"), rows.map((r) => [r.type, r.D, r.W, r.Tf]));
+  const view = $("view"), MM = 25.4, KGM = 1.48816394;
+  const metEl = $("shpMet"), impEl = $("shpImp");
+  const met = () => metEl.checked;
+  const nice = (label) => label.replace("X", "×");
+  const len = (v) => (met() ? fmt(v * MM, 1) : v.toFixed(v < 10 ? 3 : 2).replace(/0$/, ""));
+  const wt = (v) => fmt(met() ? v * KGM : v, 1);
+  const cells = (r) => [nice(r[0]), wt(r[1]), len(r[2]), len(r[3]), len(r[4]), len(r[5])];
+
+  /* ---- All shapes table ---- */
+  const groupEl = $("shpGroup"), rowsEl = $("shpRows");
+  const tabs = [...view.querySelectorAll("[data-tab]")];
+  const groupOf = (label) => /^[A-Z]+\d+/.exec(label)[0];
+  let tab = "W";
+  function showTable() {
+    const g = groupEl.value;
+    setRows(rowsEl, NP.SHAPES[tab].filter((r) => !g || groupOf(r[0]) === g).map((r) => [...cells(r), len(r[6])]));
+  }
+  function showTab(name) {
+    tab = name;
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+    const groups = [...new Set(NP.SHAPES[name].map((r) => groupOf(r[0])))];
+    groupEl.innerHTML = `<option value="">All ${name} (${NP.SHAPES[name].length})</option>` +
+      groups.map((g) => `<option value="${g}">${g}</option>`).join("");
+    try { localStorage.setItem("np_shapes_tab", name); } catch {}
+    showTable();
+  }
+  tabs.forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
+  groupEl.addEventListener("change", showTable);
+
+  /* ---- Find by measurement ---- */
+  const kindEl = $("shpKind"), dEl = $("shpD"), bEl = $("shpB"), tfEl = $("shpTf"), twEl = $("shpTw");
+  const errEl = $("shpErr"), findRows = $("shpFindRows");
+  const inputs = [dEl, bEl, tfEl, twEl];
+  function find() {
+    errEl.textContent = "";
+    try {
+      const k = met() ? 1 / MM : 1;
+      const get = (el, name, optional) => { const v = readNum(el, name, { optional }); return v == null ? null : v * k; };
+      const m = { d: get(dEl, "Depth"), bf: get(bEl, "Flange width"), tf: get(tfEl, "Flange thickness", true), tw: get(twEl, "Web thickness", true) };
+      setRows(findRows, NP.findShapes(kindEl.value, m).map((x) =>
+        [...cells(x.r), met() ? `${fmt(x.off * MM, 1)} mm` : `${x.off.toFixed(3)}″`]));
+    } catch (msg) { errEl.textContent = String(msg); clearRows(findRows, 7); }
+  }
+  $("shpFind").onclick = find;
+  $("shpClear").onclick = () => { inputs.forEach((el) => (el.value = "")); errEl.textContent = ""; clearRows(findRows, 7); };
+  onEnter(inputs, find);
+  NP.remember(kindEl, "np_shapes_kind");
+
+  /* ---- Units ---- */
+  function relabel() {
+    const u = met() ? "mm" : "in";
+    $("shpDL").textContent = `Depth d (${u})`; $("shpBL").textContent = `Flange width bf (${u})`;
+    $("shpTfL").textContent = `Flange thick. tf (${u})`; $("shpTwL").textContent = `Web thick. tw (${u})`;
+    dEl.placeholder = met() ? "e.g., 351" : "e.g., 13+7/8"; bEl.placeholder = met() ? "e.g., 171" : "e.g., 6.75";
+    $("shpFindWt").textContent = $("shpListWt").textContent = met() ? "kg/m" : "lb/ft";
+  }
+  [impEl, metEl].forEach((el) => el.addEventListener("change", () => {
+    try { localStorage.setItem("np_shapes_units", met() ? "met" : "imp"); } catch {}
+    // typed values were in the other units: start the search over
+    inputs.forEach((i) => (i.value = "")); errEl.textContent = ""; clearRows(findRows, 7);
+    relabel(); showTable();
+  }));
+  try { if (localStorage.getItem("np_shapes_units") === "met") metEl.checked = true; } catch {}
+  relabel();
+  let saved = null;
+  try { saved = localStorage.getItem("np_shapes_tab"); } catch {}
+  showTab(NP.SHAPES[saved] ? saved : "W");
 };
 
 /* ------------------------------------------------------------------ */
@@ -1018,7 +1095,7 @@ NP.buildSearchIndex = function () {
       .filter((b) => b.t && b.t.length < 200);
     const bits = bitEls.map((b) => b.t), anchors = bitEls.map((b) => b.a), heads = bitEls.map((b) => b.h);
     let extra = (NP.SEARCH_WORDS && NP.SEARCH_WORDS[tpl.id]) || "";
-    if (tpl.id === "ref-wshapes" && NP.W_SHAPES) extra += " " + NP.W_SHAPES.map((r) => r.type).join(" ");
+    if (tpl.id === "ref-wshapes" && NP.SHAPES) extra += " " + Object.values(NP.SHAPES).flat().map((r) => r[0]).join(" ");
     if (tpl.id === "rig-wirerope" && NP.WIRE_ROPE) extra += " " + NP.WIRE_ROPE.map((r) => r.d).join(" ");
     pages.push({
       id: tpl.id, title,

@@ -47,7 +47,7 @@ Work down the list. When a row is confirmed (or corrected), tick it and fill in
 | [ ] | Insulator rule of thumb | 1 disc ≈ 11 kV (rough estimate only) | Power Line Clearance | Your utility / electrical lead | |
 | [ ] | MSHA reportable incidents list | as written (you said you'd fix this) | MSHA page, `index.html` | 30 CFR 50.2(h) | |
 | [ ] | Risk matrix cell colors | e.g. Possible × Major = EXT (you said you'd review) | Risk Matrix, `index.html` | Your company risk matrix | |
-| [ ] | W-shape dimensions | `NP.W_SHAPES` (D, W, Tf) | `js/data.js` | AISC Steel Construction Manual, Table 1-1 | |
+| [ ] | Steel shapes (W, S, HP, C, MC) | Converted by script straight from the AISC Shapes Database v16.0 (no hand typing). Spot-check 2–3 shapes you know | `js/shapes.js` (made by `scripts/aisc-shapes.py`) | AISC Steel Construction Manual, 16th ed., Part 1 | |
 | [ ] | Utility marking colors | as listed | Utility Markings, `index.html` | APWA Uniform Color Code | |
 
 ## 4. Calculator constants
