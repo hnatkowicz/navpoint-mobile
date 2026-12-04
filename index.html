@@ -63,6 +63,7 @@
       <button type="button" data-nav="hydraulics"><svg aria-hidden="true"><use href="#hyd-icon"></use></svg><span>Hydraulics</span></button>
       <button type="button" data-nav="motors"><svg aria-hidden="true"><use href="#mot-icon"></use></svg><span>Motors</span></button>
       <button type="button" data-nav="rail"><svg aria-hidden="true"><use href="#rail-icon"></use></svg><span>Rail</span></button>
+      <button type="button" data-nav="forms"><svg aria-hidden="true"><use href="#form-icon"></use></svg><span>Forms</span></button>
       <button type="button" data-nav="reference"><svg aria-hidden="true"><use href="#ref-icon"></use></svg><span>Reference</span></button>
       <button type="button" data-nav="about"><svg aria-hidden="true"><use href="#about-icon"></use></svg><span>About</span></button>
     </nav>
@@ -1546,6 +1547,96 @@
   </section>
 </template>
 
+<!-- ======================= FORMS ======================= -->
+<template id="forms" data-title="Forms">
+  <section class="card">
+    <h1>Forms</h1>
+    <nav class="menu" aria-label="Forms">
+      <button type="button" data-nav="form-rack"><svg aria-hidden="true"><use href="#rack-icon"></use></svg><span>Rack &amp; Pinion Survey</span></button>
+    </nav>
+    <p class="note">Readings stay on this phone until you tap Copy or Share. The app sends nothing.</p>
+  </section>
+</template>
+
+<template id="form-rack" data-title="Rack &amp; Pinion Survey">
+  <section class="card" id="rpSetup" hidden>
+    <h1>Rack &amp; Pinion Survey</h1>
+    <p class="note">Ring or girth gear on a drum turning about a level axis: dumpers, breaker barrels, kilns. Setup once per job.</p>
+    <div class="grid2">
+      <label class="field"><span>Equipment</span><input id="rpEquip" autocomplete="off" placeholder="e.g., Dumper 2"></label>
+      <label class="field"><span>Date</span><input id="rpDate" type="date"></label>
+      <label class="field"><span>Initials</span><input id="rpInit" autocomplete="off"></label>
+      <label class="field"><span>Condition</span><input id="rpCond" autocomplete="off" placeholder="optional: hot, empty…"></label>
+    </div>
+    <label class="field"><span>0° reference</span><input id="rpZero" autocomplete="off" placeholder="e.g., seated/level, mark on ring at 12 o'clock"></label>
+    <label class="field"><span>Angles increase (seen from the Ingo end)</span>
+      <select id="rpDir"><option value="CW">Clockwise</option><option value="CCW">Counterclockwise</option></select>
+    </label>
+    <h2>Stops and meshes</h2>
+    <div class="grid2">
+      <label class="field"><span>Range: 0 to (°)</span><input id="rpEnd" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="e.g., 180"></label>
+      <label class="field"><span>Increment (°)</span><input id="rpStep" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="e.g., 15"></label>
+      <label class="field"><span>Meshes</span>
+        <select id="rpMeshes"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      </label>
+      <label class="field"><span>Mesh 1 is at the</span>
+        <select id="rpMesh1"><option value="Ingo">Ingo end</option><option value="Outgo">Outgo end</option></select>
+      </label>
+    </div>
+    <p class="note" id="rpPlanLocked" hidden>Stops and meshes are locked once a survey starts. Use Add a page / Skip this angle, or start a new form.</p>
+    <h2>Gear (optional)</h2>
+    <div class="grid2">
+      <label class="field"><span>Pinion width (in)</span><input id="rpWidth" autocomplete="off" placeholder="Ingo to Outgo points"></label>
+      <label class="field"><span>Pressure angle (°)</span><input id="rpPA" autocomplete="off" placeholder="e.g., 20"></label>
+    </div>
+    <label class="field"><span>Note</span><input id="rpNote" autocomplete="off" placeholder="optional"></label>
+    <div class="row"><button type="button" class="btn primary" id="rpBegin">Start survey</button></div>
+    <div class="error" id="rpSetupErr"></div>
+  </section>
+
+  <section class="card rp-page" id="rpPage" hidden>
+    <h1>Rack &amp; Pinion Survey</h1>
+    <div class="rp-angle">
+      <label><span>Angle</span><input id="rpAngle" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Angle in degrees"><b>°</b></label>
+      <small id="rpPlanned"></small>
+    </div>
+    <div class="rp-warn" id="rpAngleWarn"></div>
+    <p class="note">Type digits only: <strong>042</strong> = 0.042″, <strong>1125</strong> = 1.125″. Rack overhang: + pinion within the rack, − pinion past the rack edge.</p>
+    <p class="rp-flag" id="rpSkipNote" hidden>Angle skipped: every reading on this page is NR.</p>
+    <div id="rpBody"></div>
+    <label class="field"><span>Note for this angle</span><input id="rpPageNote" autocomplete="off" placeholder="optional, e.g. chipped tooth on mesh 2"></label>
+    <div class="row rp-tools">
+      <button type="button" class="btn" id="rpSkip">Skip this angle</button>
+      <button type="button" class="btn" id="rpAdd">Add a page here</button>
+      <button type="button" class="btn" id="rpDelete" hidden>Delete this page</button>
+      <button type="button" class="btn" id="rpToSetup">Setup</button>
+      <button type="button" class="btn primary" id="rpToReview">Review &amp; send</button>
+    </div>
+  </section>
+
+  <section class="card" id="rpReview" hidden>
+    <h1>Review &amp; send</h1>
+    <div id="rpSummary"></div>
+    <div class="row">
+      <button type="button" class="btn primary" id="rpCopy">Copy CSV</button>
+      <button type="button" class="btn primary" id="rpShare">Share .csv</button>
+    </div>
+    <p class="note" id="rpSendMsg" aria-live="polite"></p>
+    <details class="rd-words"><summary>See the CSV</summary><pre class="rp-csv" id="rpCsv"></pre></details>
+    <div class="row">
+      <button type="button" class="btn" id="rpBack">Back to the survey</button>
+      <button type="button" class="btn" id="rpNew">New form</button>
+    </div>
+    <p class="note">The summary reports numbers only; no pass/fail. Limits come from your spec or the equipment maker.</p>
+  </section>
+
+  <div class="rp-bar" id="rpBar" hidden>
+    <button type="button" class="btn" id="rpPrev">◀ Prev</button>
+    <span id="rpPageNo"></span>
+    <button type="button" class="btn primary" id="rpNext">NEXT ▶</button>
+  </div>
+</template>
+
 <!-- ======================= CALCULATORS ======================= -->
 <template id="calc-24h" data-title="24-Hour Tools">
   <section class="card">
@@ -1906,6 +1997,7 @@
 <script src="js/shapes.js"></script>
 <script src="js/lib.js"></script>
 <script src="js/tools.js"></script>
+<script src="js/forms.js"></script>
 <script src="js/app.js"></script>
 
 <!-- ======================= ICON LIBRARY (SVG sprite) ======================= -->
@@ -3351,6 +3443,8 @@
 <symbol id="gear-icon" viewBox="0 0 24 24"><path d="M19.1 10.9 L22.5 11.2 L22.5 12.8 L19.1 13.1 L18.4 15.3 L20.9 17.5 L20 18.8 L17.1 17.1 L15.3 18.4 L16 21.7 L14.5 22.2 L13.1 19.1 L10.9 19.1 L9.5 22.2 L8 21.7 L8.7 18.4 L6.9 17.1 L4 18.8 L3.1 17.5 L5.6 15.3 L4.9 13.1 L1.5 12.8 L1.5 11.2 L4.9 10.9 L5.6 8.7 L3.1 6.5 L4 5.2 L6.9 6.9 L8.7 5.6 L8 2.3 L9.5 1.8 L10.9 4.9 L13.1 4.9 L14.5 1.8 L16 2.3 L15.3 5.6 L17.1 6.9 L20 5.2 L20.9 6.5 L18.4 8.7 Z" fill="#000"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></symbol>
 <symbol id="sp-icon" viewBox="0 0 24 24"><circle cx="10" cy="14" r="7.5" fill="none" stroke="#000" stroke-width="2.2"/><circle cx="10" cy="14" r="2" fill="#000"/><path d="M10 6.5 H20" stroke="#000" stroke-width="2"/><path d="M23 6.5 L18.5 3.8 V9.2 Z" fill="#000"/></symbol>
 <!-- ===== END MECH DRAWINGS ===== -->
+<symbol id="form-icon" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="19" rx="2" fill="none" stroke="#000" stroke-width="2"/><rect x="8.5" y="1.5" width="7" height="4" rx="1" fill="#000"/><path d="M7.5 10 H16.5 M7.5 14 H16.5 M7.5 18 H13" stroke="#000" stroke-width="1.8"/></symbol>
+<symbol id="rack-icon" viewBox="0 0 24 24"><path d="M1 22 V17 H3 L4 14 H6 L7 17 H9 L10 14 H12 L13 17 H15 L16 14 H18 L19 17 H21 L22 14 H23 V22 Z" fill="#000"/><circle cx="12" cy="7.5" r="5.2" fill="none" stroke="#000" stroke-width="2"/><circle cx="12" cy="7.5" r="1.6" fill="#000"/><path d="M12 12.7 V14.5 M7.6 10.2 L6.2 11.4 M16.4 10.2 L17.8 11.4" stroke="#000" stroke-width="2"/></symbol>
 <symbol id="search-icon" viewBox="0 0 24 24">
   <circle cx="10" cy="10" r="6.5" fill="none" stroke="#000" stroke-width="2.4"/>
   <path d="M15 15 L21.5 21.5" stroke="#000" stroke-width="2.8" stroke-linecap="round"/>

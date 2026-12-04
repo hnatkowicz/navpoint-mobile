@@ -10,6 +10,7 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.16.0", date: "04 DEC 2026", notes: "New Forms section: Rack & Pinion Survey. Readings by angle and mesh (backlash, root, rack overhang at Ingo and Outgo), NR for skips, editable angles, added stops, a summary, and Copy or Share as CSV. Readings stay on the phone." },
   { v: "3.15.0", date: "04 DEC 2026", notes: "Reference: W-Flange Beams is now Steel Shapes, with every W, S, HP, C and MC shape from the AISC Shapes Database v16.0, a find-by-measurement tool, and a mm/kg-per-m switch." },
   { v: "3.14.0", date: "03 DEC 2026", notes: "New Motors section: Motor Speed & Torque, Pulleys & Belts, Gears & Sprockets, Spindle Speed. Hydraulics: added Cylinder Force. Each has a small drawing." },
   { v: "3.13.1", date: "03 DEC 2026", notes: "Rail Defects: removed the Crane / Riding / Yard tags." },
@@ -222,6 +223,8 @@ NP.SEARCH_WORDS = {
   "calc-dates":      "date weeks days calendar week number schedule",
   "conv-hp-kw":      "horsepower kilowatt motor power convert",
   "conv-length":     "inch inches mm millimeter feet foot meter metric convert fraction",
+  "forms":           "form survey record readings csv",
+  "form-rack":       "rack pinion girth gear ring gear backlash root clearance overhang offset mesh ingo outgo dumper kiln breaker barrel survey csv",
   "hyd-cyl":         "cylinder ram bore rod push pull extend retract force tons piston",
   "motors":          "motor electric drive",
   "mot-speed":       "motor rpm poles hz hertz synchronous slip torque horsepower hp kw nameplate lb-ft",

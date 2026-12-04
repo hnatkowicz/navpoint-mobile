@@ -310,3 +310,33 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
 /* Drawings on the mechanical calculators */
 .mech-fig { width: 100%; max-width: 380px; height: auto; display: block; margin: 4px auto 2px; }
+
+/* Forms: Rack & Pinion Survey */
+.rp-page { padding-bottom: 80px; }
+.rp-angle { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.rp-angle label { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 20px; }
+.rp-angle input { width: 4.2em !important; font-size: 22px !important; font-weight: 900; text-align: right; }
+.rp-angle input.rp-edited { color: var(--c1, #2d7d7d); border-color: #2d7d7d !important; }
+.rp-angle small { color: #2d7d7d; font-weight: 700; }
+.rp-warn { color: #8a5a00; font-size: 13px; font-weight: 700; margin-top: 4px; }
+.rp-warn:empty { display: none; }
+.rp-mesh { border-top: 2px solid #000; margin-top: 14px; padding-top: 4px; }
+.rp-mesh h3 { margin: 6px 0 2px; }
+.rp-cols, .rp-row { display: grid; grid-template-columns: 66px 1fr 1fr; gap: 6px; align-items: start; margin-top: 6px; }
+.rp-cols span { font-weight: 900; font-size: 13px; text-align: center; }
+.rp-row > strong { font-size: 13px; padding-top: 12px; line-height: 1.15; }
+.rp-cell { min-width: 0; }
+.rp-in { display: flex; gap: 3px; }
+.rp-in input { min-width: 0; width: 100%; font-size: 18px !important; padding: 8px 6px !important; text-align: right; }
+.rp-in input:disabled { background: #eef6f6; }
+.rp-cell small { display: block; text-align: right; color: #2d7d7d; font-weight: 700; font-size: 12px; min-height: 15px; margin-top: 1px; }
+.rp-mini { flex: none; border: 2px solid #000; border-radius: 8px; background: #fff; font: inherit; font-weight: 900; font-size: 12px; padding: 0 5px; color: #000; }
+.rp-mini.on { background: #8fc2c2; }
+.rp-skipped { opacity: 0.45; }
+.rp-flag { background: #fff4d6; border-left: 4px solid #d49a00; padding: 6px 8px; font-size: 14px; }
+.rp-tools .btn { flex: 1 1 auto; }
+.rp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: #fff; border-top: 2px solid #000; }
+.rp-bar .btn { flex: 1; margin: 0; }
+.rp-bar span { font-weight: 900; font-size: 14px; white-space: nowrap; }
+.rp-csv { font-size: 11px; overflow-x: auto; background: #f4f4f4; padding: 8px; white-space: pre; }

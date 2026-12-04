@@ -12,7 +12,7 @@ const problems = [];
 const ctx = { window: {}, document: { getElementById: () => null }, console };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/shapes.js", "js/lib.js", "js/tools.js"]) vm.runInContext(read(f), ctx, { filename: f });
+for (const f of ["js/data.js", "js/shapes.js", "js/lib.js", "js/tools.js", "js/forms.js"]) vm.runInContext(read(f), ctx, { filename: f });
 const NP = ctx.NP;
 
 // 1. Version in sw.js matches the newest changelog entry
@@ -89,6 +89,51 @@ const finds = [
 for (const [kind, m, want] of finds) {
   const got = NP.findShapes(kind, m)[0].r[0];
   if (got !== want) problems.push(`Shape finder: ${JSON.stringify(m)} gave ${got}, expected ${want}.`);
+}
+
+// 7. Rack & Pinion Survey logic
+{
+  const R = NP.rack;
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (!eq(R.plan(180, 15).length, 13) || !eq(R.plan(100, 30), [0, 30, 60, 90, 100]) || !eq(R.plan(0, 1), [0]))
+    problems.push("Rack survey: plan of angles is wrong.");
+  for (const [raw, want] of [["042", 0.042], ["1125", 1.125], ["-060", -0.06], ["0500", 0.5], ["NR", "NR"], ["", null], ["-", null]])
+    if (R.value(raw) !== want && !(typeof want === "number" && near(R.value(raw), want))) problems.push(`Rack survey: value("${raw}") gave ${R.value(raw)}, expected ${want}.`);
+  // 2 meshes, 0–90 by 30; mesh 1 pinion shifted 1.000 toward Outgo (In 1.5 / Out -0.5); one planted misread at 60°
+  const st = R.newSurvey({ equip: "Test, \"A\"", date: "2026-12-04", initials: "", zero: "", dir: "CW", end: 90, step: 30, meshes: 2, mesh1: "Ingo", width: 10, pa: 20, cond: "", note: "" });
+  st.pages.forEach((p, i) => {
+    Object.assign(p.v, { "1.bl.in": "040", "1.bl.out": "050", "1.rt.in": "1100", "1.rt.out": "1000", "1.oh.in": "1500", "1.oh.out": "-500" });
+    Object.assign(p.v, { "2.bl.in": "045", "2.bl.out": "NR", "2.rt.in": "1050", "2.rt.out": "1050", "2.oh.in": "500", "2.oh.out": "500" });
+  });
+  st.pages[2].v["2.oh.in"] = "800";                   // misread: In + Out = 1.300 vs 1.000
+  st.pages[1].angle = 33;                             // machine stopped at 33, planned 30
+  st.pages.splice(2, 0, { planned: null, angle: 40, skip: true, note: "", v: {} });   // added + skipped stop
+  const sum = R.summary(st), m1 = sum.meshes[0], m2 = sum.meshes[1];
+  if (!near(m1.shift.avg, 1)) problems.push(`Rack survey: mesh 1 shift ${m1.shift.avg}, expected 1.000 toward Outgo.`);
+  if (!R.positionText(m1.shift).includes("1.000 in toward Outgo")) problems.push("Rack survey: position text is wrong.");
+  if (!near(m1.blDiff.avg, -0.01) || !near(m1.rtDiff.avg, 0.1)) problems.push("Rack survey: In - Out averages are wrong.");
+  if (!m2.check || m2.check.flagged.length !== 1 || m2.check.flagged[0].angle !== 60) problems.push("Rack survey: overhang check didn't flag the planted misread at 60°.");
+  if (m1.check.flagged.length) problems.push("Rack survey: overhang check flagged a good mesh.");
+  if (m2.columns[1].n !== 0) problems.push("Rack survey: NR readings were counted.");
+  if (sum.blank !== 0) problems.push(`Rack survey: ${sum.blank} blanks reported, expected 0.`);
+  const csv = R.csv(st);
+  if (!csv.includes('"Test, ""A"""')) problems.push("Rack survey: CSV doesn't quote commas and quotes.");
+  if (!csv.includes("30,33,1,0.040,0.050,1.100,1.000,1.500,-0.500,")) problems.push("Rack survey: CSV row for the edited angle is wrong.");
+  if (!csv.includes(",40,1,NR,NR,NR,NR,NR,NR,Angle skipped; Added stop")) problems.push("Rack survey: CSV row for the added, skipped stop is wrong.");
+  if (R.angleWarnings([{ angle: 30 }, { angle: 20 }], 1).length !== 1) problems.push("Rack survey: no warning for a lower angle.");
+}
+
+// 8. No duplicate ids on one page, and no page id that clashes with an icon/drawing id
+{
+  const symbolIds = new Set([...html.matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]));
+  for (const [, id, body] of html.matchAll(/<template id="([^"]+)"[^>]*>([\s\S]*?)<\/template>/g)) {
+    const seen = new Set();
+    for (const [, x] of body.matchAll(/\sid="([^"]+)"/g)) {
+      if (seen.has(x)) problems.push(`Page "${id}" uses id="${x}" twice. Each id on a page must be unique.`);
+      if (symbolIds.has(x)) problems.push(`Page "${id}" has id="${x}", the same as an icon/drawing. The drawing won't show.`);
+      seen.add(x);
+    }
+  }
 }
 
 if (problems.length) {

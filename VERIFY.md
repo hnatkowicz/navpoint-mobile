@@ -77,3 +77,10 @@ Worth a spot check against a job you already know the answer to.
 | [ ] | Cylinder force (push = P × bore area; pull = P × (bore − rod) area) | Hydraulics → Cylinder Force | |
 | [ ] | Slip warning above 10% (flags a wrong supply or pole count) | Motors → Motor Speed & Torque, `js/tools.js` | |
 | [ ] | Belt length and wrap formulas (open belt, pitch diameters) | Motors → Pulleys & Belts | |
+
+## 7. Forms
+
+| ✓ | Item | Where | Checked |
+|---|------|-------|---------|
+| [ ] | Overhang check flags a station when Ingo + Outgo is more than 1/16″ (0.0625″) from the typical value for that mesh | `NP.rack.FLAG_IN`, `js/forms.js` | |
+| [ ] | Run one real survey end to end; open the shared .csv in Excel | Forms → Rack & Pinion Survey | |
