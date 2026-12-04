@@ -136,6 +136,31 @@ for (const [kind, m, want] of finds) {
   }
 }
 
+// 9. Summary lines checked against the user's own deliberately bad test survey (Dec 2026)
+{
+  const R = NP.rack;
+  const st = R.newSurvey({ equip: "", date: "", initials: "", zero: "", dir: "CW", end: 150, step: 30, meshes: 2, mesh1: "Ingo", width: 4, pa: null, cond: "", note: "" });
+  const angles = [0, 28, 55, 88, 110, 150];
+  const m1 = [["340","355","450","525","750","750"],["195","210","450","462","750","750"],["285","270","380","408","625","890"],["180","185","302","338","550","950"],["250","277","402","416","525","908"],["308","315","566","592","650","850"]];
+  const m2 = [["325","352","380","390","625","1125"],["210","205","455","460","625","875"],["205","225","380","365","615","910"],["215","202","265","278","700","800"],["253","266","508","552","625","975"],["340","335","480","495","625","785"]];
+  const keys = ["bl.in", "bl.out", "rt.in", "rt.out", "oh.in", "oh.out"];
+  st.pages.forEach((p, i) => { p.angle = angles[i]; keys.forEach((k, j) => { p.v["1." + k] = m1[i][j]; p.v["2." + k] = m2[i][j]; }); });
+  const [a, b] = R.summary(st).meshes;
+  const want = [
+    [R.positionText(a.shift), "Pinion sits 0.104 in toward Ingo of rack center"],
+    [R.rangeText(a), "0.000 to 0.200 in toward Ingo; farthest from center at 88°"],
+    [R.tiltText(a), "Root larger on the Outgo side at 6 of 6 angles"],
+    [R.checkText(a), "In + Out typically 1.500 in; check 110° (1.433)"],
+    [R.rangeText(b), "0.050 to 0.250 in toward Ingo; farthest from center at 0°"],
+    [R.tiltText(b), "Root larger on Outgo at 5, on Ingo at 1, of 6 angles"],
+    [R.checkText(b), "In + Out typically 1.512 in; check 0° (1.750), 110° (1.600), 150° (1.410)"],
+  ];
+  for (const [got, exp] of want) if (got !== exp) problems.push(`Rack survey summary: got "${got}", expected "${exp}".`);
+  const mixed = { shiftAt: [{ angle: 0, s: -0.1 }, { angle: 90, s: 0.05 }], rootDiffs: [] };
+  if (R.rangeText(mixed) !== "0.100 in toward Ingo to 0.050 in toward Outgo; farthest from center at 0° (0.100 toward Ingo)")
+    problems.push(`Rack survey: mixed-side range text is wrong: ${R.rangeText(mixed)}`);
+}
+
 if (problems.length) {
   console.error(`✖ ${problems.length} problem(s):\n  - ` + problems.join("\n  - "));
   process.exit(1);

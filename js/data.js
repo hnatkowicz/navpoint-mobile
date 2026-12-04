@@ -10,6 +10,7 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.16.1", date: "04 DEC 2026", notes: "Rack & Pinion Survey summary: added pinion position range (how far it moves as the drum turns, and where it's farthest) and tilt consistency (which side has more root clearance, angle by angle)." },
   { v: "3.16.0", date: "04 DEC 2026", notes: "New Forms section: Rack & Pinion Survey. Readings by angle and mesh (backlash, root, rack overhang at Ingo and Outgo), NR for skips, editable angles, added stops, a summary, and Copy or Share as CSV. Readings stay on the phone." },
   { v: "3.15.0", date: "04 DEC 2026", notes: "Reference: W-Flange Beams is now Steel Shapes, with every W, S, HP, C and MC shape from the AISC Shapes Database v16.0, a find-by-measurement tool, and a mm/kg-per-m switch." },
   { v: "3.14.0", date: "03 DEC 2026", notes: "New Motors section: Motor Speed & Torque, Pulleys & Belts, Gears & Sprockets, Spindle Speed. Hydraulics: added Cylinder Force. Each has a small drawing." },

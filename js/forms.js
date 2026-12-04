@@ -80,7 +80,7 @@ NP.rack = {
     const R = NP.rack, out = [];
     let blank = 0;
     for (let m = 1; m <= state.setup.meshes; m++) {
-      const cols = {}, diff = { bl: [], rt: [] }, shift = [], sums = [];
+      const cols = {}, diff = { bl: [], rt: [] }, shift = [], shiftAt = [], sums = [];
       for (const [f] of R.FIELDS) for (const [s] of R.SIDES) cols[`${f}.${s}`] = [];
       for (const p of state.pages) {
         const r = R.readings(p, m);
@@ -93,6 +93,7 @@ NP.rack = {
         for (const f of ["bl", "rt"]) if (num(r[f].in) && num(r[f].out)) diff[f].push(r[f].in - r[f].out);
         if (num(r.oh.in) && num(r.oh.out)) {
           shift.push((r.oh.in - r.oh.out) / 2);
+          shiftAt.push({ angle: p.angle, s: (r.oh.in - r.oh.out) / 2 });
           sums.push({ angle: p.angle, sum: r.oh.in + r.oh.out });
         }
       }
@@ -106,7 +107,7 @@ NP.rack = {
       out.push({
         mesh: m, columns,
         blDiff: R.stats(diff.bl), rtDiff: R.stats(diff.rt),
-        shift: R.stats(shift), check, checkCount: sums.length,
+        shift: R.stats(shift), shiftAt, rootDiffs: diff.rt, check, checkCount: sums.length,
       });
     }
     return { meshes: out, blank };
@@ -159,10 +160,38 @@ NP.rack = {
       row(ms.mesh, "Backlash In - Out", ms.blDiff);
       row(ms.mesh, "Root In - Out", ms.rtDiff);
       L.push(line(ms.mesh, "Pinion position", "", "", "", R.positionText(ms.shift)));
+      L.push(line(ms.mesh, "Pinion position range", "", "", "", R.rangeText(ms)));
+      L.push(line(ms.mesh, "Tilt consistency", "", "", "", R.tiltText(ms)));
       L.push(line(ms.mesh, "Overhang check", "", "", "", R.checkText(ms)));
     }
     if (sum.blank) L.push("", line("Blank readings", sum.blank));
     return L.join("\r\n") + "\r\n";
+  },
+
+  /** How far the pinion position moves as the drum turns. Shift + = toward Outgo. */
+  rangeText(ms) {
+    const at = ms.shiftAt;
+    if (at.length < 2) return "Needs 2 or more stations with both overhang readings.";
+    const side = (x) => (x > 0 ? "Outgo" : "Ingo");
+    const far = at.reduce((a, b) => (Math.abs(b.s) > Math.abs(a.s) ? b : a));
+    if (Math.abs(far.s) < 0.0005) return "Centered at every angle.";
+    const vals = at.map((x) => x.s), lo = Math.min(...vals), hi = Math.max(...vals);
+    const farText = `farthest from center at ${far.angle}°`;
+    if (lo >= -0.0005 || hi <= 0.0005) {   // all on one side (or centered)
+      const a = vals.map(Math.abs);
+      return `${Math.min(...a).toFixed(3)} to ${Math.max(...a).toFixed(3)} in toward ${side(far.s)}; ${farText}`;
+    }
+    return `${(-lo).toFixed(3)} in toward Ingo to ${hi.toFixed(3)} in toward Outgo; ${farText} (${Math.abs(far.s).toFixed(3)} toward ${side(far.s)})`;
+  },
+
+  /** Which side has the larger root clearance, angle by angle (In − Out < 0 = Outgo larger). */
+  tiltText(ms) {
+    const d = ms.rootDiffs, n = d.length;
+    if (!n) return "Needs Ingo and Outgo root readings.";
+    const out = d.filter((x) => x < -0.0005).length, inn = d.filter((x) => x > 0.0005).length, eq = n - out - inn;
+    if (out === n) return `Root larger on the Outgo side at ${n} of ${n} angles`;
+    if (inn === n) return `Root larger on the Ingo side at ${n} of ${n} angles`;
+    return `Root larger on Outgo at ${out}, on Ingo at ${inn}${eq ? `, equal at ${eq}` : ""}, of ${n} angles`;
   },
 
   checkText(ms) {
@@ -405,6 +434,8 @@ NP.tools["form-rack"] = function () {
       for (const c of ms.columns) html += `<tr><td>${c.label}</td>${statCells(c)}</tr>`;
       html += `<tr><td>Backlash In − Out</td>${statCells(ms.blDiff)}</tr><tr><td>Root In − Out</td>${statCells(ms.rtDiff)}</tr></tbody></table></div>`;
       html += `<p><strong>Pinion position:</strong> ${esc(R.positionText(ms.shift))}.</p>`;
+      html += `<p><strong>Position range:</strong> ${esc(R.rangeText(ms))}.</p>`;
+      html += `<p><strong>Tilt consistency:</strong> ${esc(R.tiltText(ms))}.</p>`;
       const flagged = ms.check && ms.check.flagged.length;
       html += `<p${flagged ? ' class="rp-flag"' : ""}><strong>Overhang check:</strong> ${esc(R.checkText(ms))}${flagged ? ". Probable misread, or the rack width changes there." : ""}</p>`;
     }
