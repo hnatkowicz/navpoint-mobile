@@ -1590,6 +1590,12 @@
       <label class="field"><span>Pinion width (in)</span><input id="rpWidth" autocomplete="off" placeholder="Ingo to Outgo points"></label>
       <label class="field"><span>Pressure angle (°)</span><input id="rpPA" autocomplete="off" placeholder="e.g., 20"></label>
     </div>
+    <h2>Backlash band (optional)</h2>
+    <div class="grid2">
+      <label class="field"><span>Low (in)</span><input id="rpBlLo" inputmode="decimal" autocomplete="off" placeholder="none"></label>
+      <label class="field"><span>High (in)</span><input id="rpBlHi" inputmode="decimal" autocomplete="off" placeholder="none"></label>
+    </div>
+    <p class="note">Your range for this machine. Starts at 0.150–0.350″; clear both boxes for no band. Shown on the backlash picture and in the summary.</p>
     <label class="field"><span>Note</span><input id="rpNote" autocomplete="off" placeholder="optional"></label>
     <div class="row"><button type="button" class="btn primary" id="rpBegin">Start survey</button></div>
     <div class="error" id="rpSetupErr"></div>

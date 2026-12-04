@@ -154,7 +154,15 @@ for (const [kind, m, want] of finds) {
     [R.rangeText(b), "0.050 to 0.250 in toward Ingo; farthest from center at 0°"],
     [R.tiltText(b), "Root larger on Outgo at 5, on Ingo at 1, of 6 angles"],
     [R.checkText(b), "In + Out typically 1.512 in; check 0° (1.750), 110° (1.600), 150° (1.410)"],
+    [R.bandText(a), "1 of 12 readings outside 0.150–0.350 in: above at 0° Outgo (0.355)"],
+    [R.bandText(b), "1 of 12 readings outside 0.150–0.350 in: above at 0° Outgo (0.352)"],
   ];
+  st.setup.blLo = 0.2; st.setup.blHi = 0.3;
+  const nb = R.summary(st).meshes[0];
+  if (R.bandText(nb) !== "7 of 12 readings outside 0.200–0.300 in: below at 28° Ingo (0.195), 88° Ingo (0.180), 88° Outgo (0.185); above at 0° Ingo (0.340), 0° Outgo (0.355), 150° Ingo (0.308), 150° Outgo (0.315)")
+    problems.push(`Rack survey: changed band text is wrong: ${R.bandText(nb)}`);
+  st.setup.blLo = null; st.setup.blHi = null;
+  if (R.bandText(R.summary(st).meshes[0]) !== "No band set") problems.push("Rack survey: a cleared band still shows.");
   for (const [got, exp] of want) if (got !== exp) problems.push(`Rack survey summary: got "${got}", expected "${exp}".`);
   const mixed = { shiftAt: [{ angle: 0, s: -0.1 }, { angle: 90, s: 0.05 }], rootDiffs: [] };
   if (R.rangeText(mixed) !== "0.100 in toward Ingo to 0.050 in toward Outgo; farthest from center at 0° (0.100 toward Ingo)")
@@ -179,6 +187,12 @@ for (const [kind, m, want] of finds) {
   const svg = R.reportSvg(back);
   if (!svg.startsWith("<svg") || /NaN|undefined|Infinity/.test(svg)) problems.push("Pictures: the drawing has bad numbers in it.");
   if (!svg.includes('fill="#c0392b"')) problems.push("Pictures: a pinion past the rack edge isn't shown in red.");
+  if (back.setup.blLo !== undefined && R.band(back.setup).lo !== 0.15) problems.push("Open a Shared Survey: backlash band didn't come back right.");
+  const tep = R.fromCsv(csv1.replace(/Backlash band (low|high) \(in\),[^\r]*\r\n/g, ""));
+  if (tep.setup.blLo !== undefined || R.band(tep.setup).hi !== 0.35) problems.push("Open a Shared Survey: a CSV from before the band didn't get the default band.");
+  const cleared = R.fromCsv(R.csv({ ...back, setup: { ...back.setup, blLo: null, blHi: null } }));
+  if (R.band(cleared.setup) !== null) problems.push("Open a Shared Survey: a cleared band came back.");
+  if (!svg.includes("Backlash around the ring") || !svg.includes('stroke="#dcefd2"') || !svg.includes("circled = outside")) problems.push("Pictures: backlash ring or its band is missing.");
   const noWidth = R.reportSvg({ ...back, setup: { ...back.setup, width: null } });
   if (!noWidth.includes("Enter the pinion width")) problems.push("Pictures: missing pinion width isn't explained.");
 }

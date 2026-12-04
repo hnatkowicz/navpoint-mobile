@@ -14,6 +14,12 @@ NP.rack = {
   SIDES: [["in", "Ingo"], ["out", "Outgo"]],
   FLAG_IN: 0.0625,          // overhang check: flag In + Out more than 1/16" from the typical value
 
+  BAND: [0.15, 0.35],   // default backlash band (in); the user can change or clear it in Setup
+  /** The backlash band for a survey: {lo, hi}, or null when cleared. Older surveys without one get the defaults. */
+  band(st) {
+    const lo = st.blLo === undefined ? NP.rack.BAND[0] : st.blLo, hi = st.blHi === undefined ? NP.rack.BAND[1] : st.blHi;
+    return lo != null && hi != null && hi > lo ? { lo, hi } : null;
+  },
   key: (mesh, f, side) => `${mesh}.${f}.${side}`,
 
   /** Planned angles: 0, step, 2·step … and always the end angle. */
@@ -80,7 +86,7 @@ NP.rack = {
     const R = NP.rack, out = [];
     let blank = 0;
     for (let m = 1; m <= state.setup.meshes; m++) {
-      const cols = {}, diff = { bl: [], rt: [] }, shift = [], shiftAt = [], sums = [];
+      const cols = {}, diff = { bl: [], rt: [] }, shift = [], shiftAt = [], sums = [], blAll = [];
       for (const [f] of R.FIELDS) for (const [s] of R.SIDES) cols[`${f}.${s}`] = [];
       for (const p of state.pages) {
         const r = R.readings(p, m);
@@ -90,6 +96,7 @@ NP.rack = {
           else if (v == null) blank++;
         }
         const num = (v) => typeof v === "number";
+        for (const [s, sname] of R.SIDES) if (num(r.bl[s])) blAll.push({ angle: p.angle, side: sname, v: r.bl[s] });
         for (const f of ["bl", "rt"]) if (num(r[f].in) && num(r[f].out)) diff[f].push(r[f].in - r[f].out);
         if (num(r.oh.in) && num(r.oh.out)) {
           shift.push((r.oh.in - r.oh.out) / 2);
@@ -104,8 +111,10 @@ NP.rack = {
         const typical = R.median(sums.map((x) => x.sum));
         check = { typical, flagged: sums.filter((x) => Math.abs(x.sum - typical) > R.FLAG_IN) };
       }
+      const b = R.band(state.setup);
+      const band = b && { ...b, n: blAll.length, below: blAll.filter((x) => x.v < b.lo - 1e-9), above: blAll.filter((x) => x.v > b.hi + 1e-9) };
       out.push({
-        mesh: m, columns,
+        mesh: m, columns, band,
         blDiff: R.stats(diff.bl), rtDiff: R.stats(diff.rt),
         shift: R.stats(shift), shiftAt, rootDiffs: diff.rt, check, checkCount: sums.length,
       });
@@ -141,6 +150,7 @@ NP.rack = {
       line("0° reference", st.zero), line("Rotation", `${st.dir}, seen from the Ingo end`),
       line("Mesh 1 at", `${st.mesh1} end`), line("Meshes", st.meshes),
       line("Pinion width (in)", st.width ?? ""), line("Pressure angle (deg)", st.pa ?? ""),
+      line("Backlash band low (in)", R.band(st) ? R.band(st).lo.toFixed(3) : ""), line("Backlash band high (in)", R.band(st) ? R.band(st).hi.toFixed(3) : ""),
       line("Condition", st.cond), line("Note", st.note), line("Units", "inches; NR = no reading"),
       "",
       line("Planned", "Angle", "Mesh", "Backlash In", "Backlash Out", "Root In", "Root Out", "Overhang In", "Overhang Out", "Note"),
@@ -159,6 +169,7 @@ NP.rack = {
       for (const c of ms.columns) row(ms.mesh, c.label, c.n ? c : null);
       row(ms.mesh, "Backlash In - Out", ms.blDiff);
       row(ms.mesh, "Root In - Out", ms.rtDiff);
+      L.push(line(ms.mesh, "Backlash band", "", "", "", R.bandText(ms)));
       L.push(line(ms.mesh, "Pinion position", "", "", "", R.positionText(ms.shift)));
       L.push(line(ms.mesh, "Pinion position range", "", "", "", R.rangeText(ms)));
       L.push(line(ms.mesh, "Tilt consistency", "", "", "", R.tiltText(ms)));
@@ -169,6 +180,23 @@ NP.rack = {
   },
 
   /** How far the pinion position moves as the drum turns. Shift + = toward Outgo. */
+  bandText(ms) {
+    const b = ms.band;
+    if (!b) return "No band set";
+    const rng = `${b.lo.toFixed(3)}–${b.hi.toFixed(3)} in`;
+    if (!b.n) return `No backlash readings (band ${rng})`;
+    const out = b.below.length + b.above.length;
+    if (!out) return `All ${b.n} readings inside ${rng}`;
+    const list = (xs) => {
+      const t = xs.slice(0, 8).map((x) => `${x.angle}° ${x.side} (${x.v.toFixed(3)})`).join(", ");
+      return xs.length > 8 ? `${t} and ${xs.length - 8} more` : t;
+    };
+    const parts = [];
+    if (b.below.length) parts.push(`below at ${list(b.below)}`);
+    if (b.above.length) parts.push(`above at ${list(b.above)}`);
+    return `${out} of ${b.n} readings outside ${rng}: ${parts.join("; ")}`;
+  },
+
   rangeText(ms) {
     const at = ms.shiftAt;
     if (at.length < 2) return "Needs 2 or more stations with both overhang readings.";
@@ -214,6 +242,8 @@ Object.assign(NP.rack, {
       html += `<h3>${esc(R.meshName(st, ms.mesh))}</h3><div class="table-wrap"><table class="np-table compact"><thead><tr><th></th><th>n</th><th>Min</th><th>Max</th><th>Avg</th></tr></thead><tbody>`;
       for (const c of ms.columns) html += `<tr><td>${c.label}</td>${cells(c)}</tr>`;
       html += `<tr><td>Backlash In − Out</td>${cells(ms.blDiff)}</tr><tr><td>Root In − Out</td>${cells(ms.rtDiff)}</tr></tbody></table></div>`;
+      const outBand = ms.band && ms.band.below.length + ms.band.above.length;
+      html += `<p${outBand ? ' class="rp-flag"' : ""}><strong>Backlash band:</strong> ${esc(R.bandText(ms))}.</p>`;
       html += `<p><strong>Pinion position:</strong> ${esc(R.positionText(ms.shift))}.</p>`;
       html += `<p><strong>Position range:</strong> ${esc(R.rangeText(ms))}.</p>`;
       html += `<p><strong>Tilt consistency:</strong> ${esc(R.tiltText(ms))}.</p>`;
@@ -294,6 +324,8 @@ Object.assign(NP.rack, {
         end: planned.length ? Math.max(...planned) : 0, step: planned.length > 1 ? planned[1] - planned[0] : 1,
         meshes: Number(head["Meshes"]) || meshes, mesh1: /^Outgo/.test(head["Mesh 1 at"] || "") ? "Outgo" : "Ingo",
         width: num(head["Pinion width (in)"]), pa: num(head["Pressure angle (deg)"]),
+        blLo: "Backlash band low (in)" in head ? num(head["Backlash band low (in)"]) : undefined,
+        blHi: "Backlash band high (in)" in head ? num(head["Backlash band high (in)"]) : undefined,
         cond: head["Condition"] || "", note: head["Note"] || "",
       },
       pages, cur: 0, started: true,
@@ -301,7 +333,7 @@ Object.assign(NP.rack, {
   },
 
   /* ---------- Pictures (one self-contained SVG, so it can also become a PNG) ---------- */
-  COLORS: { ingo: "#2d7d7d", outgo: "#b5651d", rack: "#bdbdbd", pinion: "#2d7d7d", past: "#c0392b" },
+  COLORS: { ingo: "#2d7d7d", outgo: "#b5651d", rack: "#bdbdbd", pinion: "#2d7d7d", past: "#c0392b", band: "#dcefd2", bandEdge: "#8fbf7a" },
 
   reportSvg(state) {
     const R = NP.rack, st = state.setup, esc = R.esc, C = R.COLORS, Wd = 360;
@@ -313,30 +345,38 @@ Object.assign(NP.rack, {
     body += T(Wd / 2, 58, `0° = ${st.zero || "(not given)"} · seen from the Ingo end, ${st.dir === "CCW" ? "counterclockwise" : "clockwise"}`, { size: 9.5 });
     if (st.cond) body += T(Wd / 2, 72, `Condition: ${st.cond}`, { size: 9.5 });
     y = st.cond ? 82 : 70;
-    for (let m = 1; m <= st.meshes; m++) { const r = R.ringSvg(state, m, y, T); body += r.svg; y += r.h; }
+    for (let m = 1; m <= st.meshes; m++) for (const fld of ["bl", "rt"]) { const r = R.ringSvg(state, m, y, T, fld); body += r.svg; y += r.h; }
     const fp = R.footprintSvg(state, y, T); body += fp.svg; y += fp.h;
     body += T(Wd / 2, y + 14, "Drawn by NavPoint Mobile from the survey readings.", { size: 8.5, fill: "#777" });
-    body += T(Wd / 2, y + 26, "Ring: clearance differences exaggerated, not to scale. Footprint: to scale.", { size: 8.5, fill: "#777" });
+    body += T(Wd / 2, y + 26, "Rings: differences exaggerated, not to scale. Footprint: to scale.", { size: 8.5, fill: "#777" });
     y += 36;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wd} ${y}" width="${Wd}" height="${y}"><rect width="${Wd}" height="${y}" fill="#fff"/>${body}</svg>`;
   },
 
-  ringSvg(state, m, y0, T) {
-    const R = NP.rack, st = state.setup, C = R.COLORS;
-    const cx = 180, cy = y0 + 160, R0 = 86, rad = (a) => a * Math.PI / 180;
+  ringSvg(state, m, y0, T, field = "rt") {
+    const R = NP.rack, st = state.setup, C = R.COLORS, isBl = field === "bl", band = isBl ? R.band(st) : null;
+    const cx = 180, cy = y0 + 178, R0 = 86, rad = (a) => a * Math.PI / 180;
     // 0° at 9 o'clock; seen from the Ingo end, angles run the way the drum turns
     const pos = (a, r) => [cx - r * Math.cos(rad(a)), st.dir === "CCW" ? cy + r * Math.sin(rad(a)) : cy - r * Math.sin(rad(a))];
     const pts = state.pages.filter((p) => p.angle != null).map((p) => {
       const r = R.readings(p, m);
-      return { a: p.angle, in: typeof r.rt.in === "number" ? r.rt.in : null, out: typeof r.rt.out === "number" ? r.rt.out : null };
+      return { a: p.angle, in: typeof r[field].in === "number" ? r[field].in : null, out: typeof r[field].out === "number" ? r[field].out : null };
     }).sort((p, q) => p.a - q.a);
     const vals = pts.flatMap((p) => [p.in, p.out]).filter((v) => v != null);
-    let s = T(180, y0 + 24, `Root clearance around the ring · ${R.meshName(st, m)}`, { size: 12, bold: true, fill: "#000" });
-    if (vals.length < 2) return { svg: s + T(180, y0 + 50, "Not enough root readings to draw.", { size: 10 }), h: 70 };
+    let s = T(180, y0 + 24, `${isBl ? "Backlash" : "Root clearance"} around the ring · ${R.meshName(st, m)}`, { size: 12, bold: true, fill: "#000" });
+    if (vals.length < 2) return { svg: s + T(180, y0 + 50, `Not enough ${isBl ? "backlash" : "root"} readings to draw.`, { size: 10 }), h: 70 };
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
-    const maxDev = Math.max(...vals.map((v) => Math.abs(v - mean)));
-    const k = maxDev > 0 ? 0.42 * R0 / maxDev : 0;
-    const P = (a, v) => pos(a, R0 + k * (v - mean));
+    let rOf;
+    if (isBl) {   // backlash: radius set by the reading itself, on the same scale as the band
+      const pad = band ? 0.3 * (band.hi - band.lo) : 0;   // room either side of the band for readings outside it
+      const vLo = Math.min(...vals, band ? band.lo - pad : Infinity), vHi = Math.max(...vals, band ? band.hi + pad : -Infinity), span = vHi - vLo;
+      rOf = (v) => (span > 0 ? R0 - 38 + 76 * (v - vLo) / span : R0);
+    } else {      // root: difference from the average, exaggerated
+      const maxDev = Math.max(...vals.map((v) => Math.abs(v - mean)));
+      const k = maxDev > 0 ? 0.42 * R0 / maxDev : 0;
+      rOf = (v) => R0 + k * (v - mean);
+    }
+    const P = (a, v) => pos(a, rOf(v));
     const f = (n) => n.toFixed(1);
     // unmeasured part of the circle greyed, measured part white
     const lo = pts[0].a, hi = pts[pts.length - 1].a, sweep = st.dir === "CCW" ? 0 : 1;
@@ -345,8 +385,18 @@ Object.assign(NP.rack, {
       const [x1, y1] = pos(lo, R0), [x2, y2] = pos(hi, R0);
       s += `<path d="M${f(x1)} ${f(y1)} A${R0} ${R0} 0 ${hi - lo > 180 ? 1 : 0} ${sweep} ${f(x2)} ${f(y2)}" fill="none" stroke="#fff" stroke-width="13"/>`;
     } else if (hi - lo >= 360) s += `<circle cx="${cx}" cy="${f(cy)}" r="${R0}" fill="none" stroke="#fff" stroke-width="13"/>`;
+    const arc = (r, attrs) => {
+      if (hi - lo >= 360 || hi === lo) return `<circle cx="${cx}" cy="${f(cy)}" r="${f(r)}" fill="none" ${attrs}/>`;
+      const [x1, y1] = pos(lo, r), [x2, y2] = pos(hi, r);
+      return `<path d="M${f(x1)} ${f(y1)} A${f(r)} ${f(r)} 0 ${hi - lo > 180 ? 1 : 0} ${sweep} ${f(x2)} ${f(y2)}" fill="none" ${attrs}/>`;
+    };
+    if (band) {   // the user's backlash band, over the measured part of the ring
+      const r1 = rOf(band.lo), r2 = rOf(band.hi);
+      s += arc((r1 + r2) / 2, `stroke="${C.band}" stroke-width="${f(r2 - r1)}"`);
+      s += arc(r1, `stroke="${C.bandEdge}" stroke-width="1"`) + arc(r2, `stroke="${C.bandEdge}" stroke-width="1"`);
+    }
     if (360 - (hi - lo) >= 40) { const [x, y] = pos(hi + (360 - (hi - lo)) / 2, R0 + 14); const dx = x - cx; s += T(x, y + (y > cy ? 12 : -2), "not measured", { size: 9.5, fill: "#aaa", anchor: Math.abs(dx) < 30 ? "middle" : dx > 0 ? "start" : "end" }); }
-    s += `<circle cx="${cx}" cy="${f(cy)}" r="${R0}" fill="none" stroke="#555" stroke-width="1" stroke-dasharray="4 3"/>`;
+    if (!isBl) s += `<circle cx="${cx}" cy="${f(cy)}" r="${R0}" fill="none" stroke="#555" stroke-width="1" stroke-dasharray="4 3"/>`;
     s += `<circle cx="${cx}" cy="${f(cy)}" r="${R0 - 50}" fill="#f2f2f2" stroke="#ccc"/>`;
     s += T(cx, cy - 4, "average", { size: 9.5 }) + T(cx, cy + 11, `${mean.toFixed(3)}″`, { size: 12, bold: true, fill: "#000" });
     for (const p of pts) {
@@ -360,6 +410,7 @@ Object.assign(NP.rack, {
         const [x, y] = P(p.a, p[key]);
         d += `${pen ? "L" : "M"}${f(x)} ${f(y)} `; pen = true;
         s += `<circle cx="${f(x)}" cy="${f(y)}" r="3.2" fill="${col}"/>`;
+        if (band && (p[key] < band.lo - 1e-9 || p[key] > band.hi + 1e-9)) s += `<circle cx="${f(x)}" cy="${f(y)}" r="6" fill="none" stroke="${C.past}" stroke-width="1.5"/>`;
       }
       if (d) s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>`;
     }
@@ -369,9 +420,14 @@ Object.assign(NP.rack, {
     const yl = cy + R0 + 74;
     s += `<circle cx="70" cy="${f(yl - 4)}" r="4" fill="${C.ingo}"/>` + T(78, yl, "Ingo side", { anchor: "start", size: 10 });
     s += `<circle cx="160" cy="${f(yl - 4)}" r="4" fill="${C.outgo}"/>` + T(168, yl, "Outgo side", { anchor: "start", size: 10 });
-    s += T(180, yl + 16, `Tightest ${tight.a}° (${tight.v.toFixed(3)}″) · loosest ${loose.a}° (${loose.v.toFixed(3)}″)`, { size: 10, fill: "#000" });
-    s += T(180, yl + 30, "Outside the dashed ring = more clearance than average; inside = tighter.", { size: 8.5, fill: "#555" });
-    return { svg: s, h: yl + 42 - y0 };
+    s += T(180, yl + 16, `${isBl ? "Least" : "Tightest"} ${tight.a}° (${tight.v.toFixed(3)}″) · ${isBl ? "most" : "loosest"} ${loose.a}° (${loose.v.toFixed(3)}″)`, { size: 10, fill: "#000" });
+    if (!isBl) {
+      s += T(180, yl + 30, "Outside the dashed ring = more clearance than average; inside = tighter.", { size: 8.5, fill: "#555" });
+      return { svg: s, h: yl + 42 - y0 };
+    }
+    s += T(180, yl + 30, band ? `Green band = your range ${band.lo.toFixed(3)}–${band.hi.toFixed(3)}″; circled = outside it.` : "No backlash band set in Setup.", { size: 8.5, fill: "#555" });
+    s += T(180, yl + 42, "Farther out = more backlash.", { size: 8.5, fill: "#555" });
+    return { svg: s, h: yl + 54 - y0 };
   },
 
   footprintSvg(state, y0, T) {
@@ -479,6 +535,9 @@ NP.tools["form-rack"] = function () {
     S("rpMesh1").value = st.mesh1 || "Ingo";
     S("rpWidth").value = st.width ?? "";
     S("rpPA").value = st.pa ?? "";
+    const b = R.band(st), noBand = st.blLo === null && st.blHi === null;
+    S("rpBlLo").value = b ? b.lo.toFixed(3) : noBand ? "" : R.BAND[0].toFixed(3);
+    S("rpBlHi").value = b ? b.hi.toFixed(3) : noBand ? "" : R.BAND[1].toFixed(3);
     S("rpCond").value = st.cond || "";
     S("rpNote").value = st.note || "";
     const started = !!(state && state.started);
@@ -502,6 +561,16 @@ NP.tools["form-rack"] = function () {
       if (r.val <= 0) throw `${name} must be more than 0.`;
       return r.val;
     };
+    const inch = (id, name) => {
+      if (!S(id).value.trim()) return null;
+      const r = NP.evalExpr(S(id).value);
+      if (!r.ok) throw `${name}: ${r.msg}`;
+      if (r.val < 0 || r.val > 5) throw `${name} must be 0 to 5 in.`;
+      return r.val;
+    };
+    const blLo = inch("rpBlLo", "Backlash band low"), blHi = inch("rpBlHi", "Backlash band high");
+    if ((blLo == null) !== (blHi == null)) throw "Backlash band: enter both Low and High, or clear both.";
+    if (blLo != null && blHi <= blLo) throw "Backlash band: High must be more than Low.";
     const end = int("rpEnd", "Range end", 0, 360);
     const step = end ? int("rpStep", "Increment", 1, end) : 1;
     if (R.plan(end, step).length > 120) throw "That's more than 120 stops. Use a bigger increment.";
@@ -509,7 +578,7 @@ NP.tools["form-rack"] = function () {
       equip: S("rpEquip").value.trim(), date: S("rpDate").value, initials: S("rpInit").value.trim(),
       zero: S("rpZero").value.trim(), dir: S("rpDir").value, end, step,
       meshes: Number(S("rpMeshes").value), mesh1: S("rpMesh1").value,
-      width: opt("rpWidth", "Pinion width"), pa: opt("rpPA", "Pressure angle"),
+      width: opt("rpWidth", "Pinion width"), pa: opt("rpPA", "Pressure angle"), blLo, blHi,
       cond: S("rpCond").value.trim(), note: S("rpNote").value.trim(),
     };
   }
@@ -734,6 +803,8 @@ NP.tools["form-rack"] = function () {
       S("rpDir").value = keep.dir; S("rpEnd").value = keep.end; S("rpStep").value = keep.step;
       S("rpMeshes").value = String(keep.meshes); S("rpMesh1").value = keep.mesh1;
       S("rpWidth").value = keep.width ?? ""; S("rpPA").value = keep.pa ?? "";
+      S("rpBlLo").value = keep.blLo == null ? (keep.blLo === null ? "" : R.BAND[0].toFixed(3)) : keep.blLo.toFixed(3);
+      S("rpBlHi").value = keep.blHi == null ? (keep.blHi === null ? "" : R.BAND[1].toFixed(3)) : keep.blHi.toFixed(3);
     }
     show("setup");
   };

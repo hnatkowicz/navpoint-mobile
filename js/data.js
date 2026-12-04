@@ -10,6 +10,7 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.18.0", date: "04 DEC 2026", notes: "Rack & Pinion Survey: backlash band in Setup (starts at 0.150–0.350″, editable or clear). New backlash ring picture for each mesh with the band shaded and readings outside it circled; the summary and CSV list readings outside the band." },
   { v: "3.17.0", date: "04 DEC 2026", notes: "Rack & Pinion Survey: Pictures (clearance ring and pinion footprint) with Share as image. New: Open a Shared Survey, to view a NavPoint survey CSV from anyone's phone and continue it if you want." },
   { v: "3.16.1", date: "04 DEC 2026", notes: "Rack & Pinion Survey summary: added pinion position range (how far it moves as the drum turns, and where it's farthest) and tilt consistency (which side has more root clearance, angle by angle)." },
   { v: "3.16.0", date: "04 DEC 2026", notes: "New Forms section: Rack & Pinion Survey. Readings by angle and mesh (backlash, root, rack overhang at Ingo and Outgo), NR for skips, editable angles, added stops, a summary, and Copy or Share as CSV. Readings stay on the phone." },
