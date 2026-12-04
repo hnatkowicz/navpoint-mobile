@@ -1553,6 +1553,7 @@
     <h1>Forms</h1>
     <nav class="menu" aria-label="Forms">
       <button type="button" data-nav="form-rack"><svg aria-hidden="true"><use href="#rack-icon"></use></svg><span>Rack &amp; Pinion Survey</span></button>
+      <button type="button" data-nav="form-rack-open"><svg aria-hidden="true"><use href="#open-icon"></use></svg><span>Open a Shared Survey</span></button>
     </nav>
     <p class="note">Readings stay on this phone until you tap Copy or Share. The app sends nothing.</p>
   </section>
@@ -1617,6 +1618,7 @@
   <section class="card" id="rpReview" hidden>
     <h1>Review &amp; send</h1>
     <div id="rpSummary"></div>
+    <div class="row"><button type="button" class="btn primary wide" id="rpPicsBtn">Pictures</button></div>
     <div class="row">
       <button type="button" class="btn primary" id="rpCopy">Copy CSV</button>
       <button type="button" class="btn primary" id="rpShare">Share .csv</button>
@@ -1630,10 +1632,50 @@
     <p class="note">The summary reports numbers only; no pass/fail. Limits come from your spec or the equipment maker.</p>
   </section>
 
+  <section class="card" id="rpPics" hidden>
+    <h1>Pictures</h1>
+    <div class="rp-pics" id="rpPicsBox"></div>
+    <div class="row">
+      <button type="button" class="btn primary" id="rpPicsShare">Share as image</button>
+      <button type="button" class="btn" id="rpPicsBack">Back</button>
+    </div>
+    <p class="note" id="rpPicsMsg" aria-live="polite"></p>
+  </section>
+
   <div class="rp-bar" id="rpBar" hidden>
     <button type="button" class="btn" id="rpPrev">◀ Prev</button>
     <span id="rpPageNo"></span>
     <button type="button" class="btn primary" id="rpNext">NEXT ▶</button>
+  </div>
+</template>
+
+<template id="form-rack-open" data-title="Open a Shared Survey">
+  <section class="card">
+    <h1>Open a Shared Survey</h1>
+    <p>Open a Rack &amp; Pinion Survey CSV that NavPoint made, on this phone or someone else's. It opens to view only; your own survey in progress isn't touched.</p>
+    <label class="field"><span>Choose the .csv file</span><input type="file" id="roFile" accept=".csv,text/csv,text/plain"></label>
+    <p class="note">From Mail, Messages or AirDrop: save the attachment to Files first, then choose it here.</p>
+    <label class="field"><span>…or paste the CSV text</span><textarea id="roPaste" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Rack &amp; Pinion Survey…"></textarea></label>
+    <div class="row">
+      <button type="button" class="btn" id="roPasteBtn">Paste from clipboard</button>
+      <button type="button" class="btn primary" id="roOpen">Open</button>
+    </div>
+    <div class="error" id="roErr"></div>
+  </section>
+  <div id="roOut" hidden>
+    <section class="card">
+      <h2 id="roTitle"></h2>
+      <div class="rp-pics" id="roPics"></div>
+      <div class="row">
+        <button type="button" class="btn primary" id="roShare">Share as image</button>
+        <button type="button" class="btn" id="roContinue">Continue this survey on my phone</button>
+      </div>
+      <p class="note" id="roMsg" aria-live="polite"></p>
+    </section>
+    <section class="card">
+      <h2>Summary</h2>
+      <div id="roSummary"></div>
+    </section>
   </div>
 </template>
 
@@ -3445,6 +3487,7 @@
 <!-- ===== END MECH DRAWINGS ===== -->
 <symbol id="form-icon" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="19" rx="2" fill="none" stroke="#000" stroke-width="2"/><rect x="8.5" y="1.5" width="7" height="4" rx="1" fill="#000"/><path d="M7.5 10 H16.5 M7.5 14 H16.5 M7.5 18 H13" stroke="#000" stroke-width="1.8"/></symbol>
 <symbol id="rack-icon" viewBox="0 0 24 24"><path d="M1 22 V17 H3 L4 14 H6 L7 17 H9 L10 14 H12 L13 17 H15 L16 14 H18 L19 17 H21 L22 14 H23 V22 Z" fill="#000"/><circle cx="12" cy="7.5" r="5.2" fill="none" stroke="#000" stroke-width="2"/><circle cx="12" cy="7.5" r="1.6" fill="#000"/><path d="M12 12.7 V14.5 M7.6 10.2 L6.2 11.4 M16.4 10.2 L17.8 11.4" stroke="#000" stroke-width="2"/></symbol>
+<symbol id="open-icon" viewBox="0 0 24 24"><path d="M2 6 V20 H20 L23 10 H6 L3 20" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="M2 6 V4 H9 L11 6 H19 V10" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="search-icon" viewBox="0 0 24 24">
   <circle cx="10" cy="10" r="6.5" fill="none" stroke="#000" stroke-width="2.4"/>
   <path d="M15 15 L21.5 21.5" stroke="#000" stroke-width="2.8" stroke-linecap="round"/>

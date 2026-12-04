@@ -202,6 +202,253 @@ NP.rack = {
   },
 };
 
+/* ---------- Shared by the survey screen and the "Open a survey" viewer ---------- */
+Object.assign(NP.rack, {
+  esc: (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]),
+
+  summaryHtml(state) {
+    const R = NP.rack, esc = R.esc, sum = R.summary(state), st = state.setup;
+    const cells = (s) => (s && s.n ? `<td>${s.n}</td><td>${s.min.toFixed(3)}</td><td>${s.max.toFixed(3)}</td><td>${s.avg.toFixed(3)}</td>` : "<td>0</td><td></td><td></td><td></td>");
+    let html = sum.blank ? `<p class="error">${sum.blank} reading${sum.blank > 1 ? "s are" : " is"} still blank (not NR).</p>` : "";
+    for (const ms of sum.meshes) {
+      html += `<h3>${esc(R.meshName(st, ms.mesh))}</h3><div class="table-wrap"><table class="np-table compact"><thead><tr><th></th><th>n</th><th>Min</th><th>Max</th><th>Avg</th></tr></thead><tbody>`;
+      for (const c of ms.columns) html += `<tr><td>${c.label}</td>${cells(c)}</tr>`;
+      html += `<tr><td>Backlash In − Out</td>${cells(ms.blDiff)}</tr><tr><td>Root In − Out</td>${cells(ms.rtDiff)}</tr></tbody></table></div>`;
+      html += `<p><strong>Pinion position:</strong> ${esc(R.positionText(ms.shift))}.</p>`;
+      html += `<p><strong>Position range:</strong> ${esc(R.rangeText(ms))}.</p>`;
+      html += `<p><strong>Tilt consistency:</strong> ${esc(R.tiltText(ms))}.</p>`;
+      const flagged = ms.check && ms.check.flagged.length;
+      html += `<p${flagged ? ' class="rp-flag"' : ""}><strong>Overhang check:</strong> ${esc(R.checkText(ms))}${flagged ? ". Probable misread, or the rack width changes there." : ""}</p>`;
+    }
+    return html;
+  },
+
+  /** Read CSV text into rows of cells (handles quotes, commas, CRLF). */
+  csvRows(text) {
+    const rows = [];
+    let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') q = false;
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(cell); rows.push(row); row = []; cell = "";
+      } else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  },
+
+  /** A CSV made by this app -> a survey. Throws a plain message for anything else. */
+  fromCsv(text) {
+    const R = NP.rack, rows = R.csvRows(String(text || "").replace(/^﻿/, "").trim());
+    if (!rows.length || rows[0][0].trim() !== "Rack & Pinion Survey")
+      throw "That isn't a NavPoint Rack & Pinion Survey CSV (the first line should read \"Rack & Pinion Survey\").";
+    const head = {};
+    let i = 1;
+    for (; i < rows.length && rows[i][0] !== "Planned"; i++) if (rows[i][0]) head[rows[i][0]] = rows[i][1] ?? "";
+    const cols = rows[i] || [];
+    if (cols.join(",") !== "Planned,Angle,Mesh,Backlash In,Backlash Out,Root In,Root Out,Overhang In,Overhang Out,Note")
+      throw "The readings table is missing or changed. Open the CSV exactly as NavPoint shared it (not re-saved from Excel).";
+    const raw = (s) => {
+      s = (s || "").trim();
+      if (s === "" || s === "NR") return s;
+      const v = Number(s);
+      if (!Number.isFinite(v)) throw `Can't read the value "${s}".`;
+      return (v < 0 ? "-" : "") + String(Math.round(Math.abs(v) * 1000)).padStart(3, "0");
+    };
+    const num = (s) => (s === "" || s == null ? null : Number(s));
+    const pages = [];
+    let meshes = 0;
+    for (i++; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r[0] && !r[1] && !r[2]) break;            // blank line before the summary
+      const m = Number(r[2]);
+      if (!(m >= 1 && m <= 4)) throw `Row ${i + 1}: mesh "${r[2]}" isn't 1–4.`;
+      meshes = Math.max(meshes, m);
+      if (m === 1 || !pages.length) {
+        const parts = (r[9] || "").split("; ");
+        pages.push({
+          planned: num(r[0]), angle: num(r[1]), skip: parts.includes("Angle skipped"),
+          note: parts.filter((p) => p !== "Angle skipped" && p !== "Added stop").join("; "), v: {},
+        });
+      }
+      const p = pages[pages.length - 1];
+      ["bl.in", "bl.out", "rt.in", "rt.out", "oh.in", "oh.out"].forEach((k, j) => {
+        const v = raw(r[3 + j]);
+        if (v !== "" && !p.skip) p.v[`${m}.${k}`] = v;
+      });
+    }
+    if (!pages.length) throw "No readings found in that CSV.";
+    const planned = pages.map((p) => p.planned).filter((a) => a != null);
+    const rot = head["Rotation"] || "";
+    return {
+      setup: {
+        equip: head["Equipment"] || "", date: head["Date"] || "", initials: head["Initials"] || "",
+        zero: head["0° reference"] || "", dir: /^CCW/.test(rot) ? "CCW" : "CW",
+        end: planned.length ? Math.max(...planned) : 0, step: planned.length > 1 ? planned[1] - planned[0] : 1,
+        meshes: Number(head["Meshes"]) || meshes, mesh1: /^Outgo/.test(head["Mesh 1 at"] || "") ? "Outgo" : "Ingo",
+        width: num(head["Pinion width (in)"]), pa: num(head["Pressure angle (deg)"]),
+        cond: head["Condition"] || "", note: head["Note"] || "",
+      },
+      pages, cur: 0, started: true,
+    };
+  },
+
+  /* ---------- Pictures (one self-contained SVG, so it can also become a PNG) ---------- */
+  COLORS: { ingo: "#2d7d7d", outgo: "#b5651d", rack: "#bdbdbd", pinion: "#2d7d7d", past: "#c0392b" },
+
+  reportSvg(state) {
+    const R = NP.rack, st = state.setup, esc = R.esc, C = R.COLORS, Wd = 360;
+    const T = (x, y, s, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-family="Helvetica, Arial, sans-serif" font-size="${o.size || 11}" fill="${o.fill || "#333"}" text-anchor="${o.anchor || "middle"}"${o.bold ? ' font-weight="bold"' : ""}>${esc(s)}</text>`;
+    let y = 0, body = "";
+    // header
+    body += T(Wd / 2, 24, "Rack & Pinion Survey", { size: 15, bold: true, fill: "#000" });
+    body += T(Wd / 2, 42, [st.equip, st.date, st.initials].filter(Boolean).join(" · ") || "—", { size: 12 });
+    body += T(Wd / 2, 58, `0° = ${st.zero || "(not given)"} · seen from the Ingo end, ${st.dir === "CCW" ? "counterclockwise" : "clockwise"}`, { size: 9.5 });
+    if (st.cond) body += T(Wd / 2, 72, `Condition: ${st.cond}`, { size: 9.5 });
+    y = st.cond ? 82 : 70;
+    for (let m = 1; m <= st.meshes; m++) { const r = R.ringSvg(state, m, y, T); body += r.svg; y += r.h; }
+    const fp = R.footprintSvg(state, y, T); body += fp.svg; y += fp.h;
+    body += T(Wd / 2, y + 14, "Drawn by NavPoint Mobile from the survey readings.", { size: 8.5, fill: "#777" });
+    body += T(Wd / 2, y + 26, "Ring: clearance differences exaggerated, not to scale. Footprint: to scale.", { size: 8.5, fill: "#777" });
+    y += 36;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wd} ${y}" width="${Wd}" height="${y}"><rect width="${Wd}" height="${y}" fill="#fff"/>${body}</svg>`;
+  },
+
+  ringSvg(state, m, y0, T) {
+    const R = NP.rack, st = state.setup, C = R.COLORS;
+    const cx = 180, cy = y0 + 160, R0 = 86, rad = (a) => a * Math.PI / 180;
+    // 0° at 9 o'clock; seen from the Ingo end, angles run the way the drum turns
+    const pos = (a, r) => [cx - r * Math.cos(rad(a)), st.dir === "CCW" ? cy + r * Math.sin(rad(a)) : cy - r * Math.sin(rad(a))];
+    const pts = state.pages.filter((p) => p.angle != null).map((p) => {
+      const r = R.readings(p, m);
+      return { a: p.angle, in: typeof r.rt.in === "number" ? r.rt.in : null, out: typeof r.rt.out === "number" ? r.rt.out : null };
+    }).sort((p, q) => p.a - q.a);
+    const vals = pts.flatMap((p) => [p.in, p.out]).filter((v) => v != null);
+    let s = T(180, y0 + 24, `Root clearance around the ring · ${R.meshName(st, m)}`, { size: 12, bold: true, fill: "#000" });
+    if (vals.length < 2) return { svg: s + T(180, y0 + 50, "Not enough root readings to draw.", { size: 10 }), h: 70 };
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const maxDev = Math.max(...vals.map((v) => Math.abs(v - mean)));
+    const k = maxDev > 0 ? 0.42 * R0 / maxDev : 0;
+    const P = (a, v) => pos(a, R0 + k * (v - mean));
+    const f = (n) => n.toFixed(1);
+    // unmeasured part of the circle greyed, measured part white
+    const lo = pts[0].a, hi = pts[pts.length - 1].a, sweep = st.dir === "CCW" ? 0 : 1;
+    s += `<circle cx="${cx}" cy="${f(cy)}" r="${R0}" fill="none" stroke="#e2e2e2" stroke-width="12"/>`;
+    if (hi - lo > 0 && hi - lo < 360) {
+      const [x1, y1] = pos(lo, R0), [x2, y2] = pos(hi, R0);
+      s += `<path d="M${f(x1)} ${f(y1)} A${R0} ${R0} 0 ${hi - lo > 180 ? 1 : 0} ${sweep} ${f(x2)} ${f(y2)}" fill="none" stroke="#fff" stroke-width="13"/>`;
+    } else if (hi - lo >= 360) s += `<circle cx="${cx}" cy="${f(cy)}" r="${R0}" fill="none" stroke="#fff" stroke-width="13"/>`;
+    if (360 - (hi - lo) >= 40) { const [x, y] = pos(hi + (360 - (hi - lo)) / 2, R0 + 14); const dx = x - cx; s += T(x, y + (y > cy ? 12 : -2), "not measured", { size: 9.5, fill: "#aaa", anchor: Math.abs(dx) < 30 ? "middle" : dx > 0 ? "start" : "end" }); }
+    s += `<circle cx="${cx}" cy="${f(cy)}" r="${R0}" fill="none" stroke="#555" stroke-width="1" stroke-dasharray="4 3"/>`;
+    s += `<circle cx="${cx}" cy="${f(cy)}" r="${R0 - 50}" fill="#f2f2f2" stroke="#ccc"/>`;
+    s += T(cx, cy - 4, "average", { size: 9.5 }) + T(cx, cy + 11, `${mean.toFixed(3)}″`, { size: 12, bold: true, fill: "#000" });
+    for (const p of pts) {
+      const [x1, y1] = pos(p.a, R0 - 50), [x2, y2] = pos(p.a, R0 + 46), [lx, ly] = pos(p.a, R0 + 57);
+      s += `<path d="M${f(x1)} ${f(y1)} L${f(x2)} ${f(y2)}" stroke="#e6e6e6"/>` + T(lx, ly + 4, `${p.a}°`, { size: 9.5, fill: "#555" });
+    }
+    for (const [key, col] of [["in", C.ingo], ["out", C.outgo]]) {
+      let d = "", pen = false;
+      for (const p of pts) {
+        if (p[key] == null) { pen = false; continue; }
+        const [x, y] = P(p.a, p[key]);
+        d += `${pen ? "L" : "M"}${f(x)} ${f(y)} `; pen = true;
+        s += `<circle cx="${f(x)}" cy="${f(y)}" r="3.2" fill="${col}"/>`;
+      }
+      if (d) s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>`;
+    }
+    const avgAt = pts.map((p) => ({ a: p.a, v: [p.in, p.out].filter((v) => v != null) })).filter((p) => p.v.length)
+      .map((p) => ({ a: p.a, v: p.v.reduce((x, y) => x + y, 0) / p.v.length }));
+    const tight = avgAt.reduce((a, b) => (b.v < a.v ? b : a)), loose = avgAt.reduce((a, b) => (b.v > a.v ? b : a));
+    const yl = cy + R0 + 74;
+    s += `<circle cx="70" cy="${f(yl - 4)}" r="4" fill="${C.ingo}"/>` + T(78, yl, "Ingo side", { anchor: "start", size: 10 });
+    s += `<circle cx="160" cy="${f(yl - 4)}" r="4" fill="${C.outgo}"/>` + T(168, yl, "Outgo side", { anchor: "start", size: 10 });
+    s += T(180, yl + 16, `Tightest ${tight.a}° (${tight.v.toFixed(3)}″) · loosest ${loose.a}° (${loose.v.toFixed(3)}″)`, { size: 10, fill: "#000" });
+    s += T(180, yl + 30, "Outside the dashed ring = more clearance than average; inside = tighter.", { size: 8.5, fill: "#555" });
+    return { svg: s, h: yl + 42 - y0 };
+  },
+
+  footprintSvg(state, y0, T) {
+    const R = NP.rack, st = state.setup, C = R.COLORS, W = st.width, f = (n) => n.toFixed(1);
+    let s = T(180, y0 + 22, "Where the pinion sits on the rack", { size: 12, bold: true, fill: "#000" });
+    s += T(180, y0 + 37, "rack face from the Ingo edge (left) to the Outgo edge (right)", { size: 9.5 });
+    if (!(W > 0)) return { svg: s + T(180, y0 + 58, "Enter the pinion width in Setup to draw this.", { size: 10, fill: "#8a5a00" }), h: 72 };
+    const rows = [];
+    for (let m = 1; m <= st.meshes; m++) for (const p of state.pages) {
+      const r = R.readings(p, m);
+      rows.push({ m, a: p.angle, oi: typeof r.oh.in === "number" ? r.oh.in : null, oo: typeof r.oh.out === "number" ? r.oh.out : null });
+    }
+    const good = rows.filter((r) => r.oi != null && r.oo != null);
+    if (!good.length) return { svg: s + T(180, y0 + 58, "No stations with both overhang readings.", { size: 10 }), h: 72 };
+    const lo = Math.min(0, ...good.map((r) => r.oi)), hi = Math.max(...good.map((r) => Math.max(W + r.oi + r.oo, r.oi + W)));
+    const sc = 200 / (hi - lo), X = (v) => 52 + (v - lo) * sc;
+    let y = y0 + 50;
+    for (let m = 1; m <= st.meshes; m++) {
+      s += T(14, y + 12, R.meshName(st, m), { anchor: "start", size: 11, bold: true, fill: "#000" }); y += 18;
+      for (const r of rows.filter((q) => q.m === m)) {
+        s += T(44, y + 14, r.a == null ? "—" : `${r.a}°`, { anchor: "end", size: 9.5, fill: "#555" });
+        if (r.oi == null || r.oo == null) { s += T(X(lo), y + 14, "no reading", { anchor: "start", size: 9.5, fill: "#999" }); y += 22; continue; }
+        const rw = W + r.oi + r.oo;
+        s += `<rect x="${f(X(0))}" y="${f(y + 2)}" width="${f(rw * sc)}" height="17" fill="${C.rack}" stroke="#000" stroke-width="0.8"/>`;
+        s += `<rect x="${f(X(r.oi))}" y="${f(y + 6)}" width="${f(W * sc)}" height="9" fill="${C.pinion}"/>`;
+        if (r.oi < 0) s += `<rect x="${f(X(r.oi))}" y="${f(y + 6)}" width="${f(-r.oi * sc)}" height="9" fill="${C.past}"/>`;
+        if (r.oo < 0) s += `<rect x="${f(X(rw))}" y="${f(y + 6)}" width="${f(-r.oo * sc)}" height="9" fill="${C.past}"/>`;
+        s += `<path d="M${f(X(rw / 2))} ${f(y)} V${f(y + 21)}" stroke="#555" stroke-dasharray="3 2"/>`;
+        const sh = (r.oi - r.oo) / 2;
+        s += T(262, y + 14, Math.abs(sh) < 0.0005 ? "centered" : `${Math.abs(sh).toFixed(3)}″ to ${sh > 0 ? "Outgo" : "Ingo"}`, { anchor: "start", size: 9.5 });
+        y += 22;
+      }
+      y += 8;
+    }
+    s += `<rect x="40" y="${f(y)}" width="12" height="9" fill="${C.rack}" stroke="#000" stroke-width="0.6"/>` + T(56, y + 8, "rack", { anchor: "start", size: 9.5 });
+    s += `<rect x="96" y="${f(y)}" width="12" height="9" fill="${C.pinion}"/>` + T(112, y + 8, "pinion", { anchor: "start", size: 9.5 });
+    s += `<rect x="160" y="${f(y)}" width="12" height="9" fill="${C.past}"/>` + T(176, y + 8, "past the rack edge", { anchor: "start", size: 9.5 });
+    s += T(180, y + 24, "Dashed line = rack center.", { size: 8.5, fill: "#555" });
+    return { svg: s, h: y + 30 - y0 };
+  },
+
+  /** SVG text -> PNG blob (2× for sharp text). */
+  async svgToPng(svgText, scale = 2) {
+    const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svgText);
+    const w = Number(m[1]), h = Number(m[2]);
+    const img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText);
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return new Promise((res) => canvas.toBlob(res, "image/png"));
+  },
+
+  fileBase(state) {
+    const st = state.setup, slug = (st.equip || "survey").replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-|-$/g, "");
+    return `rack-pinion_${slug}_${st.date || "undated"}`;
+  },
+
+  /** Share a file through the phone's share sheet; falls back to a download. Returns a message or "". */
+  async shareFile(blob, name, type) {
+    const file = typeof File === "function" ? new File([blob], name, { type }) : null;
+    try {
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return ""; }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      return `Saved ${name}.`;
+    } catch (err) {
+      return err && err.name === "AbortError" ? "" : "Share didn't work here.";
+    }
+  },
+});
+
 /* ------------------------------------------------------------------ */
 NP.tools["form-rack"] = function () {
   const R = NP.rack, $ = NP.$, view = $("view");
@@ -209,7 +456,7 @@ NP.tools["form-rack"] = function () {
   let state = null;
   try { state = JSON.parse(localStorage.getItem(R.STORE)); } catch {}
   const save = () => { try { localStorage.setItem(R.STORE, JSON.stringify(state)); } catch {} };
-  const sections = { setup: $("rpSetup"), page: $("rpPage"), review: $("rpReview") };
+  const sections = { setup: $("rpSetup"), page: $("rpPage"), review: $("rpReview"), pics: $("rpPics") };
   const show = (name) => {
     Object.entries(sections).forEach(([k, el]) => (el.hidden = k !== name));
     $("rpBar").hidden = name !== "page";
@@ -423,22 +670,8 @@ NP.tools["form-rack"] = function () {
   if (vv) { vv.addEventListener("resize", NP._rpViewport); vv.addEventListener("scroll", NP._rpViewport); }
 
   /* ---------- Review & send ---------- */
-  function statCells(s) {
-    return s && s.n ? `<td>${s.n}</td><td>${s.min.toFixed(3)}</td><td>${s.max.toFixed(3)}</td><td>${s.avg.toFixed(3)}</td>` : `<td>0</td><td></td><td></td><td></td>`;
-  }
   function showReview() {
-    const sum = R.summary(state), st = state.setup;
-    let html = sum.blank ? `<p class="error">${sum.blank} reading${sum.blank > 1 ? "s are" : " is"} still blank (not NR).</p>` : "";
-    for (const ms of sum.meshes) {
-      html += `<h3>${esc(R.meshName(st, ms.mesh))}</h3><div class="table-wrap"><table class="np-table compact"><thead><tr><th></th><th>n</th><th>Min</th><th>Max</th><th>Avg</th></tr></thead><tbody>`;
-      for (const c of ms.columns) html += `<tr><td>${c.label}</td>${statCells(c)}</tr>`;
-      html += `<tr><td>Backlash In − Out</td>${statCells(ms.blDiff)}</tr><tr><td>Root In − Out</td>${statCells(ms.rtDiff)}</tr></tbody></table></div>`;
-      html += `<p><strong>Pinion position:</strong> ${esc(R.positionText(ms.shift))}.</p>`;
-      html += `<p><strong>Position range:</strong> ${esc(R.rangeText(ms))}.</p>`;
-      html += `<p><strong>Tilt consistency:</strong> ${esc(R.tiltText(ms))}.</p>`;
-      const flagged = ms.check && ms.check.flagged.length;
-      html += `<p${flagged ? ' class="rp-flag"' : ""}><strong>Overhang check:</strong> ${esc(R.checkText(ms))}${flagged ? ". Probable misread, or the rack width changes there." : ""}</p>`;
-    }
+    const html = R.summaryHtml(state);
     $("rpSummary").innerHTML = html;
     $("rpCsv").textContent = R.csv(state);
     $("rpSendMsg").textContent = "";
@@ -480,6 +713,16 @@ NP.tools["form-rack"] = function () {
     }
   };
   $("rpBack").onclick = () => showPage(state.cur);
+  $("rpPicsBtn").onclick = () => { $("rpPicsBox").innerHTML = R.reportSvg(state); $("rpPicsMsg").textContent = ""; show("pics"); };
+  $("rpPicsBack").onclick = () => showReview();
+  $("rpPicsShare").onclick = async () => {
+    const msg = $("rpPicsMsg");
+    msg.textContent = "Making the picture…";
+    try {
+      const png = await R.svgToPng(R.reportSvg(state));
+      msg.textContent = await R.shareFile(png, R.fileBase(state) + ".png", "image/png");
+    } catch { msg.textContent = "Couldn't make the picture here."; }
+  };
   $("rpNew").onclick = () => {
     if (!confirm("Start a new form? This survey's readings will be cleared from the phone. Copy or Share it first if you need it.")) return;
     const keep = state && state.setup ? { ...state.setup, date: "" } : null;
@@ -498,4 +741,52 @@ NP.tools["form-rack"] = function () {
   /* ---------- Start where the user left off ---------- */
   if (state && state.started) showPage(state.cur);
   else { fillSetup(); show("setup"); }
+};
+
+/* ------------------------------------------------------------------ */
+/* Open a survey someone shared (a CSV made by NavPoint). Read-only view;
+   it never touches the survey in progress unless the user asks.        */
+NP.tools["form-rack-open"] = function () {
+  const R = NP.rack, $ = NP.$;
+  let opened = null;
+  const errEl = $("roErr"), out = $("roOut");
+  function open(text) {
+    errEl.textContent = "";
+    try { opened = R.fromCsv(text); }
+    catch (msg) { opened = null; out.hidden = true; errEl.textContent = String(msg); return; }
+    const st = opened.setup;
+    $("roTitle").textContent = [st.equip || "Survey", st.date, st.initials].filter(Boolean).join(" · ");
+    $("roPics").innerHTML = R.reportSvg(opened);
+    $("roSummary").innerHTML = R.summaryHtml(opened);
+    $("roMsg").textContent = "";
+    out.hidden = false;
+    $("roTitle").scrollIntoView({ block: "start" });
+  }
+  $("roOpen").onclick = () => open($("roPaste").value);
+  $("roPasteBtn").onclick = async () => {
+    try { $("roPaste").value = await navigator.clipboard.readText(); open($("roPaste").value); }
+    catch { errEl.textContent = "Couldn't read the clipboard here. Long-press the box and Paste instead."; }
+  };
+  $("roFile").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (file.size > 2e6) { errEl.textContent = "That file is too big to be a survey CSV."; return; }
+    open(await file.text());
+    e.target.value = "";
+  });
+  $("roShare").onclick = async () => {
+    if (!opened) return;
+    const msg = $("roMsg");
+    msg.textContent = "Making the picture…";
+    try { msg.textContent = await R.shareFile(await R.svgToPng(R.reportSvg(opened)), R.fileBase(opened) + ".png", "image/png"); }
+    catch { msg.textContent = "Couldn't make the picture here."; }
+  };
+  $("roContinue").onclick = () => {
+    if (!opened) return;
+    let mine = null;
+    try { mine = JSON.parse(localStorage.getItem(R.STORE)); } catch {}
+    if (mine && mine.started && !confirm("This replaces the survey in progress on this phone. Copy or Share yours first if you need it. Continue?")) return;
+    try { localStorage.setItem(R.STORE, JSON.stringify({ ...opened, cur: 0 })); } catch {}
+    location.hash = "#form-rack";
+  };
 };

@@ -340,3 +340,5 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .rp-bar .btn { flex: 1; margin: 0; }
 .rp-bar span { font-weight: 900; font-size: 14px; white-space: nowrap; }
 .rp-csv { font-size: 11px; overflow-x: auto; background: #f4f4f4; padding: 8px; white-space: pre; }
+.rp-pics svg { width: 100%; height: auto; display: block; }
+textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 10px; border: 2px solid #000; border-radius: 12px; }

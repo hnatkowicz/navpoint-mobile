@@ -84,3 +84,5 @@ Worth a spot check against a job you already know the answer to.
 |---|------|-------|---------|
 | [ ] | Overhang check flags a station when Ingo + Outgo is more than 1/16″ (0.0625″) from the typical value for that mesh | `NP.rack.FLAG_IN`, `js/forms.js` | |
 | [ ] | Run one real survey end to end; open the shared .csv in Excel | Forms → Rack & Pinion Survey | |
+| [ ] | Pictures: 0° at 9 o'clock, rotation matches the Setup direction, footprint red where overhang is negative; Share as image gives a readable PNG | Review → Pictures | |
+| [ ] | Open a coworker's shared .csv (from Files and by paste); your own survey stays untouched until "Continue" | Forms → Open a Shared Survey | |

@@ -161,6 +161,28 @@ for (const [kind, m, want] of finds) {
     problems.push(`Rack survey: mixed-side range text is wrong: ${R.rangeText(mixed)}`);
 }
 
+// 10. Open a Shared Survey: CSV -> survey -> CSV gives the same file; pictures draw cleanly
+{
+  const R = NP.rack;
+  const st = R.newSurvey({ equip: 'Kiln "B", north', date: "2026-12-04", initials: "RAH", zero: "seated, mark at 9", dir: "CCW", end: 60, step: 30, meshes: 3, mesh1: "Outgo", width: 4.5, pa: 20, cond: "hot", note: "after rebuild" });
+  st.pages.forEach((p, i) => { for (let m = 1; m <= 3; m++) Object.assign(p.v, { [`${m}.bl.in`]: "042", [`${m}.bl.out`]: "NR", [`${m}.rt.in`]: String(1100 + 10 * i), [`${m}.rt.out`]: "1050", [`${m}.oh.in`]: "-125", [`${m}.oh.out`]: "1625" }); });
+  st.pages[1].note = "chipped tooth; mesh 2";
+  st.pages.splice(1, 0, { planned: null, angle: 12, skip: true, note: "couldn't reach", v: {} });
+  const csv1 = R.csv(st), back = R.fromCsv(csv1), csv2 = R.csv(back);
+  if (csv1 !== csv2) problems.push("Open a Shared Survey: reading a CSV back doesn't give the same survey.");
+  if (back.setup.dir !== "CCW" || back.setup.mesh1 !== "Outgo" || back.setup.meshes !== 3 || back.setup.width !== 4.5) problems.push("Open a Shared Survey: setup fields didn't come back right.");
+  if (!back.pages[1].skip || back.pages[1].note !== "couldn't reach" || back.pages[1].planned !== null) problems.push("Open a Shared Survey: added, skipped stop didn't come back right.");
+  for (const bad of ["", "hello,world", "Rack & Pinion Survey\nEquipment,x\n\nfoo,bar"]) {
+    let threw = false; try { R.fromCsv(bad); } catch { threw = true; }
+    if (!threw) problems.push(`Open a Shared Survey: accepted a non-survey file: ${JSON.stringify(bad)}`);
+  }
+  const svg = R.reportSvg(back);
+  if (!svg.startsWith("<svg") || /NaN|undefined|Infinity/.test(svg)) problems.push("Pictures: the drawing has bad numbers in it.");
+  if (!svg.includes('fill="#c0392b"')) problems.push("Pictures: a pinion past the rack edge isn't shown in red.");
+  const noWidth = R.reportSvg({ ...back, setup: { ...back.setup, width: null } });
+  if (!noWidth.includes("Enter the pinion width")) problems.push("Pictures: missing pinion width isn't explained.");
+}
+
 if (problems.length) {
   console.error(`✖ ${problems.length} problem(s):\n  - ` + problems.join("\n  - "));
   process.exit(1);
