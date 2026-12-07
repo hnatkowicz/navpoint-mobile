@@ -87,3 +87,14 @@ Worth a spot check against a job you already know the answer to.
 | [ ] | Pictures: 0° at 9 o'clock, rotation matches the Setup direction, footprint red where overhang is negative; Share as image gives a readable PNG | Review → Pictures | |
 | [ ] | Backlash band: defaults 0.150–0.350″; a reading outside it is circled on the backlash ring and listed in the summary/CSV; clearing both boxes removes the band | Setup → Backlash band; `NP.rack.BAND` | |
 | [ ] | Open a coworker's shared .csv (from Files and by paste); your own survey stays untouched until "Continue" | Forms → Open a Shared Survey | |
+
+## 8. Machining
+
+| ✓ | Item | Where | Checked |
+|---|------|-------|---------|
+| [ ] | Tap drills on the UNC and UNF tabs match the chart you trust (#7 for 1/4-20, F for 5/16-18, 27/64 for 1/2-13, …) | Machining → Tap Drills | |
+| [ ] | Three fine threads have no drill near 75%: 9/16-18 → 33/64 (65%), 5/8-18 → 37/64 (65%), 7/8-14 → 13/16 (67%). Wikipedia's chart lists the tighter drill (1/2, 9/16, 51/64, about 85%); both show on the page | `NP.mach.tap`, `js/machining.js` | |
+| [ ] | 8-UN sizes (1″ to 1-1/2″, 8 TPI) are in neither web source; confirm against ASME B1.1 or a tap catalogue | `NP.UN8_SIZES`, `scripts/machining-data.py` | |
+| [ ] | Metric tap drill = nominal − pitch; the metric drill list (0.1 mm to 13 mm, 0.5 mm above) matches what you can buy | `NP.mach.metricDrills` | |
+| [ ] | Bolt Thread ID picks the right thread for a few known bolts and tapped holes on site | Machining → Bolt Thread ID | |
+| [ ] | Clearance holes (close and free): NOT BUILT YET, waiting on a trusted ASME B18.2.8 / ISO 273 table | | |

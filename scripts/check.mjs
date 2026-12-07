@@ -12,7 +12,7 @@ const problems = [];
 const ctx = { window: {}, document: { getElementById: () => null }, console };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/shapes.js", "js/lib.js", "js/tools.js", "js/forms.js"]) vm.runInContext(read(f), ctx, { filename: f });
+for (const f of ["js/data.js", "js/shapes.js", "js/lib.js", "js/tools.js", "js/forms.js", "js/threads.js", "js/machining.js"]) vm.runInContext(read(f), ctx, { filename: f });
 const NP = ctx.NP;
 
 // 1. Version in sw.js matches the newest changelog entry
@@ -195,6 +195,46 @@ for (const [kind, m, want] of finds) {
   if (!svg.includes("Backlash around the ring") || !svg.includes('stroke="#dcefd2"') || !svg.includes("circled = outside")) problems.push("Pictures: backlash ring or its band is missing.");
   const noWidth = R.reportSvg({ ...back, setup: { ...back.setup, width: null } });
   if (!noWidth.includes("Enter the pinion width")) problems.push("Pictures: missing pinion width isn't explained.");
+}
+
+// 11. Machining: drill gauges, tap drill rule, Bolt Thread ID
+{
+  const M = NP.mach, G = NP.DRILL_GAUGE;
+  if (G.length !== 106) problems.push(`Drill gauge: ${G.length} sizes, expected 106 (#1-#80, A-Z).`);
+  for (let i = 1; i < 80; i++) if (!(G[i][1] < G[i - 1][1])) problems.push(`Drill gauge: ${G[i][0]} isn't smaller than ${G[i - 1][0]}.`);
+  for (let i = 81; i < 106; i++) if (!(G[i][1] > G[i - 1][1])) problems.push(`Drill gauge: ${G[i][0]} isn't bigger than ${G[i - 1][0]}.`);
+  // the 75% rule against Wikipedia's preferred tap drills; these 3 fine threads have no drill near 75%
+  const knownDiff = ["9/16-18 UNF", "5/8-18 UNF", "7/8-14 UNF"];
+  for (const k of ["UNC", "UNF"]) for (const th of M.series(k)) {
+    const pref = NP.UN_PREFERRED_TAP[th.size];
+    if (!pref) continue;
+    const want = pref[k === "UNC" ? 0 : 1], got = M.tap(th).drill.name.split(" · ")[0];
+    if (got !== want && !knownDiff.includes(th.label)) problems.push(`Tap drill ${th.label}: app says ${got}, Wikipedia's chart says ${want}.`);
+    if (got === want && knownDiff.includes(th.label)) problems.push(`Tap drill ${th.label}: now matches Wikipedia; update the known differences.`);
+  }
+  for (const k of ["UNC", "UNF", "UN8", "M", "MF"]) for (const th of M.series(k)) {
+    const t = M.tap(th);
+    if (!(t.drill.pct > 60 && t.drill.pct < 85)) problems.push(`Tap drill ${th.label}: ${t.drill.pct.toFixed(0)}% thread is out of range.`);
+    if (th.metric && Math.abs(t.drill.mm - (th.majMm - th.pm)) > 1e-9) problems.push(`Tap drill ${th.label}: not nominal − pitch.`);
+    if (t.tighter && !(t.tighter.pct > t.drill.pct && t.tighter.pct <= 95)) problems.push(`Tap drill ${th.label}: tighter drill is wrong.`);
+    if (t.looser && !(t.looser.pct < t.drill.pct && t.looser.pct >= 50)) problems.push(`Tap drill ${th.label}: looser drill is wrong.`);
+  }
+  if (M.tap(M.series("UNC")[1]).drill.name !== "#7") problems.push("Tap drill 1/4-20 should be #7.");
+  const id = (q) => M.identify(q).map((h) => h.label);
+  const cases = [
+    [{ what: "bolt", dia: 0.494, pitch: 1 / 13 }, "1/2-13 UNC"],
+    [{ what: "bolt", dia: 11.8 / 25.4, pitch: 1.75 / 25.4 }, "M12 × 1.75"],
+    [{ what: "bolt", dia: 0.37, pitch: 1 / 24 }, "3/8-24 UNF"],
+    [{ what: "bolt", dia: 1.12, pitch: 1 / 8 }, "1-1/8-8 UN"],
+    [{ what: "hole", dia: 0.42, pitch: 1 / 13 }, "1/2-13 UNC"],
+    [{ what: "hole", dia: 8.5 / 25.4, pitch: 1.5 / 25.4 }, "M10 × 1.5"],
+  ];
+  for (const [q, want] of cases) if (id(q)[0] !== want) problems.push(`Bolt Thread ID ${JSON.stringify(q)}: got ${id(q)[0]}, expected ${want}.`);
+  const noPitch = id({ what: "bolt", dia: 0.494, pitch: null });
+  if (!noPitch.includes("1/2-13 UNC") || !noPitch.includes("M12 × 1.75")) problems.push("Bolt Thread ID: a 0.494 in bolt should list both 1/2-13 and M12 × 1.75.");
+  if (id({ what: "bolt", dia: 3, pitch: null }).length) problems.push("Bolt Thread ID: a 3 in bolt shouldn't match anything.");
+  const near = M.nearestDrills(0.201, ["fraction", "number", "letter", "metric"]);
+  if (near[0].name !== "#7") problems.push("Drill Sizes: 0.201 in should find #7 first.");
 }
 
 if (problems.length) {

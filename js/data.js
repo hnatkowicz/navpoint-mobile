@@ -10,6 +10,7 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.19.0", date: "07 DEC 2026", notes: "New Machining section: Tap Drills (UNC, UNF, 8-UN, metric coarse and fine, with % thread and the next drill tighter and looser), Drill Sizes (fraction, number, letter, metric; find by measurement), and Bolt Thread ID. Spindle Speed moved here. Motors is now Rotary Motion." },
   { v: "3.18.0", date: "04 DEC 2026", notes: "Rack & Pinion Survey: backlash band in Setup (starts at 0.150–0.350″, editable or clear). New backlash ring picture for each mesh with the band shaded and readings outside it circled; the summary and CSV list readings outside the band." },
   { v: "3.17.0", date: "04 DEC 2026", notes: "Rack & Pinion Survey: Pictures (clearance ring and pinion footprint) with Share as image. New: Open a Shared Survey, to view a NavPoint survey CSV from anyone's phone and continue it if you want." },
   { v: "3.16.1", date: "04 DEC 2026", notes: "Rack & Pinion Survey summary: added pinion position range (how far it moves as the drum turns, and where it's farthest) and tilt consistency (which side has more root clearance, angle by angle)." },
@@ -230,7 +231,11 @@ NP.SEARCH_WORDS = {
   "form-rack-open":  "open import shared survey csv view picture airdrop",
   "form-rack":       "rack pinion girth gear ring gear backlash root clearance overhang offset mesh ingo outgo dumper kiln breaker barrel survey csv",
   "hyd-cyl":         "cylinder ram bore rod push pull extend retract force tons piston",
-  "motors":          "motor electric drive",
+  "motors":          "rotary motion motor electric drive power transmission",
+  "machining":       "machining machine shop drill tap",
+  "mach-tap":        "tap drill chart tapping thread unc unf un 8un 8-un metric fine coarse percent thread",
+  "mach-drills":     "drill size chart number letter fractional metric decimal equivalent gauge index jobber",
+  "mach-threadid":   "thread id identify bolt screw stud pitch gauge tpi threads per inch metric inch unknown measure",
   "mot-speed":       "motor rpm poles hz hertz synchronous slip torque horsepower hp kw nameplate lb-ft",
   "mot-pulley":      "pulley sheave belt v-belt ratio rpm speed fpm belt length center distance wrap",
   "mot-gears":       "gear sprocket chain teeth reducer gearbox ratio rpm torque stage",

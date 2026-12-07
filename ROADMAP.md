@@ -25,6 +25,11 @@ Not started. Notes so nothing gets lost between sessions.
 - Lockout/tagout steps, permits, lift-plan forms (site/company owned)
 - Manufacturer load charts (shackles, slings, cranes)
 
+## Machining (built in v3.19.0)
+
+Tap Drills, Drill Sizes, Bolt Thread ID; Spindle Speed moved in; Motors renamed Rotary Motion.
+**Still to add: close and free clearance holes** (inch ASME B18.2.8, metric ISO 273). Needs a trusted table: the two web sources found disagreed in places (ISO 273 M6, M7, M30) and gave no stated standard for inch. Add the Close/Free columns to the Tap Drills page (rename it "Tap & Clearance Drills") once the table is in.
+
 ## Paused: waiting for user feedback before building more (Dec 2026)
 
 ### Thermal expansion (design sketched, not built)

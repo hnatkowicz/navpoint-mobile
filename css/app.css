@@ -342,3 +342,17 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .rp-csv { font-size: 11px; overflow-x: auto; background: #f4f4f4; padding: 8px; white-space: pre; }
 .rp-pics svg { width: 100%; height: auto; display: block; }
 textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 10px; border: 2px solid #000; border-radius: 12px; }
+
+/* ---------- Machining ---------- */
+.tabs5 { gap: 5px; }
+.tabs5 button { padding: 10px 2px; font-size: 0.9rem; }
+.tap-answer { border: 2px solid #000; border-radius: 12px; padding: 10px 12px; background: #f6f6f6; }
+.tap-title { font-weight: 800; font-size: 1.15rem; margin-bottom: 4px; }
+.tap-drill strong { font-size: 1.35rem; }
+.tap-drill .lbl { font-weight: 700; }
+.tap-pct { color: #333; margin-top: 2px; }
+.tap-near { margin: 8px 0 0; padding-left: 18px; color: #333; }
+.tap-near:empty { display: none; }
+.tap-table tbody tr { cursor: pointer; }
+.tap-table tr.hit td { background: var(--c1); font-weight: 800; }
+.dr-table tr.metric td { color: #555; }

@@ -61,7 +61,8 @@
       <button type="button" data-nav="calculators"><svg aria-hidden="true"><use href="#calc-icon"></use></svg><span>Calculators</span></button>
       <button type="button" data-nav="rigging"><svg aria-hidden="true"><use href="#rig-icon"></use></svg><span>Rigging</span></button>
       <button type="button" data-nav="hydraulics"><svg aria-hidden="true"><use href="#hyd-icon"></use></svg><span>Hydraulics</span></button>
-      <button type="button" data-nav="motors"><svg aria-hidden="true"><use href="#mot-icon"></use></svg><span>Motors</span></button>
+      <button type="button" data-nav="motors"><svg aria-hidden="true"><use href="#mot-icon"></use></svg><span>Rotary Motion</span></button>
+      <button type="button" data-nav="machining"><svg aria-hidden="true"><use href="#mach-icon"></use></svg><span>Machining</span></button>
       <button type="button" data-nav="rail"><svg aria-hidden="true"><use href="#rail-icon"></use></svg><span>Rail</span></button>
       <button type="button" data-nav="forms"><svg aria-hidden="true"><use href="#form-icon"></use></svg><span>Forms</span></button>
       <button type="button" data-nav="reference"><svg aria-hidden="true"><use href="#ref-icon"></use></svg><span>Reference</span></button>
@@ -1375,16 +1376,15 @@
   </section>
 </template>
 
-<template id="motors" data-title="Motors">
+<template id="motors" data-title="Rotary Motion">
   <section class="card">
-    <h1>Motors</h1>
-    <nav class="menu" aria-label="Motors">
+    <h1>Rotary Motion</h1>
+    <nav class="menu" aria-label="Rotary Motion">
       <button type="button" data-nav="mot-speed"><svg aria-hidden="true"><use href="#mot-icon"></use></svg><span>Motor Speed &amp; Torque</span></button>
       <button type="button" data-nav="mot-pulley"><svg aria-hidden="true"><use href="#pul-icon"></use></svg><span>Pulleys &amp; Belts</span></button>
       <button type="button" data-nav="mot-gears"><svg aria-hidden="true"><use href="#gear-icon"></use></svg><span>Gears &amp; Sprockets</span></button>
-      <button type="button" data-nav="mot-spindle"><svg aria-hidden="true"><use href="#sp-icon"></use></svg><span>Spindle Speed</span></button>
     </nav>
-    <p class="note">Motor reference (NEMA frames, mounts, enclosures, nameplate, brakes) is planned.</p>
+    <p class="note">Spindle Speed is now under Machining. Motor reference (NEMA frames, mounts, enclosures, nameplate, brakes) is planned.</p>
   </section>
 </template>
 
@@ -1548,6 +1548,152 @@
 </template>
 
 <!-- ======================= FORMS ======================= -->
+<!-- ======================= MACHINING ======================= -->
+<template id="machining" data-title="Machining">
+  <section class="card">
+    <h1>Machining</h1>
+    <nav class="menu" aria-label="Machining">
+      <button type="button" data-nav="mach-tap"><svg aria-hidden="true"><use href="#tap-icon"></use></svg><span>Tap Drills</span></button>
+      <button type="button" data-nav="mach-drills"><svg aria-hidden="true"><use href="#drl-icon"></use></svg><span>Drill Sizes</span></button>
+      <button type="button" data-nav="mach-threadid"><svg aria-hidden="true"><use href="#tid-icon"></use></svg><span>Bolt Thread ID</span></button>
+      <button type="button" data-nav="mot-spindle"><svg aria-hidden="true"><use href="#sp-icon"></use></svg><span>Spindle Speed</span></button>
+    </nav>
+  </section>
+</template>
+
+<template id="mach-tap" data-title="Tap Drills">
+  <section class="card">
+    <h1>Tap Drills</h1>
+    <div class="tabs tabs5" role="tablist" aria-label="Thread series" id="tapTabs">
+      <button type="button" role="tab" data-tab="UNC" aria-selected="true">UNC</button>
+      <button type="button" role="tab" data-tab="UNF" aria-selected="false">UNF</button>
+      <button type="button" role="tab" data-tab="UN8" aria-selected="false">8-UN</button>
+      <button type="button" role="tab" data-tab="M" aria-selected="false">M</button>
+      <button type="button" role="tab" data-tab="MF" aria-selected="false">M fine</button>
+    </div>
+    <label class="field"><span>Thread</span><select id="tapSize"></select></label>
+    <div class="tap-answer" id="tapAnswer">
+      <div class="tap-title" id="tapTitle"></div>
+      <div class="tap-drill"><span class="lbl">Tap drill</span> <strong id="tapDrill"></strong></div>
+      <div class="tap-pct" id="tapPct"></div>
+      <ul class="tap-near" id="tapNear"></ul>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Chart</h2>
+    <div class="table-wrap">
+      <table class="np-table compact tap-table">
+        <thead><tr><th>Thread</th><th>Drill</th><th>in</th><th>Thread %</th></tr></thead>
+        <tbody id="tapRows"></tbody>
+      </table>
+    </div>
+    <p class="note">Tap a row to see it above.</p>
+  </section>
+
+  <section class="card">
+    <h2>About thread %</h2>
+    <p><strong>Inch:</strong> the drill closest to 75% thread, the value most printed charts use.</p>
+    <p><strong>Metric:</strong> nominal diameter minus pitch (ISO practice), about 77% thread.</p>
+    <p>75% thread is only a little stronger than 65% but takes much more torque to tap. In hard or tough steel, and with big taps, going one drill looser is common practice and easier on the tap. Tighter gives more thread but raises the risk of a broken tap.</p>
+    <p class="note">% thread = (major dia − drill) ÷ (1.299 × pitch). Thread sizes: Unified Thread Standard (ASME B1.1) and ISO metric (ISO 261/262), via Wikipedia, cross-checked with Engineering ToolBox. 8-UN = 8 threads per inch on 1″ and larger. Metric drill steps: 0.1 mm to 13 mm, 0.5 mm above.</p>
+  </section>
+</template>
+
+<template id="mach-drills" data-title="Drill Sizes">
+  <section class="card">
+    <h1>Drill Sizes</h1>
+    <div class="row">
+      <strong class="lbl">Show:</strong>
+      <label class="check"><input type="checkbox" id="dr_fraction" checked> Fraction</label>
+      <label class="check"><input type="checkbox" id="dr_number" checked> Number</label>
+      <label class="check"><input type="checkbox" id="dr_letter" checked> Letter</label>
+      <label class="check"><input type="checkbox" id="dr_metric"> Metric</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Find by measurement</h2>
+    <div class="row">
+      <strong class="lbl">Units:</strong>
+      <label class="check"><input type="radio" name="drUnits" id="drImp" checked> in</label>
+      <label class="check"><input type="radio" name="drUnits" id="drMet"> mm</label>
+    </div>
+    <label class="field"><span id="drSizeL">Measured size (in)</span><input id="drSize" inputmode="decimal" autocomplete="off" placeholder="e.g., 0.201"></label>
+    <div class="row">
+      <button type="button" class="btn primary" id="drFind">Find</button>
+      <button type="button" class="btn" id="drClear">Clear</button>
+    </div>
+    <div class="error" id="drErr"></div>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Drill</th><th>in</th><th>mm</th><th>Off by</th></tr></thead>
+        <tbody id="drFindRows"><tr><td colspan="4">—</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note">Mike the drill across the margins (the land), not the flutes. Closest 6 of the types ticked above.</p>
+  </section>
+
+  <section class="card">
+    <h2>All drills <span class="note" id="drCount"></span></h2>
+    <div class="table-wrap">
+      <table class="np-table compact dr-table">
+        <thead><tr><th>Drill</th><th>in</th><th>mm</th></tr></thead>
+        <tbody id="drRows"></tbody>
+      </table>
+    </div>
+    <p class="note">Number and letter sizes: ASME B94.11M via Wikipedia, cross-checked with Engineering ToolBox. Fractional in 1/64″ steps to 1-1/2″. Metric in 0.1 mm steps to 13 mm, then 0.5 mm.</p>
+  </section>
+</template>
+
+<template id="mach-threadid" data-title="Bolt Thread ID">
+  <section class="card">
+    <h1>Bolt Thread ID</h1>
+    <p>Identify an unknown bolt or tapped hole: UNC, UNF, 8-UN or ISO metric.</p>
+    <div class="row">
+      <strong class="lbl">Measuring:</strong>
+      <label class="check"><input type="radio" name="tiWhat" id="tiBolt" checked> Bolt</label>
+      <label class="check"><input type="radio" name="tiWhat" id="tiHole"> Tapped hole</label>
+    </div>
+    <div class="row">
+      <strong class="lbl">Units:</strong>
+      <label class="check"><input type="radio" name="tiUnits" id="tiImp" checked> in</label>
+      <label class="check"><input type="radio" name="tiUnits" id="tiMet"> mm</label>
+    </div>
+    <label class="field"><span id="tiDiaL">Bolt outside diameter (in)</span><input id="tiDia" inputmode="decimal" autocomplete="off" placeholder="e.g., 0.494"></label>
+    <label class="field"><span>Thread pitch</span>
+      <select id="tiPitchKind">
+        <option value="none">Don't know yet</option>
+        <option value="tpi">Threads per inch (inch gauge or count)</option>
+        <option value="mm">Pitch in mm (metric gauge)</option>
+      </select>
+    </label>
+    <div id="tiPitchBox" hidden>
+      <label class="field"><span id="tiPitchL">Threads per inch</span><input id="tiPitch" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <div class="row">
+      <button type="button" class="btn primary" id="tiFind">Identify</button>
+      <button type="button" class="btn" id="tiClear">Clear</button>
+    </div>
+    <div class="error" id="tiErr"></div>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Thread</th><th>Nominal dia</th><th>Pitch</th></tr></thead>
+        <tbody id="tiRows"><tr><td colspan="3">—</td></tr></tbody>
+      </table>
+    </div>
+    <p class="rp-flag" id="tiTip" hidden>Inch and metric threads this close are easy to mix up. The pitch settles it: check with a pitch gauge, or count threads over 1 inch.</p>
+  </section>
+
+  <section class="card">
+    <h2>How to measure</h2>
+    <p><strong>Bolt:</strong> mike across the thread crests on a clean, undamaged section. Bolts run a few thousandths under nominal, so a 1/2″ bolt often reads about 0.490–0.498″.</p>
+    <p><strong>Tapped hole:</strong> measure the bore at the thread crests (the smallest diameter). It reads about the tap drill size.</p>
+    <p><strong>Pitch:</strong> a thread gauge is quickest. Without one, count the crests over 1 inch with a rule, or measure across 10 crests and divide by 10 for the pitch in mm.</p>
+    <p>Best first. Larger studs and older equipment may use 8-UN, UNEF or Whitworth; pipe threads taper (see Hydraulics → Thread ID).</p>
+  </section>
+</template>
+
 <template id="forms" data-title="Forms">
   <section class="card">
     <h1>Forms</h1>
@@ -2046,6 +2192,8 @@
 <script src="js/lib.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/forms.js"></script>
+<script src="js/threads.js"></script>
+<script src="js/machining.js"></script>
 <script src="js/app.js"></script>
 
 <!-- ======================= ICON LIBRARY (SVG sprite) ======================= -->
@@ -3491,6 +3639,11 @@
 <symbol id="gear-icon" viewBox="0 0 24 24"><path d="M19.1 10.9 L22.5 11.2 L22.5 12.8 L19.1 13.1 L18.4 15.3 L20.9 17.5 L20 18.8 L17.1 17.1 L15.3 18.4 L16 21.7 L14.5 22.2 L13.1 19.1 L10.9 19.1 L9.5 22.2 L8 21.7 L8.7 18.4 L6.9 17.1 L4 18.8 L3.1 17.5 L5.6 15.3 L4.9 13.1 L1.5 12.8 L1.5 11.2 L4.9 10.9 L5.6 8.7 L3.1 6.5 L4 5.2 L6.9 6.9 L8.7 5.6 L8 2.3 L9.5 1.8 L10.9 4.9 L13.1 4.9 L14.5 1.8 L16 2.3 L15.3 5.6 L17.1 6.9 L20 5.2 L20.9 6.5 L18.4 8.7 Z" fill="#000"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></symbol>
 <symbol id="sp-icon" viewBox="0 0 24 24"><circle cx="10" cy="14" r="7.5" fill="none" stroke="#000" stroke-width="2.2"/><circle cx="10" cy="14" r="2" fill="#000"/><path d="M10 6.5 H20" stroke="#000" stroke-width="2"/><path d="M23 6.5 L18.5 3.8 V9.2 Z" fill="#000"/></symbol>
 <!-- ===== END MECH DRAWINGS ===== -->
+<symbol id="mach-icon" viewBox="0 0 24 24"><rect x="1" y="9.5" width="7" height="5" fill="#000"/><path d="M8 9 H19 L23 12 L19 15 H8 Z" fill="#000"/><path d="M10 15 L13 9 M13.5 15 L16.5 9 M17 15 L19.5 10" stroke="#fff" stroke-width="1.3"/></symbol>
+<symbol id="tap-icon" viewBox="0 0 24 24"><rect x="1" y="9" width="4" height="6" fill="#000"/><rect x="5" y="10.2" width="6" height="3.6" fill="#000"/><path d="M11 8 L12 10 L13 8 L14 10 L15 8 L16 10 L17 8 L18 10 L19 8 L20 10 L21.5 9.5 V14.5 L20 14 L19 16 L18 14 L17 16 L16 14 L15 16 L14 14 L13 16 L12 14 L11 16 Z" fill="#000"/></symbol>
+<symbol id="drl-icon" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2" fill="none" stroke="#000" stroke-width="2"/><circle cx="5.5" cy="12" r="1.2" fill="#000"/><circle cx="9.5" cy="12" r="1.7" fill="#000"/><circle cx="14" cy="12" r="2.2" fill="#000"/><circle cx="19" cy="12" r="2.6" fill="#000"/></symbol>
+<symbol id="tid-icon" viewBox="0 0 24 24"><path d="M3 9 L5 5 L7 9 L9 5 L11 9 L13 5 L15 9 L17 5 L19 9 L21 5" fill="none" stroke="#000" stroke-width="2"/><path d="M3 9 H21" stroke="#000" stroke-width="1"/><path d="M5 14 V20 M21 14 V20 M5 17 H21" stroke="#000" stroke-width="1.6"/><path d="M5 17 L8 15.5 V18.5 Z M21 17 L18 15.5 V18.5 Z" fill="#000"/></symbol>
+
 <symbol id="form-icon" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="19" rx="2" fill="none" stroke="#000" stroke-width="2"/><rect x="8.5" y="1.5" width="7" height="4" rx="1" fill="#000"/><path d="M7.5 10 H16.5 M7.5 14 H16.5 M7.5 18 H13" stroke="#000" stroke-width="1.8"/></symbol>
 <symbol id="rack-icon" viewBox="0 0 24 24"><path d="M1 22 V17 H3 L4 14 H6 L7 17 H9 L10 14 H12 L13 17 H15 L16 14 H18 L19 17 H21 L22 14 H23 V22 Z" fill="#000"/><circle cx="12" cy="7.5" r="5.2" fill="none" stroke="#000" stroke-width="2"/><circle cx="12" cy="7.5" r="1.6" fill="#000"/><path d="M12 12.7 V14.5 M7.6 10.2 L6.2 11.4 M16.4 10.2 L17.8 11.4" stroke="#000" stroke-width="2"/></symbol>
 <symbol id="open-icon" viewBox="0 0 24 24"><path d="M2 6 V20 H20 L23 10 H6 L3 20" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="M2 6 V4 H9 L11 6 H19 V10" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round"/></symbol>
