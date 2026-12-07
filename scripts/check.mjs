@@ -244,6 +244,9 @@ for (const [kind, m, want] of finds) {
     if (!c) { if (!["9/16", "M18", "M22", "M27", "M33"].includes(th.size)) problems.push(`Clearance: ${th.label} has no hole.`); continue; }
     if (!c.close || !c.free || !(c.close.in > th.maj && c.free.in > c.close.in)) problems.push(`Clearance: ${th.label} holes don't make sense.`);
   }
+  // feed rate: 400 rpm x 4 inserts x 0.004 in = 6.4 in/min; and back again
+  if (Math.abs(NP.mech.feedRate(400, 4, 0.004) - 6.4) > 1e-9) problems.push("Feed rate: 400 rpm x 4 x 0.004 should be 6.4 in/min.");
+  if (Math.abs(NP.mech.chipLoad(6.4, 400, 4) - 0.004) > 1e-12) problems.push("Feed rate: chip load back-calculation is wrong.");
   const near = M.nearestDrills(0.201, ["fraction", "number", "letter", "metric"]);
   if (near[0].name !== "#7") problems.push("Drill Sizes: 0.201 in should find #7 first.");
 }

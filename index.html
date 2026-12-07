@@ -1545,6 +1545,39 @@
     <p class="note">rpm = SFM × 12 ÷ (π × D in) ≈ SFM × 3.82 ÷ D · metric: rpm = 1000 × m/min ÷ (π × D mm). Cutting speeds come from the tool maker.</p>
     <p class="note"><strong>Wheels and blades:</strong> never run above the max rpm marked on them.</p>
   </section>
+
+  <section class="card" id="feedCard">
+    <h2>Feed rate</h2>
+    <div class="row">
+      <strong class="lbl">Cutter:</strong>
+      <label class="check"><input type="radio" name="fdMode" id="fdTooth" checked> Per tooth</label>
+      <label class="check"><input type="radio" name="fdMode" id="fdRev"> Per revolution</label>
+    </div>
+    <p class="note" id="fdModeNote">Mills, face mills, annular cutters: each tooth or insert takes a chip.</p>
+    <div class="row">
+      <strong class="lbl">Find:</strong>
+      <label class="check"><input type="radio" name="fdFind" id="fdFindFeed" checked> Feed rate</label>
+      <label class="check"><input type="radio" name="fdFind" id="fdFindChip"> <span id="fdFindChipL">Chip load</span></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>Spindle speed (rpm)</span><input id="fdRpm" autocomplete="off" placeholder="e.g., 400"></label>
+      <label class="field" id="fdTeethBox"><span>Teeth or inserts</span><input id="fdTeeth" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="e.g., 4"></label>
+      <label class="field"><span id="fdVL">Chip load (in/tooth)</span><input id="fdV" autocomplete="off" placeholder="e.g., 0.004"></label>
+    </div>
+    <div class="row">
+      <button type="button" class="btn primary" id="fdCalc">Calculate</button>
+      <button type="button" class="btn" id="fdClear">Clear</button>
+    </div>
+    <div class="error" id="fdErr"></div>
+    <div class="table-wrap">
+      <table class="np-table compact">
+        <thead><tr><th>Result</th><th>Value</th><th>Units</th></tr></thead>
+        <tbody id="fdRows"><tr><td colspan="3">—</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note">Feed = rpm × teeth × chip load (per tooth), or rpm × feed per rev (single point). The rpm box fills in from the calculation above.</p>
+    <p class="note"><strong>Start with the cutter maker's speed and chip load</strong> (insert box, cutter chart, or the portable machine's manual). Reduce for long reach, a long boring bar, or a light setup: chatter means slow down or feed lighter.</p>
+  </section>
 </template>
 
 <!-- ======================= FORMS ======================= -->

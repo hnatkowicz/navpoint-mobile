@@ -835,6 +835,9 @@ NP.mech = {
   beltLength: (d1, d2, c) => 2 * c + Math.PI * (d1 + d2) / 2 + (d2 - d1) ** 2 / (4 * c),
   wrapDeg: (d1, d2, c) => 180 - 2 * Math.asin(Math.abs(d2 - d1) / (2 * c)) * 180 / Math.PI,
   /** Spindle: imperial uses inches and SFM; metric uses mm and m/min. */
+  /** Feed (per min) = rpm x teeth x chip load; per-rev cutters use teeth = 1. */
+  feedRate: (rpm, teeth, chip) => rpm * teeth * chip,
+  chipLoad: (feed, rpm, teeth) => feed / (rpm * teeth),
   rpmFromSpeed: (v, d, metric) => metric ? 1000 * v / (Math.PI * d) : 12 * v / (Math.PI * d),
   speedFromRpm: (rpm, d, metric) => metric ? Math.PI * d * rpm / 1000 : Math.PI * d * rpm / 12,
 };
@@ -1075,6 +1078,52 @@ NP.tools["mot-spindle"] = function () {
     vEl.value = ""; relabel(); $("spErr").textContent = ""; clearRows($("spRows"));
   }));
   relabel();
+
+  /* Feed rate: per tooth (mills, annular cutters) or per revolution (boring bars, facers) */
+  const fdRpm = $("fdRpm"), fdTeeth = $("fdTeeth"), fdV = $("fdV"), perTooth = $("fdTooth"), findFeed = $("fdFindFeed");
+  const fdRelabel = () => {
+    const met = isMetric(), u = met ? "mm" : "in", tooth = perTooth.checked;
+    $("fdTeethBox").hidden = !tooth;
+    $("fdModeNote").textContent = tooth ? "Mills, face mills, annular cutters: each tooth or insert takes a chip."
+      : "Line boring bars, flange facers, lathes: a single point, fed a set distance each turn.";
+    $("fdFindChipL").textContent = tooth ? "Chip load" : "Feed per rev";
+    $("fdVL").textContent = findFeed.checked ? (tooth ? `Chip load (${u}/tooth)` : `Feed per rev (${u}/rev)`) : `Feed rate (${u}/min)`;
+    fdV.placeholder = findFeed.checked ? (met ? (tooth ? "e.g., 0.1" : "e.g., 0.2") : (tooth ? "e.g., 0.004" : "e.g., 0.008")) : (met ? "e.g., 150" : "e.g., 6");
+  };
+  const fdRun = wireCalc({
+    calcId: "fdCalc", clearId: "fdClear", errId: "fdErr", rowsId: "fdRows",
+    inputs: [fdRpm, fdTeeth, fdV],
+    calc() {
+      const met = isMetric(), u = met ? "mm" : "in", tooth = perTooth.checked;
+      const rpm = readNum(fdRpm, "Spindle speed");
+      let teeth = 1;
+      if (tooth) {
+        teeth = readNum(fdTeeth, "Teeth or inserts", { max: 200 });
+        if (!Number.isInteger(teeth)) throw "Teeth or inserts: whole number, please.";
+      }
+      const v = readNum(fdV, findFeed.checked ? (tooth ? "Chip load" : "Feed per rev") : "Feed rate");
+      const feed = findFeed.checked ? NP.mech.feedRate(rpm, teeth, v) : v;
+      const chip = findFeed.checked ? v : NP.mech.chipLoad(v, rpm, teeth);
+      const other = met ? feed / 25.4 : feed * 25.4, otherU = met ? "in/min" : "mm/min";
+      const rows = [["Feed rate", feed, `${u}/min`], ["", other, otherU]];
+      if (tooth) rows.push(["Chip load", chip, `${u}/tooth`], ["Feed per rev", chip * teeth, `${u}/rev`]);
+      else rows.push(["Feed per rev", chip, `${u}/rev`]);
+      return rows.map((r) => (typeof r[1] === "number" && r[1] < 1 ? [r[0], r[1].toFixed(met ? 3 : 4), r[2]] : r));
+    },
+  });
+  [perTooth, $("fdRev"), findFeed, $("fdFindChip")].forEach((el) => el.addEventListener("change", () => {
+    fdV.value = ""; fdRelabel(); $("fdErr").textContent = ""; clearRows($("fdRows"));
+  }));
+  [$("spImp"), $("spMet")].forEach((el) => el.addEventListener("change", () => {
+    fdV.value = ""; fdRelabel(); $("fdErr").textContent = ""; clearRows($("fdRows"));
+  }));
+  // carry the spindle rpm down when the speed calculator gives one
+  $("spCalc").addEventListener("click", () => {
+    const first = $("spRows").querySelector("tr td:nth-child(2)");
+    if (first && /^[\d.,]+$/.test(first.textContent.trim())) fdRpm.value = String(Math.round(Number(first.textContent.replace(/,/g, ""))));
+  });
+  NP.onEnter([fdRpm, fdTeeth, fdV], fdRun);
+  fdRelabel();
 };
 
 /* ------------------------------------------------------------------ */

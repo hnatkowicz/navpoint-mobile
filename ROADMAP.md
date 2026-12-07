@@ -2,6 +2,19 @@
 
 Not started. Notes so nothing gets lost between sessions.
 
+## The fluff test (every new idea must pass)
+
+Build it only if it answers a question someone actually asks **on site**, with **only the tools in their bag**, at a moment when **getting it wrong costs something**.
+
+- Passes: Bolt Thread ID, tap and clearance drills, Steel Shapes find-by-measurement, rack survey.
+- Fails: fastener encyclopedias, head-style drawings, nut dimensions, anything that needs a tool or procedure FSEs don't carry on a breakdown visit.
+- When in doubt, wait for a colleague to ask for it.
+
+**Status (Dec 2026):** paused. Waiting for reviews from colleagues who already have the app. Next builds when ready (both agreed):
+1. **Bolt grade markings.**
+2. **Feed rate: BUILT in v3.21.0** on the Spindle Speed page (portable milling, line boring, flange facing and mag drilling are daily work). Two modes: per tooth (in/min = rpm × teeth × chip load) for mills and annular cutters; per revolution (in/min = rpm × feed/rev) for boring bars and facers. Works backwards to find chip load from a fixed feed setting. Imperial/metric toggle. **No speed or chip-load tables** (vendor-, grade- and setup-specific: same reason as hardness). One line on the page: "Start with the cutter maker's speed and chip load; reduce for long reach or a light setup."
+   - **Open question:** a colleague asked for reference speeds/feeds for line boring and mag-drill annular cutters. Only from a named source table the user supplies or approves (e.g. a cutter maker's chart), labelled with the maker. Not built.
+
 ## Next small release (agreed: 1–5 together, bolt markings first)
 1. **Bolt head and nut markings**: drawings of A325/F3125, A490, SAE Gr 5, Gr 8, A193 B7, metric 8.8, 10.9. Link from Bolt Torque.
 2. **Slope & level**: % grade, degrees, in/ft, in per 10 ft, mm/m; rise over a run.
