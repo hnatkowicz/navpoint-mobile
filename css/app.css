@@ -345,7 +345,9 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; 
 
 /* ---------- Machining ---------- */
 .tabs5 { gap: 5px; }
-.tabs5 button { padding: 10px 2px; font-size: 0.9rem; }
+.tabs5 button { padding: 10px 2px; font-size: 0.9rem; white-space: nowrap; }
+@media (max-width: 360px) { .tabs5 button { font-size: 0.78rem; } }
+.tap-table td, .tap-table th { white-space: nowrap; }
 .tap-answer { border: 2px solid #000; border-radius: 12px; padding: 10px 12px; background: #f6f6f6; }
 .tap-title { font-weight: 800; font-size: 1.15rem; margin-bottom: 4px; }
 .tap-drill strong { font-size: 1.35rem; }
@@ -353,6 +355,10 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; 
 .tap-pct { color: #333; margin-top: 2px; }
 .tap-near { margin: 8px 0 0; padding-left: 18px; color: #333; }
 .tap-near:empty { display: none; }
+.tap-clr { margin-top: 6px; }
+.tap-clr .lbl { font-weight: 700; }
+.tap-clr strong { font-size: 1.05rem; }
+.tap-near + .tap-clr { border-top: 1px solid #ccc; padding-top: 8px; margin-top: 8px; }
 .tap-table tbody tr { cursor: pointer; }
 .tap-table tr.hit td { background: var(--c1); font-weight: 800; }
 .dr-table tr.metric td { color: #555; }

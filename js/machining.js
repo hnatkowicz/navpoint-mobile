@@ -19,11 +19,11 @@ NP.mach = {
     return (whole ? whole + "-" : "") + `${num}/${den}`;
   },
 
-  /** Every inch drill: fractional 1/64 to 1-1/2 in, number #1-#80, letter A-Z. Sorted small to large. */
+  /** Every inch drill: fractional 1/64 to 1-3/4 in, number #1-#80, letter A-Z. Sorted small to large. */
   inchDrills() {
     if (this._inch) return this._inch;
     const list = NP.DRILL_GAUGE.map(([name, d]) => ({ name, in: d, kind: /^#/.test(name) ? "number" : "letter" }));
-    for (let n = 1; n <= 96; n++) {
+    for (let n = 1; n <= 112; n++) {
       const same = list.find((d) => Math.abs(d.in - n / 64) < 1e-9);   // e.g. 1/4 = E: one entry
       if (same) { same.name = `${this.fracName(n)} · ${same.name}`; same.kind = "fraction"; same.also = same.also || "letter"; }
       else list.push({ name: this.fracName(n), in: n / 64, kind: "fraction" });
@@ -87,6 +87,22 @@ NP.mach = {
     return t;
   },
 
+  /**
+   * Close and free (ASME "normal") clearance holes for a thread's nominal size, or null if
+   * the size isn't in ASME B18.2.8. Fine-pitch threads use the same holes as coarse.
+   */
+  clearance(th) {
+    const M = this;
+    if (th.metric) {
+      const r = NP.CLEAR_MM.find((c) => c[0] === th.majMm);
+      return r && { close: { name: `${r[1]} mm`, mm: r[1], in: r[1] / 25.4, kind: "metric" }, free: { name: `${r[2]} mm`, mm: r[2], in: r[2] / 25.4, kind: "metric" } };
+    }
+    const r = NP.CLEAR_IN.find((c) => c[0] === th.size);
+    if (!r) return null;
+    const drill = (name) => M.inchDrills().find((d) => d.name.split(" · ").includes(name));
+    return { close: drill(r[1]), free: drill(r[3]) };
+  },
+
   /** Drills closest to a measured size (in), any kind. */
   nearestDrills(inch, kinds, n = 6) {
     const all = [...this.inchDrills(), ...this.metricDrills()].filter((d) => kinds.includes(d.kind) || kinds.includes(d.also));
@@ -125,6 +141,10 @@ NP.tools["mach-tap"] = function () {
     $("tapPct").textContent = `${Math.round(t.drill.pct)}% thread · ${t.rule}`;
     const nb = [t.tighter && `Tighter: ${drillLine(t.tighter)} · ${Math.round(t.tighter.pct)}%`, t.looser && `Looser: ${drillLine(t.looser)} · ${Math.round(t.looser.pct)}%`].filter(Boolean);
     $("tapNear").replaceChildren(...nb.map((s) => Object.assign(document.createElement("li"), { textContent: s })));
+    const c = M.clearance(th);
+    $("clrClose").textContent = c ? drillLine(c.close) : "—";
+    $("clrFree").textContent = c ? drillLine(c.free) : "—";
+    $("clrNone").hidden = !!c;
     try { localStorage.setItem("np_tap_series", kind); localStorage.setItem("np_tap_size_" + kind, sizeEl.value); } catch {}
     [...$("tapRows").children].forEach((tr, i) => tr.classList.toggle("hit", i === Number(sizeEl.value)));
   }
@@ -135,8 +155,9 @@ NP.tools["mach-tap"] = function () {
     let keep = 0; try { keep = Number(localStorage.getItem("np_tap_size_" + kind)) || 0; } catch {}
     sizeEl.value = String(keep < list.length ? keep : 0);
     $("tapRows").replaceChildren(...list.map((th, i) => {
-      const t = M.tap(th), tr = document.createElement("tr");
-      [th.label, t.drill.name, t.drill.kind === "metric" ? f4(t.drill.in) : f4(t.drill.in), `${Math.round(t.drill.pct)}%`].forEach((c) => tr.appendChild(Object.assign(document.createElement("td"), { textContent: c })));
+      const t = M.tap(th), c = M.clearance(th), tr = document.createElement("tr");
+      const short = (d) => d.name.split(" · ")[0].replace(" mm", "");
+      [th.label.replace(/ (UNC|UNF|UN)( \(= UNC\))?$/, ""), short(t.drill), `${Math.round(t.drill.pct)}%`, c ? short(c.close) : "—", c ? short(c.free) : "—"].forEach((c) => tr.appendChild(Object.assign(document.createElement("td"), { textContent: c })));
       tr.onclick = () => { sizeEl.value = String(i); show(); $("tapAnswer").scrollIntoView({ block: "nearest", behavior: "smooth" }); };
       return tr;
     }));

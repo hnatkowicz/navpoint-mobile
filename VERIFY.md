@@ -97,4 +97,5 @@ Worth a spot check against a job you already know the answer to.
 | [ ] | 8-UN sizes (1″ to 1-1/2″, 8 TPI) are in neither web source; confirm against ASME B1.1 or a tap catalogue | `NP.UN8_SIZES`, `scripts/machining-data.py` | |
 | [ ] | Metric tap drill = nominal − pitch; the metric drill list (0.1 mm to 13 mm, 0.5 mm above) matches what you can buy | `NP.mach.metricDrills` | |
 | [ ] | Bolt Thread ID picks the right thread for a few known bolts and tapped holes on site | Machining → Bolt Thread ID | |
-| [ ] | Clearance holes (close and free): NOT BUILT YET, waiting on a trusted ASME B18.2.8 / ISO 273 table | | |
+| [ ] | Clearance holes: close and free (ASME B18.2.8 close and normal fit) match the chart you trust, e.g. 1/4: 17/64 and 9/32; M12: 13 and 13.5 mm. Metric free holes at M12–M16 are 0.5 mm smaller than ISO 273 | Machining → Tap & Clearance Drills; `NP.CLEAR_IN`, `NP.CLEAR_MM` | |
+| [ ] | 9/16″, M18, M22, M27, M33 show no clearance hole (not in the ASME table): add them if you have a trusted source | `scripts/machining-data.py` | |

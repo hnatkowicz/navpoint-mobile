@@ -1553,7 +1553,7 @@
   <section class="card">
     <h1>Machining</h1>
     <nav class="menu" aria-label="Machining">
-      <button type="button" data-nav="mach-tap"><svg aria-hidden="true"><use href="#tap-icon"></use></svg><span>Tap Drills</span></button>
+      <button type="button" data-nav="mach-tap"><svg aria-hidden="true"><use href="#tap-icon"></use></svg><span>Tap &amp; Clearance Drills</span></button>
       <button type="button" data-nav="mach-drills"><svg aria-hidden="true"><use href="#drl-icon"></use></svg><span>Drill Sizes</span></button>
       <button type="button" data-nav="mach-threadid"><svg aria-hidden="true"><use href="#tid-icon"></use></svg><span>Bolt Thread ID</span></button>
       <button type="button" data-nav="mot-spindle"><svg aria-hidden="true"><use href="#sp-icon"></use></svg><span>Spindle Speed</span></button>
@@ -1561,9 +1561,9 @@
   </section>
 </template>
 
-<template id="mach-tap" data-title="Tap Drills">
+<template id="mach-tap" data-title="Tap &amp; Clearance Drills">
   <section class="card">
-    <h1>Tap Drills</h1>
+    <h1>Tap &amp; Clearance Drills</h1>
     <div class="tabs tabs5" role="tablist" aria-label="Thread series" id="tapTabs">
       <button type="button" role="tab" data-tab="UNC" aria-selected="true">UNC</button>
       <button type="button" role="tab" data-tab="UNF" aria-selected="false">UNF</button>
@@ -1577,6 +1577,9 @@
       <div class="tap-drill"><span class="lbl">Tap drill</span> <strong id="tapDrill"></strong></div>
       <div class="tap-pct" id="tapPct"></div>
       <ul class="tap-near" id="tapNear"></ul>
+      <div class="tap-clr"><span class="lbl">Clearance, close</span> <strong id="clrClose"></strong></div>
+      <div class="tap-clr"><span class="lbl">Clearance, free</span> <strong id="clrFree"></strong></div>
+      <p class="note" id="clrNone" hidden>This size isn't in the ASME B18.2.8 clearance table.</p>
     </div>
   </section>
 
@@ -1584,11 +1587,11 @@
     <h2>Chart</h2>
     <div class="table-wrap">
       <table class="np-table compact tap-table">
-        <thead><tr><th>Thread</th><th>Drill</th><th>in</th><th>Thread %</th></tr></thead>
+        <thead><tr><th>Thread</th><th>Tap</th><th>%</th><th>Close</th><th>Free</th></tr></thead>
         <tbody id="tapRows"></tbody>
       </table>
     </div>
-    <p class="note">Tap a row to see it above.</p>
+    <p class="note">Tap a row to see it above. Metric sizes in mm.</p>
   </section>
 
   <section class="card">
@@ -1596,6 +1599,9 @@
     <p><strong>Inch:</strong> the drill closest to 75% thread, the value most printed charts use.</p>
     <p><strong>Metric:</strong> nominal diameter minus pitch (ISO practice), about 77% thread.</p>
     <p>75% thread is only a little stronger than 65% but takes much more torque to tap. In hard or tough steel, and with big taps, going one drill looser is common practice and easier on the tap. Tighter gives more thread but raises the risk of a broken tap.</p>
+    <h2>About clearance holes</h2>
+    <p><strong>Close</strong> and <strong>free</strong> are the ASME B18.2.8 close and normal fits. Free is the general-purpose hole; close is for better location. The standard also has a loose fit (not shown). Fine-pitch metric threads use the same holes as coarse.</p>
+    <p class="note">ISO 273 (European drawings) gives the same close holes but 0.5 mm larger free holes at M12–M16 (M12: 14 mm, not 13.5). Clearance table: ASME B18.2.8 via AmesWeb; inch drills cross-checked against an open-source fastener library. 9/16″, M18, M22, M27 and M33 aren't in that table.</p>
     <p class="note">% thread = (major dia − drill) ÷ (1.299 × pitch). Thread sizes: Unified Thread Standard (ASME B1.1) and ISO metric (ISO 261/262), via Wikipedia, cross-checked with Engineering ToolBox. 8-UN = 8 threads per inch on 1″ and larger. Metric drill steps: 0.1 mm to 13 mm, 0.5 mm above.</p>
   </section>
 </template>
@@ -1642,7 +1648,7 @@
         <tbody id="drRows"></tbody>
       </table>
     </div>
-    <p class="note">Number and letter sizes: ASME B94.11M via Wikipedia, cross-checked with Engineering ToolBox. Fractional in 1/64″ steps to 1-1/2″. Metric in 0.1 mm steps to 13 mm, then 0.5 mm.</p>
+    <p class="note">Number and letter sizes: ASME B94.11M via Wikipedia, cross-checked with Engineering ToolBox. Fractional in 1/64″ steps to 1-3/4″. Metric in 0.1 mm steps to 13 mm, then 0.5 mm.</p>
   </section>
 </template>
 

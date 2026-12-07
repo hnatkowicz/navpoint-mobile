@@ -233,6 +233,17 @@ for (const [kind, m, want] of finds) {
   const noPitch = id({ what: "bolt", dia: 0.494, pitch: null });
   if (!noPitch.includes("1/2-13 UNC") || !noPitch.includes("M12 × 1.75")) problems.push("Bolt Thread ID: a 0.494 in bolt should list both 1/2-13 and M12 × 1.75.");
   if (id({ what: "bolt", dia: 3, pitch: null }).length) problems.push("Bolt Thread ID: a 3 in bolt shouldn't match anything.");
+  // clearance holes (ASME B18.2.8): spot values from the table, and every drill name must resolve
+  const clr = (k, i) => M.clearance(M.series(k)[i]);
+  const q = clr("UNC", 1);
+  if (!q || q.close.name !== "17/64" || q.free.name !== "9/32") problems.push("Clearance 1/4: expected close 17/64, free 9/32.");
+  const m12 = clr("M", 5);
+  if (!m12 || m12.close.mm !== 13 || m12.free.mm !== 13.5) problems.push("Clearance M12: expected close 13, free 13.5 mm.");
+  for (const k of ["UNC", "UNF", "UN8", "M", "MF"]) for (const th of M.series(k)) {
+    const c = M.clearance(th);
+    if (!c) { if (!["9/16", "M18", "M22", "M27", "M33"].includes(th.size)) problems.push(`Clearance: ${th.label} has no hole.`); continue; }
+    if (!c.close || !c.free || !(c.close.in > th.maj && c.free.in > c.close.in)) problems.push(`Clearance: ${th.label} holes don't make sense.`);
+  }
   const near = M.nearestDrills(0.201, ["fraction", "number", "letter", "metric"]);
   if (near[0].name !== "#7") problems.push("Drill Sizes: 0.201 in should find #7 first.");
 }

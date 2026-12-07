@@ -33,8 +33,8 @@ works with no signal, and updates itself the next time it has signal.
 |---|---|
 | `index.html` | Every page (one `<template>` each), plus the icon library at the bottom |
 | `js/forms.js` | Forms (Rack & Pinion Survey): screen plus the logic `scripts/check.mjs` tests. Readings are kept on the phone (localStorage) until Copy/Share. Also Pictures (backlash ring with the user's band, root ring, footprint SVG, shared as PNG) and Open a Shared Survey (reads a NavPoint survey CSV back in, view-only until "Continue") |
-| `js/machining.js` | Machining pages (Tap Drills, Drill Sizes, Bolt Thread ID): screens plus the logic `scripts/check.mjs` tests |
-| `js/threads.js` | Drill gauges and thread series. **Don't edit by hand:** save the six reference pages listed at the top of `scripts/machining-data.py`, then run `python3 scripts/machining-data.py <folder> > js/threads.js` (it stops if the two sources disagree) |
+| `js/machining.js` | Machining pages (Tap & Clearance Drills, Drill Sizes, Bolt Thread ID): screens plus the logic `scripts/check.mjs` tests |
+| `js/threads.js` | Drill gauges and thread series. **Don't edit by hand:** save the reference pages listed at the top of `scripts/machining-data.py`, then run `python3 scripts/machining-data.py <folder> > js/threads.js` (it stops if the two sources disagree) |
 | `js/shapes.js` | Steel shapes (W, S, HP, C, MC). **Don't edit by hand:** download the AISC Shapes Database and run `python3 scripts/aisc-shapes.py <file>.xlsx > js/shapes.js` |
 | `js/data.js` | **Edit me:** release notes, PSI–HP rows, densities, concrete mixes, bolting, wire rope, critical lift criteria, extra search words |
 | `js/tools.js` | Calculator logic, one block per page |

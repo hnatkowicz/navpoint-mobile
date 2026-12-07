@@ -9,6 +9,10 @@
 #   et_drill.html   https://www.engineeringtoolbox.com/drill-bit-numer-gauge-inches-mm-d_2046.html
 #   et_unc.html     https://www.engineeringtoolbox.com/unified-screw-threads-unc-unf-d_1809.html
 #   et_metric.html  https://www.engineeringtoolbox.com/metric-threads-d_777.html
+#   ames_clr_in.html https://amesweb.info/Screws/Clearance-Hole-Chart.aspx         (ASME B18.2.8, inch)
+#   ames_clr_mm.html https://amesweb.info/Screws/Metric-Clearance-Hole-Chart.aspx  (ASME B18.2.8, metric)
+#   bd_clearance.csv bd_warehouse/data/clearance_hole_sizes.csv from the bd_warehouse package on PyPI
+#                    (Apache-2.0), used only to cross-check the inch clearance drills
 #
 # Every value comes from the Wikipedia pages; the Engineering ToolBox pages are a second
 # source, and the script stops if the two disagree. Nothing is typed in by hand except the
@@ -100,6 +104,35 @@ for d in SIZES_MM:
         if (d, p) not in EF: die(f"M{d}x{p} fine pitch not in Engineering ToolBox list")
     metric.append([d, coarse, fine])
 
+# ---------- clearance holes, ASME B18.2.8 (close and normal fit) ----------
+import csv
+def ames(name):
+    t = tables(name)[0]
+    rows = {}
+    for r in t.itertuples(index=False):
+        size = clean(r[0]).replace(" ", "-")
+        try: float(r[2])
+        except (TypeError, ValueError): continue
+        rows[size] = {"normal": (clean(r[1]).replace(" ", "-"), float(r[2])), "close": (clean(r[4]).replace(" ", "-"), float(r[5]))}
+    return rows
+CI, CM = ames("ames_clr_in.html"), ames("ames_clr_mm.html")
+BD = {r["Size"].replace(" ", "-"): r for r in csv.DictReader(open(os.path.join(D, "bd_clearance.csv")))}
+clr_in = []
+for s_ in SIZES_IN:
+    if s_ not in CI:
+        print(f"note: {s_} isn't in the ASME B18.2.8 inch chart; left blank", file=sys.stderr); continue
+    c = CI[s_]
+    b = BD.get(s_)
+    for fit, col in (("close", "Close"), ("normal", "Normal")):
+        if not b or b[col].replace(" ", "-") != c[fit][0]: die(f"clearance {s_} {fit}: {c[fit][0]} vs {b and b[col]}")
+    clr_in.append([s_, c["close"][0], c["close"][1], c["normal"][0], c["normal"][1]])
+clr_mm = []
+for d in SIZES_MM:
+    k = f"M{d}"
+    if k not in CM:
+        print(f"note: {k} isn't in the ASME B18.2.8 metric chart; left blank", file=sys.stderr); continue
+    clr_mm.append([d, CM[k]["close"][1], CM[k]["normal"][1]])
+
 def num(v): return f"{v:g}"
 out = [
     "/* =====================================================================",
@@ -117,6 +150,10 @@ out = [
     "NP.M_SIZES = " + json.dumps(metric, separators=(",", ":")) + ";",
     "// Wikipedia's preferred cutting tap drills [UNC, UNF], for the release check only",
     "NP.UN_PREFERRED_TAP = " + json.dumps(pref, separators=(",", ":")) + ";",
+    "// Clearance holes, ASME B18.2.8 via AmesWeb. Inch: [size, close drill, close in, normal drill, normal in]",
+    "NP.CLEAR_IN = " + json.dumps(clr_in, separators=(",", ":")) + ";",
+    "// Metric: [nominal mm, close mm, normal mm]",
+    "NP.CLEAR_MM = " + json.dumps(clr_mm, separators=(",", ":")) + ";",
 ]
 sys.stdout.write("\n".join(out) + "\n")
 print(f"drills {len(drills)}, inch sizes {len(inch)}, metric sizes {len(metric)}, preferred {len(pref)}", file=sys.stderr)
