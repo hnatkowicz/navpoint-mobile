@@ -10,6 +10,7 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.22.2", date: "15 DEC 2026", notes: "JSEA (test): one step card open at a time; the rest fold to one line (activity, hazard and control counts, risk before → after). Step quick picks are now actions (Unload tools & equipment, Release stored energy, Torque bolts …) instead of phases." },
   { v: "3.22.1", date: "15 DEC 2026", notes: "JSEA (test): risk shows the level only (HIGH, not HIGH Likely × Major); control types have short hints (Engineer: guard, barrier); scaffolding has its own hazard prompt and set-up step." },
   { v: "3.22.0", date: "14 DEC 2026", notes: "Forms: JSEA (test build, not an approved company form). Job, permits and job setup, 10 hazard prompt groups, steps from quick-pick activities with hazards, controls and the 5x5 risk matrix, sign-on for up to 10 people, then Share as PDF (Letter) or CSV. Saved on the phone; your own controls become quick picks." },
   { v: "3.21.0", date: "07 DEC 2026", notes: "Spindle Speed: new Feed rate section, per tooth (mills, annular cutters) or per revolution (line boring bars, flange facers). Finds feed rate or chip load; rpm carries down from the speed calculator." },
@@ -311,11 +312,11 @@ NP.JSEA = {
     ["people", "People & site", [["simops", "Other work nearby (simultaneous operations)"], ["fatigue", "Fatigue, long shifts"], ["travel", "Travel over 12 hours (before or after the shift)"], ["alone", "Working alone"], ["manual", "Manual handling, awkward posture"], ["unfam", "Unfamiliar site or equipment"], ["slip", "Access, slips and trips"], ["comms", "Poor communication (noise, radio dead spots)"], ["water", "Working over or near water"]]],
   ],
   // [phase, [activities in job order]]
-  activities: [
-    ["Set up", ["Mobilise & set up", "Barricade & access", "Scaffold: erect or inspect"]],
-    ["Isolate", ["Isolate & lock out", "Verify zero energy"]],
-    ["Open up", ["Remove guards & covers", "Rig & lift", "Disassemble"]],
-    ["Work", ["Inspect & measure", "Grind, cut or weld", "Drill & tap", "Assemble & torque", "Align & set clearances"]],
-    ["Close", ["Remove locks & restore", "Test run", "Clean up & demobilise"]],
+  activities: [   // each one an action you can attach a hazard to: verb + object
+    ["Set up", ["Travel to site", "Unload tools & equipment", "Carry tools to the work area", "Set up barricades & signs", "Erect or inspect scaffold", "Run power cords & hoses"]],
+    ["Isolate", ["Apply locks & tags", "Release stored energy", "Block or pin moving parts", "Verify zero energy"]],
+    ["Open up", ["Remove guards & covers", "Rig & lift", "Unbolt & loosen", "Pull parts (puller, jacks)", "Clean parts"]],
+    ["Work", ["Inspect & measure", "Grind, cut or weld", "Drill & tap", "Machine on site (mill, bore, face)", "Fit & assemble", "Torque bolts", "Align & set clearances"]],
+    ["Close", ["Refit guards & covers", "Remove locks & restore", "Test run", "Clean up spills & waste", "Pack & load out"]],
   ],
 };

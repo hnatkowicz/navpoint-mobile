@@ -676,17 +676,27 @@ NP.tools["form-jsea"] = function () {
     $("jsCustomAdd").onclick = () => { const v = $("jsCustom").value.trim(); if (v) { J.learnStep(lib, v); saveLib(); addStep(v); } };
     NP.onEnter([$("jsCustom")], () => $("jsCustomAdd").click());
   }
+  let openStep = null;   // one step card open at a time; the rest fold to one line
   function addStep(act) {
-    cur.steps.push(J.newStep(act)); touch(); renderSteps();
+    const st = J.newStep(act);
+    cur.steps.push(st); openStep = st.id; touch(); renderSteps();
     const cards = $("jsSteps").querySelectorAll(".js-card");
     cards[cards.length - 1].scrollIntoView({ block: "start", behavior: "smooth" });
   }
   const sugHtml = (s) => J.suggest(lib, s).map((c) => `<button type="button" class="js-chip js-sug" data-ctl="${esc(c.t)}" data-tag="${esc(c.tag)}">+ ${esc(c.t)}</button>`).join("");
   const refreshSugs = () => {
     if (!$("jsSteps")) return;
-    $("jsSteps").querySelectorAll(".js-card").forEach((el) => { const st = cur.steps.find((x) => x.id === el.dataset.s); if (st) el.querySelector(".js-sugs").innerHTML = sugHtml(st); });
+    $("jsSteps").querySelectorAll(".js-card").forEach((el) => { const st = cur.steps.find((x) => x.id === el.dataset.s); const box = el.querySelector(".js-sugs"); if (st && box) box.innerHTML = sugHtml(st); });
   };
   function stepCard(s, n) {
+    if (s.id !== openStep) {
+      const bits = [s.hz.length ? `${s.hz.length} hazard${s.hz.length > 1 ? "s" : ""}` : '<span class="js-miss">no hazards</span>',
+        s.ctl.length ? `${s.ctl.length} control${s.ctl.length > 1 ? "s" : ""}` : '<span class="js-miss">no controls</span>'];
+      const rk = (r) => { const t = J.rating(r); return t ? `<span class="js-risk r-${t.code.toLowerCase()}">${t.code}</span>` : '<span class="js-risk">?</span>'; };
+      return `<div class="js-card js-fold" data-s="${s.id}"><button type="button" class="js-fold-b" data-op="open" aria-label="Open step ${n + 1}">
+        <span class="js-num">${n + 1}</span><span class="js-fold-t"><strong>${esc(s.act || "(no activity)")}</strong><small>${bits.join(" · ")}</small></span>
+        <span class="js-fold-r">${rk(s.ri)}→${rk(s.rr)}</span></button></div>`;
+    }
     const picks = [...new Set([...cur.prompts, ...s.hz])];
     const tagSel = (v, attr, help) => `<select ${attr} aria-label="Control type"><option value="">${help ? "Type (strongest first)…" : "Type…"}</option>${D.tags.map((t) => `<option value="${t}"${t === v ? " selected" : ""}>${help ? `${t}: ${D.tagHelp[t]}` : t}</option>`).join("")}</select>`;
     return `<div class="js-card" data-s="${s.id}">
@@ -704,6 +714,7 @@ NP.tools["form-jsea"] = function () {
       <div class="js-chips js-sugs">${sugHtml(s)}</div>
       <div class="js-add js-add2"><input data-new="ctl" autocomplete="off" placeholder="New control">${tagSel("", 'data-newtag', true)}<button type="button" class="btn" data-op="addctl">Add</button></div>
       <div class="js-rate"><span class="js-lbl">Residual risk</span><button type="button" class="btn js-rbtn" data-rate="rr">${riskChip(s.rr)}</button></div>
+      <div class="row"><button type="button" class="btn primary js-done" data-op="fold">Done with this step</button></div>
     </div>`;
   }
   const stepOf = (el) => { const c = el.closest(".js-card"); return c && cur.steps.find((s) => s.id === c.dataset.s); };
@@ -723,6 +734,12 @@ NP.tools["form-jsea"] = function () {
     if (!el || !el.closest(".js-card")) return;
     const s = stepOf(el), i = cur.steps.indexOf(s), card = el.closest(".js-card");
     const op = el.dataset.op;
+    if (op === "open" || op === "fold") {
+      openStep = op === "open" ? s.id : null; renderSteps();
+      const c = $("jsSteps").querySelector(`.js-card[data-s="${s.id}"]`);
+      if (c) c.scrollIntoView({ block: op === "open" ? "start" : "center" });
+      return;
+    }
     if (op === "up" || op === "down") {
       const k = op === "up" ? i - 1 : i + 1;
       [cur.steps[i], cur.steps[k]] = [cur.steps[k], cur.steps[i]]; touch(); renderSteps();

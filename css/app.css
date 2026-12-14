@@ -444,3 +444,12 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; 
 .js-add2 input { flex: 1 1 100%; }
 .js-add2 select { flex: 1; max-width: none; }
 #jsBody .check input { flex: none; }
+.js-fold { padding: 0; }
+.js-fold-b { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; font: inherit; color: #000; padding: 8px; text-align: left; }
+.js-fold-t { flex: 1; min-width: 0; }
+.js-fold-t strong { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.js-fold-t small { font-size: 12px; color: var(--muted); }
+.js-fold-r { flex: none; font-size: 12px; white-space: nowrap; }
+.js-fold-r .js-risk { font-size: 11px; padding: 0 4px; }
+.js-miss { color: var(--danger); font-weight: 700; }
+.js-done { flex: 1; }
