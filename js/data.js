@@ -10,6 +10,7 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.22.0", date: "14 DEC 2026", notes: "Forms: JSEA (test build, not an approved company form). Job, permits and job setup, 10 hazard prompt groups, steps from quick-pick activities with hazards, controls and the 5x5 risk matrix, sign-on for up to 10 people, then Share as PDF (Letter) or CSV. Saved on the phone; your own controls become quick picks." },
   { v: "3.21.0", date: "07 DEC 2026", notes: "Spindle Speed: new Feed rate section, per tooth (mills, annular cutters) or per revolution (line boring bars, flange facers). Finds feed rate or chip load; rpm carries down from the speed calculator." },
   { v: "3.20.0", date: "07 DEC 2026", notes: "Machining: Tap Drills is now Tap & Clearance Drills, with close and free clearance holes (ASME B18.2.8) for every size in the table." },
   { v: "3.19.0", date: "07 DEC 2026", notes: "New Machining section: Tap Drills (UNC, UNF, 8-UN, metric coarse and fine, with % thread and the next drill tighter and looser), Drill Sizes (fraction, number, letter, metric; find by measurement), and Bolt Thread ID. Spindle Speed moved here. Motors is now Rotary Motion." },
@@ -231,6 +232,7 @@ NP.SEARCH_WORDS = {
   "conv-length":     "inch inches mm millimeter feet foot meter metric convert fraction",
   "forms":           "form survey record readings csv",
   "form-rack-open":  "open import shared survey csv view picture airdrop",
+  "form-jsea":       "jsea jha jsa job safety environmental analysis hazard risk assessment permit lockout loto sign on signature crew controls take 5 pdf",
   "form-rack":       "rack pinion girth gear ring gear backlash root clearance overhang offset mesh ingo outgo dumper kiln breaker barrel survey csv",
   "hyd-cyl":         "cylinder ram bore rod push pull extend retract force tons piston",
   "motors":          "rotary motion motor electric drive power transmission",
@@ -261,4 +263,57 @@ NP.SEARCH_WORDS = {
   "rail-clips":      "rail clip clips fastener spike e-clip clamp hook bolt pad joint bar anchor",
   "rail-rpci":       "rail profile condition rpci wear head",
   "rail-defects":    "rail defect defects failure crack wear damage head joint weld break broken fatigue rcf",
+};
+
+/* ---- Risk matrix (5 x 5). ONE source: the JSEA uses this, and scripts/check.mjs
+   checks the Reference → Risk Matrix page matches it. p = probability (0 Rare … 4 Almost Certain),
+   c = consequence (0 Insignificant … 4 Catastrophic). grid[p][c] = rating.               ---- */
+NP.RISK = {
+  prob: ["Rare", "Unlikely", "Possible", "Likely", "Almost Certain"],
+  probDef: ["Requires unusual chain of events", "Not expected", "May occur", "Occasionally", "Expected"],
+  cons: ["Insignificant", "Minor", "Moderate", "Major", "Catastrophic"],
+  grid: [
+    ["LOW", "LOW", "MED", "HIGH", "HIGH"],
+    ["LOW", "LOW", "MED", "HIGH", "EXT"],
+    ["LOW", "MED", "MED", "EXT", "EXT"],
+    ["MED", "MED", "HIGH", "EXT", "EXT"],
+    ["MED", "HIGH", "HIGH", "EXT", "EXT"],
+  ],
+  words: { LOW: "Low", MED: "Medium", HIGH: "High", EXT: "Extreme" },
+  consPeople: ["First aid; exposure to minor health risk", "Medical treatment; exposure to major health risk", "Lost time; reversible health impact", "Single fatality; loss of quality of life; irreversible health impact", "Multiple fatalities; health impact: fatal"],
+  consEnv: ["On-site; immediately contained", "Off-site; contained with on-site resources", "Off-site; nuisance or breach of license", "Off-site; impact on community or repeated breach", "Off-site; toxic to community/environment"],
+};
+
+/* ---- JSEA (TEST). Lists only; the form is in js/jsea.js. Edit wording here. ---- */
+NP.JSEA = {
+  TEMPLATE: "NavPoint JSEA template v0.1 (TEST)",
+  TEST_BANNER: "TEST: not an approved company record",
+  depts: ["FSE", "Tech", "Supervisor", "Manager", "HSE", "Vendor", "Contractor", "Site rep", "Other"],
+  permits: [
+    ["loto", "Isolation / LOTO"], ["ptw", "Contractor permit to work"], ["lift", "Lift plan"],
+    ["crit", "Critical lift study"], ["height", "Work at heights"], ["hot", "Hot work"], ["cse", "Confined space"],
+  ],
+  statement: "I took part in or reviewed this JSEA, and I understand the hazards and the controls for this work.",
+  tags: ["Eliminate", "Substitute", "Engineer", "Admin", "PPE"],   // hierarchy of controls, strongest first
+  // [group id, group name, [[item id, item text], ...]]  (order agreed Dec 2026)
+  prompts: [
+    ["energy", "Stored energy & isolation", [["e120", "Electrical supply, 120 V and up"], ["hyd", "Hydraulic or pneumatic pressure"], ["unbal", "Unbalanced rotating equipment (drums, kilns, barrels)"], ["spring", "Springs, tensioned belts or chains"], ["block", "Bin, hopper or chute blockage"], ["start", "Unexpected start-up or movement"]]],
+    ["elec", "Electrical", [["live", "Live or nearby live parts, 480 V and up"], ["cap", "Capacitors, drives (VFDs) and other stored charge"], ["temp", "Temporary power, cords, generators"], ["ohl", "Overhead lines"], ["wet", "Wet conditions"]]],
+    ["mach", "Moving machinery", [["pinch", "Pinch and crush points"], ["tangle", "Entanglement (rotating shafts, couplings)"], ["trap", "Entrapment between fixed and moving parts"], ["sharp", "Sharp edges, cutting"]]],
+    ["lift", "Lifting & mobile equipment", [["crane", "Crane or hoist lift"], ["rig", "Rigging and lifting gear"], ["crit", "Critical or tandem lift"], ["susp", "Suspended loads, people under loads"], ["fork", "Forklifts, telehandlers, mobile plant nearby"], ["mine", "Mine & earthmoving equipment (dozers, haul trucks, loaders, graders)"], ["rail", "Rail traffic or railcar movement"]]],
+    ["tools", "Hand & power tools", [["debris", "Flying debris (grinding, cutting, hammering)"], ["grind", "Grinders and cut-off wheels: kickback, wheel burst, wheel rpm rating"], ["torque", "Torque and impact tools: reaction force, pinched hands"], ["hydtq", "Hydraulic torque wrenches and pumps: high pressure, reaction arm"], ["mag", "Mag drills: spin-out, safety strap, magnet loss on power cut"], ["strike", "Striking tools, sledges, drifts"], ["vib", "Vibration"]]],
+    ["height", "Heights & falling objects", [["six", "Work above 6 ft (1.8 m)"], ["ladder", "Ladders, scaffold, aerial lifts"], ["edge", "Open edges, holes, removed grating"], ["drop", "Dropped tools or parts"], ["above", "Work above or below others"]]],
+    ["hot", "Hot work & fire", [["spark", "Welding, cutting, grinding sparks"], ["flam", "Flammable or combustible material nearby"], ["hotsurf", "Hot surfaces, hot material"], ["cyl", "Gas cylinders"], ["watch", "Fire watch needed"]]],
+    ["conf", "Confined & restricted spaces", [["entry", "Confined space entry"], ["air", "Bad air: low oxygen, toxic or flammable gas"], ["engulf", "Engulfment by bulk material"], ["access", "Tight access or a hard way out"], ["rescue", "Rescue plan in place"]]],
+    ["health", "Health & environment", [["noise", "Noise"], ["dust", "Dust, silica"], ["fume", "Fumes, gases"], ["chem", "Chemicals, oils, greases (check SDS)"], ["heat", "Heat or cold stress"], ["weather", "Weather: wind, lightning, ice"], ["light", "Poor lighting"], ["spill", "Spill to ground or water"], ["rad", "Radiation: nuclear level/density gauges, X-ray inspection"]]],
+    ["people", "People & site", [["simops", "Other work nearby (simultaneous operations)"], ["fatigue", "Fatigue, long shifts"], ["travel", "Travel over 12 hours (before or after the shift)"], ["alone", "Working alone"], ["manual", "Manual handling, awkward posture"], ["unfam", "Unfamiliar site or equipment"], ["slip", "Access, slips and trips"], ["comms", "Poor communication (noise, radio dead spots)"], ["water", "Working over or near water"]]],
+  ],
+  // [phase, [activities in job order]]
+  activities: [
+    ["Set up", ["Mobilise & set up", "Barricade & access"]],
+    ["Isolate", ["Isolate & lock out", "Verify zero energy"]],
+    ["Open up", ["Remove guards & covers", "Rig & lift", "Disassemble"]],
+    ["Work", ["Inspect & measure", "Grind, cut or weld", "Drill & tap", "Assemble & torque", "Align & set clearances"]],
+    ["Close", ["Remove locks & restore", "Test run", "Clean up & demobilise"]],
+  ],
 };

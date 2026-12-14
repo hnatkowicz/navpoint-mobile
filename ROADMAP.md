@@ -66,6 +66,48 @@ Clearance holes added in v3.20.0 (ASME B18.2.8 via AmesWeb; inch cross-checked).
 - Must cache photos separately from the app (filenames never change) so app updates stay small; or cache each photo after first view.
 - Strip GPS metadata; check frames for logos, equipment tags, site details.
 
+## Forms → JSEA (TEST build in v3.22.0, Dec 2026)
+
+**Goal:** a usable TEST version soon, to show the safety lead and get buy-in. If it isn't approved, delete it.
+
+**Ground rules**
+- Generic JSEA in our own words. Covers the content a JSEA must have (job description, emergency notes, tools, barricades/isolation/simultaneous work, crew acknowledgement, hazard prompts, job steps, hazards, controls by hierarchy, responsible person). Nothing copied from the company form or procedure: no logo, wording, layout, form number or hazard codes (the company codes aren't used anyway).
+- Every PDF says **"TEST: not an approved company record"**; the Forms tile says "(test)" until approved.
+- The app sends nothing. Submission stays manual, as today.
+- The signed PDF is the only signed record. Editable exports (CSV) are reuse files and carry no signatures.
+
+**Sections** (as built: Job · Permits & job setup · Prompts · Steps · Sign · Review; autosaves)
+1. **Job:** Department (FSE, Tech, Supervisor, Manager, HSE, Vendor, Contractor, Site rep, Other), Site, Date (picker, today), Task / project / activity. Required. Prepared by (name). One **responsible person** for the whole JSEA: "is the preparer" by default (about 95% of the time), or a name.
+2. **Parties:** Prepared by and Reviewed by, each with name, finger signature and time (on the Sign page; the reviewer can sign later).
+3. **Required permits (checkboxes):** Isolation/LOTO, Contractor permit to work, Lift plan, Critical lift study, Work at heights, Hot work, Confined space, plus 3 "Other" lines.
+4. **Job setup:** emergency (muster point, nearest first aid, emergency contact/radio channel, nearest hospital), tools required, barricades yes/no + note, simultaneous work yes/no + who and where.
+5. **Hazard prompts:** 10 groups in this order; ticking a group opens its items (unticking clears them); ticked items become hazard quick picks on every step card.
+   1. Stored energy & isolation: electrical supply 120 V and up; hydraulic or pneumatic pressure; unbalanced rotating equipment (drums, kilns, barrels); springs, tensioned belts or chains; bin, hopper or chute blockage; unexpected start-up or movement.
+   2. Electrical: live or nearby live parts 480 V and up; capacitors, drives (VFDs) and other stored charge; temporary power, cords, generators; overhead lines [Line Voltage Clearance]; wet conditions.
+   3. Moving machinery: pinch and crush points; entanglement (rotating shafts, couplings); entrapment between fixed and moving parts; sharp edges, cutting.
+   4. Lifting & mobile equipment: crane or hoist lift; rigging and lifting gear [Rigging]; critical or tandem lift [Critical Lift Check]; suspended loads, people under loads; forklifts, telehandlers, mobile plant nearby; mine & earthmoving equipment (dozers, haul trucks, loaders, graders); rail traffic or railcar movement.
+   5. Hand & power tools: flying debris (grinding, cutting, hammering); grinders and cut-off wheels (kickback, wheel burst, wheel rpm rating) [Spindle Speed]; torque and impact tools (reaction force, pinched hands); hydraulic torque wrenches and pumps (high pressure, reaction arm); mag drills (spin-out, safety strap, magnet loss on power cut); striking tools, sledges, drifts; vibration.
+   6. Heights & falling objects: work above 6 ft (1.8 m); ladders, scaffold, aerial lifts; open edges, holes, removed grating; dropped tools or parts; work above or below others.
+   7. Hot work & fire: welding, cutting, grinding sparks; flammable or combustible material nearby; hot surfaces, hot material; gas cylinders; fire watch needed.
+   8. Confined & restricted spaces (keep the sub-items: bad air and engulfment also occur outside permit spaces): confined space entry; bad air (low oxygen, toxic or flammable gas); engulfment by bulk material; tight access or a hard way out; rescue plan in place.
+   9. Health & environment: noise; dust, silica; fumes, gases; chemicals, oils, greases (check SDS); heat or cold stress; weather (wind, lightning, ice); poor lighting; spill to ground or water; radiation (nuclear level/density gauges, X-ray inspection).
+   10. People & site: other work nearby (simultaneous operations); fatigue, long shifts; travel over 12 hours (before or after the shift); working alone; manual handling, awkward posture; unfamiliar site or equipment; access, slips and trips; poor communication (noise, radio dead spots); working over or near water.
+6. **Steps:** tap activity chips in order (Set up, Isolate, Open up, Work, Close; plus "Yours" and a Custom box); each tap adds a step card. A card has: number, ↑ ↓ ✕, the activity (editable), an optional detail line, hazard chips (from the ticked prompts, plus "Other hazard"), Initial risk, controls, Residual risk. **No built-in controls:** each control you type (tagged Eliminate / Substitute / Engineer / Admin / PPE) is saved to your own list and offered as a quick pick, most relevant first (shares a hazard, then most used). The PDF prints it as a 6-column table (# · activity · hazards · initial · controls strongest-first · residual), portrait Letter, header row repeated on each page.
+7. **Sign-on:** up to 10 people: name, finger signature, date/time, under the acknowledgement statement.
+8. **Review:** lists what's still needed for the PDF (job fields, one step, preparer name and signature) and what's worth a look (unrated steps, no controls, unsigned crew). Share as PDF, Share CSV, Mark as submitted.
+
+**Risk rating:** the app's own 5×5 matrix (Rare to Almost Certain × Insignificant to Catastrophic; Low, Medium, High, Extreme). "Rate" on a step card slides the matrix up over the JSEA; tap a cell and you're back on the same step with the rating filled in (e.g. HIGH, Likely × Major). Definitions are one tap away. The matrix moves into data.js so the Reference page and the JSEA share one source. The PDF prints the words with the rating.
+- **Pinned for later (not in the TEST):** any note or check on residual risk (e.g. residual still HIGH/EXTREME, or residual rated higher than initial).
+
+**Storage:** autosave on the phone (text in localStorage, signature drawings in IndexedDB). A list of saved JSEAs (typical use 15–35 a year), newest first, with Open, Copy and Delete. Copy keeps the job, permits, setup, prompts, steps and preparer name; date is today; reviewer, crew and signatures start blank. "Mark as submitted" (with a confirm) removes the signature drawings and locks the JSEA; the record keeps who signed and when.
+- **Later:** remove signature drawings automatically after 90 days; search the list by site or task (if the list gets long).
+
+**Outputs:** signed PDF built on the phone by a small built-in PDF writer (Letter; red TEST band and template version on every page; page X of Y; text cleaned to characters the PDF fonts support). CSV for reuse: Forms → JSEA → "Open a shared JSEA" makes a new draft from it (no signatures, crew or dates). List cells in the CSV hold one item per line.
+
+**Limits to tell users:** no backup beyond the PDF/CSV; always use the home-screen icon (Safari tabs keep separate storage); deleting the app deletes its data.
+
+**Next, after feedback on the TEST:** **Changes** (amendments on site, nearly as important), residual-risk notes (pinned above), 90-day signature removal.
+
 ## Forms → Rack & Pinion Survey (step one built in v3.16.0)
 For girth/ring gears on drums turning about a level axis: railcar dumpers, breaker barrels, kilns.
 

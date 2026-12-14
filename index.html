@@ -1739,6 +1739,7 @@
     <nav class="menu" aria-label="Forms">
       <button type="button" data-nav="form-rack"><svg aria-hidden="true"><use href="#rack-icon"></use></svg><span>Rack &amp; Pinion Survey</span></button>
       <button type="button" data-nav="form-rack-open"><svg aria-hidden="true"><use href="#open-icon"></use></svg><span>Open a Shared Survey</span></button>
+      <button type="button" data-nav="form-jsea"><svg aria-hidden="true"><use href="#jsea-icon"></use></svg><span>JSEA <small>(test)</small></span></button>
     </nav>
     <p class="note">Readings stay on this phone until you tap Copy or Share. The app sends nothing.</p>
   </section>
@@ -1837,6 +1838,48 @@
     <button type="button" class="btn" id="rpPrev">◀ Prev</button>
     <span id="rpPageNo"></span>
     <button type="button" class="btn primary" id="rpNext">NEXT ▶</button>
+  </div>
+</template>
+
+<template id="form-jsea" data-title="JSEA (test)">
+  <div id="jsList">
+    <section class="card">
+      <h1>JSEA <small>(test)</small></h1>
+      <p class="rp-flag">Test build: not an approved company form. Use it alongside the approved JSEA, not instead of it, until it's approved.</p>
+      <div class="row"><button type="button" class="btn primary" id="jsNew">New JSEA</button></div>
+      <label class="field"><span>Open a shared JSEA (.csv)</span><input type="file" id="jsImport" accept=".csv,text/csv,text/plain"></label>
+      <div class="error" id="jsListErr"></div>
+    </section>
+    <section class="card">
+      <h2>On this phone</h2>
+      <div id="jsItems"></div>
+      <p class="note">Saved on this phone only. Copy reuses a JSEA for a new day: same job and steps, no signatures. The app sends nothing.</p>
+    </section>
+  </div>
+  <div id="jsEdit" hidden>
+    <section class="card js-top">
+      <div class="js-headrow"><button type="button" class="btn" id="jsBack">‹ All JSEAs</button><span id="jsHead" class="js-head"></span></div>
+      <nav class="js-nav" id="jsNav" aria-label="JSEA sections"></nav>
+    </section>
+    <section class="card" id="jsBody"></section>
+    <div class="row js-pn"><button type="button" class="btn" id="jsPrev">Back</button><button type="button" class="btn primary" id="jsNext">Next</button></div>
+  </div>
+  <div class="js-sheet" id="jsSheet" hidden>
+    <div class="js-sheet-in" role="dialog" aria-modal="true" aria-labelledby="jsSheetT">
+      <div class="js-sheet-h"><strong id="jsSheetT"></strong><button type="button" class="js-ic" id="jsSheetClose" aria-label="Close">✕</button></div>
+      <p class="note">Tap the box that fits: probability up the side, consequence across the top.</p>
+      <div id="jsMatrix"></div>
+      <div class="row"><button type="button" class="btn" id="jsSheetClear">Clear rating</button></div>
+      <details class="rd-words"><summary>Definitions</summary><div id="jsDefs"></div></details>
+    </div>
+  </div>
+  <div class="js-sheet" id="jsPad" hidden>
+    <div class="js-sheet-in" role="dialog" aria-modal="true" aria-labelledby="jsPadT">
+      <div class="js-sheet-h"><strong id="jsPadT"></strong></div>
+      <p class="js-statement"></p>
+      <canvas id="jsPadCanvas" class="js-canvas" aria-label="Signature box"></canvas>
+      <div class="row"><button type="button" class="btn" id="jsPadCancel">Cancel</button><button type="button" class="btn" id="jsPadClear">Clear</button><button type="button" class="btn primary" id="jsPadSave">Save</button></div>
+    </div>
   </div>
 </template>
 
@@ -2233,6 +2276,7 @@
 <script src="js/forms.js"></script>
 <script src="js/threads.js"></script>
 <script src="js/machining.js"></script>
+<script src="js/jsea.js"></script>
 <script src="js/app.js"></script>
 
 <!-- ======================= ICON LIBRARY (SVG sprite) ======================= -->
@@ -3685,6 +3729,7 @@
 
 <symbol id="form-icon" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="19" rx="2" fill="none" stroke="#000" stroke-width="2"/><rect x="8.5" y="1.5" width="7" height="4" rx="1" fill="#000"/><path d="M7.5 10 H16.5 M7.5 14 H16.5 M7.5 18 H13" stroke="#000" stroke-width="1.8"/></symbol>
 <symbol id="rack-icon" viewBox="0 0 24 24"><path d="M1 22 V17 H3 L4 14 H6 L7 17 H9 L10 14 H12 L13 17 H15 L16 14 H18 L19 17 H21 L22 14 H23 V22 Z" fill="#000"/><circle cx="12" cy="7.5" r="5.2" fill="none" stroke="#000" stroke-width="2"/><circle cx="12" cy="7.5" r="1.6" fill="#000"/><path d="M12 12.7 V14.5 M7.6 10.2 L6.2 11.4 M16.4 10.2 L17.8 11.4" stroke="#000" stroke-width="2"/></symbol>
+<symbol id="jsea-icon" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="19" rx="2" fill="none" stroke="#000" stroke-width="2"/><rect x="8.5" y="1.5" width="7" height="4" rx="1" fill="#000"/><path d="M12 8.5 L17 17 H7 Z" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 11.5 V14 M12 15.4 V15.6" stroke="#000" stroke-width="1.8" stroke-linecap="round"/></symbol>
 <symbol id="open-icon" viewBox="0 0 24 24"><path d="M2 6 V20 H20 L23 10 H6 L3 20" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="M2 6 V4 H9 L11 6 H19 V10" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="search-icon" viewBox="0 0 24 24">
   <circle cx="10" cy="10" r="6.5" fill="none" stroke="#000" stroke-width="2.4"/>

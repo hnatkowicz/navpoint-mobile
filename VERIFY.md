@@ -100,3 +100,15 @@ Worth a spot check against a job you already know the answer to.
 | [ ] | Clearance holes: close and free (ASME B18.2.8 close and normal fit) match the chart you trust, e.g. 1/4: 17/64 and 9/32; M12: 13 and 13.5 mm. Metric free holes at M12–M16 are 0.5 mm smaller than ISO 273 | Machining → Tap & Clearance Drills; `NP.CLEAR_IN`, `NP.CLEAR_MM` | |
 | [ ] | 9/16″, M18, M22, M27, M33 show no clearance hole (not in the ASME table): add them if you have a trusted source | `scripts/machining-data.py` | |
 | [ ] | Feed rate: 400 rpm × 4 inserts × 0.004″ = 6.4 in/min; a boring bar at 30 rpm × 0.008″/rev = 0.24 in/min; check one real job against the machine's feed setting | Machining → Spindle Speed → Feed rate | |
+
+## 9. JSEA (test)
+
+| ✓ | Item | Where | Checked |
+|---|------|-------|---------|
+| [ ] | Hazard prompts, activities, permits and departments read right for our work (wording is ours, not the company form's) | `NP.JSEA`, `js/data.js` | |
+| [ ] | The JSEA risk matrix and definitions match Reference → Risk Matrix (the release check compares them) | `NP.RISK`, `js/data.js` | |
+| [ ] | Do one real JSEA on the phone: Share as PDF opens in Mail/Files, prints on Letter, signatures are readable, TEST band on every page | Forms → JSEA (test) | |
+| [ ] | Share CSV, open it on another phone: new draft with the same job and steps, no signatures or crew | Forms → JSEA → Open a shared JSEA | |
+| [ ] | Mark as submitted removes the signature drawings; the PDF made afterwards still shows who signed and when | Review | |
+| [ ] | Use the home-screen icon, not a Safari tab (a Safari tab keeps its own, separate storage) | | |
+| [ ] | Safety lead review: does this cover what our JSEA procedure requires? Record the answer before any use beyond testing | | |

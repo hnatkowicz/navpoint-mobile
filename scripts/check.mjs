@@ -9,10 +9,10 @@ const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 const problems = [];
 
 // Load data.js and tools.js the way the browser would
-const ctx = { window: {}, document: { getElementById: () => null }, console };
+const ctx = { window: {}, document: { getElementById: () => null }, console, atob: (b) => Buffer.from(b, "base64").toString("binary") };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/shapes.js", "js/lib.js", "js/tools.js", "js/forms.js", "js/threads.js", "js/machining.js"]) vm.runInContext(read(f), ctx, { filename: f });
+for (const f of ["js/data.js", "js/shapes.js", "js/lib.js", "js/tools.js", "js/forms.js", "js/threads.js", "js/machining.js", "js/jsea.js"]) vm.runInContext(read(f), ctx, { filename: f });
 const NP = ctx.NP;
 
 // 1. Version in sw.js matches the newest changelog entry
@@ -249,6 +249,76 @@ for (const [kind, m, want] of finds) {
   if (Math.abs(NP.mech.chipLoad(6.4, 400, 4) - 0.004) > 1e-12) problems.push("Feed rate: chip load back-calculation is wrong.");
   const near = M.nearestDrills(0.201, ["fraction", "number", "letter", "metric"]);
   if (near[0].name !== "#7") problems.push("Drill Sizes: 0.201 in should find #7 first.");
+}
+
+// 12. JSEA (test): matrix matches the Reference page, CSV round-trip, PDF builds, required fields
+{
+  const R = NP.RISK, J = NP.jsea, D = NP.JSEA;
+  const page = /<template id="ref-risk"[\s\S]*?<\/template>/.exec(html)?.[0] || "";
+  for (let p = 0; p < 5; p++) {
+    const row = new RegExp(`<tr><th>${R.prob[p]}</th>((?:<td class="r-\\w+">\\w+</td>){5})</tr>`).exec(page);
+    const cells = row ? [...row[1].matchAll(/>(\w+)</g)].map((m) => m[1]) : [];
+    if (cells.join() !== R.grid[p].join()) problems.push(`JSEA: matrix row "${R.prob[p]}" doesn't match the Reference → Risk Matrix page.`);
+  }
+  const flat = page.replace(/<br>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").toLowerCase();
+  for (const t of [...R.probDef, ...R.consPeople.flatMap((x) => x.split("; ")), ...R.consEnv.flatMap((x) => x.split("; "))])
+    if (!flat.includes(t.toLowerCase())) problems.push(`JSEA: definition "${t}" isn't on the Reference → Risk Matrix page.`);
+  const keys = new Set();
+  for (const [g, , items] of D.prompts) for (const [i] of items) { if (keys.has(`${g}.${i}`)) problems.push(`JSEA: prompt ${g}.${i} twice.`); keys.add(`${g}.${i}`); }
+
+  const j = J.blank();
+  Object.assign(j.admin, { dept: "FSE", site: "Mine A, \"North\" pit", date: "2026-12-14", task: "Replace pinion, 1-1/2″ bolts" });
+  j.prep = { name: "Pat Lee", at: Date.UTC(2026, 11, 14, 15, 0) };
+  j.permits = ["loto", "lift"]; j.permitOther = ["Excavation", "", ""];
+  j.setup.muster = "Gate 3"; j.setup.barricades = "yes"; j.setup.simops = "no";
+  j.groups = ["energy", "lift"]; j.prompts = ["energy.e120", "lift.crane", "lift.mine"];
+  const s1 = J.newStep("Isolate & lock out"); s1.hz = ["energy.e120", "x:Wet floor, near drain"]; s1.ri = [3, 3]; s1.rr = [1, 1];
+  s1.ctl = [{ t: "Wear gloves", tag: "PPE" }, { t: "Lock and try", tag: "Engineer" }, { t: "Spotter; radio ch 4", tag: "" }];
+  const s2 = J.newStep("Rig & lift"); s2.detail = "Pinion, ~2 t"; s2.hz = ["lift.crane"]; s2.ri = [2, 4];
+  j.steps = [s1, s2];
+  j.crew = [{ k: "a", name: "Sam O'Neil", at: Date.UTC(2026, 11, 14, 15, 5) }, { k: "b", name: "Jo", at: null }];
+  const csv = J.csv(j);
+  const back = J.fromCsv(csv);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (!same(back.admin, { ...j.admin, date: J.today() })) problems.push("JSEA CSV: job fields don't round-trip.");
+  if (back.prep.name !== "Pat Lee" || back.prep.at) problems.push("JSEA CSV: preparer name should come back unsigned.");
+  if (!same(back.permits, j.permits) || back.permitOther[0] !== "Excavation") problems.push("JSEA CSV: permits don't round-trip.");
+  if (!same(back.setup, j.setup)) problems.push("JSEA CSV: job setup doesn't round-trip.");
+  if (!same(back.prompts, j.prompts) || !same(back.groups.sort(), ["energy", "lift"])) problems.push("JSEA CSV: hazard prompts don't round-trip.");
+  if (!same(back.steps.map(({ id, ...x }) => ({ ...x, ctl: J.sortCtl(x.ctl) })), j.steps.map(({ id, ...x }) => ({ ...x, ctl: J.sortCtl(x.ctl) }))))
+    problems.push("JSEA CSV: steps don't round-trip.");
+  if (back.crew.length) problems.push("JSEA CSV: crew should not come back.");
+  try { J.fromCsv("Rack & Pinion Survey\n"); problems.push("JSEA CSV: should refuse other CSVs."); } catch {}
+
+  if (J.missing(j, { prep: { img: "x" } }).length) problems.push(`JSEA: complete JSEA reports missing: ${J.missing(j, { prep: 1 })}`);
+  const m0 = J.missing(J.blank());
+  for (const w of ["Department", "Site", "Task / project / activity", "Prepared by (name)", "At least one job step", "Prepared by: signature"])
+    if (!m0.includes(w)) problems.push(`JSEA: blank JSEA should be missing "${w}".`);
+  if (J.rating([3, 3]).text !== "EXT (Likely × Major)") problems.push("JSEA: rating text is wrong.");
+  const c = J.copyOf(j);
+  if (c.prep.at || c.crew.length || c.steps.length !== 2 || c.admin.site !== j.admin.site) problems.push("JSEA: Copy should keep the job and steps, drop signatures and crew.");
+
+  // 1x1 white JPEG as a signature
+  const jpg = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=";
+  const big = JSON.parse(JSON.stringify(j));
+  for (let i = 0; i < 25; i++) big.steps.push({ ...s1, id: "x" + i, act: "Step with a much longer activity name " + i });
+  for (const [label, doc, sg] of [["one page", j, { prep: { img: jpg, w: 1, h: 1 }, crew_a: { img: jpg, w: 1, h: 1 } }], ["many pages", big, {}]]) {
+    const bytes = J.pdf(doc, sg, { now: Date.UTC(2026, 11, 14) });
+    const txt = Buffer.from(bytes).toString("latin1");
+    if (!txt.startsWith("%PDF-1.4") || !txt.trimEnd().endsWith("%%EOF")) problems.push(`JSEA PDF (${label}): not a PDF.`);
+    if (/NaN|undefined|null/.test(txt)) problems.push(`JSEA PDF (${label}): has NaN/undefined/null in it.`);
+    const xref = +/startxref\n(\d+)/.exec(txt)[1];
+    if (!txt.slice(xref).startsWith("xref")) problems.push(`JSEA PDF (${label}): cross-reference offset is wrong.`);
+    const offs = txt.slice(xref).split("\n").filter((l) => / n $/.test(l)).map((l) => +l.slice(0, 10));
+    offs.forEach((off, i) => { if (!txt.slice(off).startsWith(`${i + 1} 0 obj`)) problems.push(`JSEA PDF (${label}): object ${i + 1} offset is wrong.`); });
+    const pages = +/\/Count (\d+)/.exec(txt)[1];
+    if (label === "many pages" && pages < 2) problems.push("JSEA PDF: 27 steps should run past one page.");
+    if (!txt.includes(`Page ${pages} of ${pages}`)) problems.push(`JSEA PDF (${label}): page numbers are wrong.`);
+    if (!txt.includes("TEST: not an approved company record")) problems.push(`JSEA PDF (${label}): TEST banner missing.`);
+    if (label === "one page" && !txt.includes("/DCTDecode")) problems.push("JSEA PDF: signature image missing.");
+  }
+  if (J.pdfText(J.pdfText("a — b • c")) !== J.pdfText("a — b • c")) problems.push("JSEA PDF: text cleanup run twice changes dashes or bullets.");
+  if (J.pdfText("1-1/2″ ≥ 3 → ✓ café — ok") !== '1-1/2" >= 3 -> v café \u0097 ok') problems.push(`JSEA PDF: text cleanup is wrong (${J.pdfText("1-1/2″ ≥ 3 → ✓ café — ok")}).`);
 }
 
 if (problems.length) {

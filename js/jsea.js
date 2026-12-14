@@ -1,0 +1,897 @@
+/* =====================================================================
+   Forms → JSEA (TEST)
+   NP.jsea: the logic (data, CSV, PDF writer), no page access, so scripts/check.mjs can test it.
+   NP.tools["form-jsea"]: the screen.
+   Lists (prompts, activities, permits, departments) and the risk matrix are in js/data.js.
+   Saved on this phone: JSEA content in localStorage (small); signature drawings in IndexedDB.
+   ===================================================================== */
+window.NP = window.NP || {};
+
+NP.jsea = {
+  STORE: "np_jsea_v1",
+  LIB: "np_jsea_lib_v1",
+  MAX_CREW: 10,
+
+  uid: () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+  today: () => new Date().toLocaleDateString("en-CA"),   // YYYY-MM-DD
+
+  blank() {
+    const J = NP.jsea;
+    return {
+      id: J.uid(), v: 1, status: "draft", created: Date.now(), updated: Date.now(),
+      admin: { dept: "", site: "", date: J.today(), task: "" },
+      prep: { name: "", at: null }, rev: { name: "", at: null },
+      respIsPrep: true, resp: "",
+      permits: [], permitOther: ["", "", ""],
+      setup: { muster: "", firstAid: "", contact: "", hospital: "", tools: "", barricades: "", barricadeNote: "", simops: "", simopsNote: "" },
+      groups: [], prompts: [],
+      steps: [],
+      crew: [],
+    };
+  },
+  newStep(act) { return { id: NP.jsea.uid(), act: act || "", detail: "", hz: [], ctl: [], ri: null, rr: null }; },
+
+  /* ---------- lookups ---------- */
+  promptMap() {
+    if (this._pm) return this._pm;
+    const m = {};
+    for (const [g, gname, items] of NP.JSEA.prompts) for (const [i, text] of items) m[`${g}.${i}`] = { group: g, gname, text };
+    return (this._pm = m);
+  },
+  /** Hazard key -> words. Free-text hazards are stored as "x:the words". */
+  hazText(k) { return k.startsWith("x:") ? k.slice(2) : (NP.jsea.promptMap()[k] || { text: k }).text; },
+  hazKey(text) {
+    text = String(text).replace(/\s+/g, " ");
+    const m = NP.jsea.promptMap();
+    for (const k in m) if (m[k].text.toLowerCase() === String(text).trim().toLowerCase()) return k;
+    return "x:" + String(text).trim();
+  },
+  rating(r) {
+    if (!r) return null;
+    const R = NP.RISK, code = R.grid[r[0]][r[1]];
+    return { code, word: R.words[code], text: `${code} (${R.prob[r[0]]} × ${R.cons[r[1]]})` };
+  },
+  parseRating(s) {
+    const m = /^(.+?) x (.+?) = /.exec(String(s || ""));
+    if (!m) return null;
+    const p = NP.RISK.prob.indexOf(m[1].trim()), c = NP.RISK.cons.indexOf(m[2].trim());
+    return p >= 0 && c >= 0 ? [p, c] : null;
+  },
+  sortCtl(ctl) {
+    const T = NP.JSEA.tags, rank = (t) => (T.includes(t.tag) ? T.indexOf(t.tag) : T.length);
+    return [...ctl].sort((a, b) => rank(a) - rank(b));
+  },
+  respName(j) { return j.respIsPrep ? j.prep.name : j.resp; },
+  title(j) { return [j.admin.site, j.admin.task].filter(Boolean).join(" · ") || "Untitled JSEA"; },
+  fileBase(j) {
+    const s = (t) => String(t || "").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
+    return ["JSEA", s(j.admin.site), j.admin.date].filter(Boolean).join("_");
+  },
+
+  /** What still has to be filled before the PDF. */
+  missing(j, sigs = {}) {
+    const out = [], a = j.admin;
+    if (!a.dept) out.push("Department");
+    if (!a.site.trim()) out.push("Site");
+    if (!a.date) out.push("Date");
+    if (!a.task.trim()) out.push("Task / project / activity");
+    if (!j.prep.name.trim()) out.push("Prepared by (name)");
+    if (!j.respIsPrep && !j.resp.trim()) out.push("Responsible person");
+    if (!j.steps.length) out.push("At least one job step");
+    j.steps.forEach((s, i) => { if (!s.act.trim()) out.push(`Step ${i + 1}: activity`); });
+    if (!j.prep.at || (j.status !== "submitted" && !sigs.prep)) out.push("Prepared by: signature");
+    return out;
+  },
+  /** Not required, but worth a look before sharing. */
+  warnings(j) {
+    const out = [];
+    j.steps.forEach((s, i) => {
+      if (!s.hz.length) out.push(`Step ${i + 1}: no hazards picked`);
+      if (!s.ctl.length) out.push(`Step ${i + 1}: no controls`);
+      if (!s.ri) out.push(`Step ${i + 1}: initial risk not rated`);
+      if (!s.rr) out.push(`Step ${i + 1}: residual risk not rated`);
+    });
+    if (!j.crew.length) out.push("No one has signed on yet");
+    j.crew.forEach((c, i) => { if (!c.at) out.push(`Crew ${i + 1}${c.name ? ` (${c.name})` : ""}: not signed`); });
+    return out;
+  },
+
+  /** Start a new draft from an old JSEA: same site, task, prompts and steps; new date, no signatures, no crew. */
+  copyOf(old) {
+    const J = NP.jsea, j = J.blank(), src = JSON.parse(JSON.stringify(old));
+    Object.assign(j, {
+      admin: { ...src.admin, date: J.today() },
+      prep: { name: src.prep.name, at: null }, rev: { name: "", at: null },
+      respIsPrep: src.respIsPrep, resp: src.resp,
+      permits: src.permits, permitOther: src.permitOther, setup: src.setup,
+      groups: src.groups, prompts: src.prompts,
+      steps: src.steps.map((s) => ({ ...s, id: J.uid() })),
+    });
+    return j;
+  },
+
+  /** Remember the user's own controls and custom steps for quick picks next time (counted once per pick). */
+  learnCtl(lib, c, hz) {
+    lib.controls = lib.controls || [];
+    const t = String(c.t || "").trim();
+    if (!t) return lib;
+    let e = lib.controls.find((x) => x.t.toLowerCase() === t.toLowerCase());
+    if (!e) lib.controls.push((e = { t, tag: "", n: 0, hz: [] }));
+    e.n++;
+    if (c.tag) e.tag = c.tag;
+    for (const h of hz || []) if (!e.hz.includes(h)) e.hz.push(h);
+    lib.controls = lib.controls.sort((a, b) => b.n - a.n).slice(0, 200);
+    return lib;
+  },
+  learnTag(lib, t, tag) {
+    const e = (lib.controls || []).find((x) => x.t.toLowerCase() === String(t).toLowerCase());
+    if (e && tag) e.tag = tag;
+    return lib;
+  },
+  learnStep(lib, act) {
+    lib.steps = lib.steps || [];
+    const a = String(act || "").trim();
+    if (a && !NP.JSEA.activities.some(([, l]) => l.includes(a)) && !lib.steps.includes(a)) lib.steps = [...lib.steps, a].slice(-40);
+    return lib;
+  },
+  /** Saved controls for a step, most relevant first (shares a hazard, then most used). */
+  suggest(lib, step, n = 8) {
+    const have = new Set(step.ctl.map((c) => c.t.toLowerCase()));
+    return (lib.controls || []).filter((c) => !have.has(c.t.toLowerCase()))
+      .map((c) => ({ ...c, score: c.n + 5 * c.hz.filter((h) => step.hz.includes(h)).length }))
+      .sort((a, b) => b.score - a.score).slice(0, n);
+  },
+
+  /* ---------- CSV (reuse file: no signatures) ---------- */
+  csv(j) {
+    const J = NP.jsea, R = NP.RISK;
+    const q = (x) => { const s = String(x ?? ""); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    const line = (...c) => c.map(q).join(",");
+    const rate = (r) => (r ? `${R.prob[r[0]]} x ${R.cons[r[1]]} = ${R.grid[r[0]][r[1]]}` : "");
+    const yn = (v) => (v === "yes" ? "Yes" : v === "no" ? "No" : "");
+    const s = j.setup, permits = NP.JSEA.permits.filter(([k]) => j.permits.includes(k)).map(([, t]) => t);
+    const L = [
+      "JSEA (NavPoint TEST)",
+      line("Template", NP.JSEA.TEMPLATE),
+      line("Department", j.admin.dept), line("Site", j.admin.site), line("Date", j.admin.date), line("Task", j.admin.task),
+      line("Prepared by", j.prep.name), line("Prepared signed", j.prep.at ? new Date(j.prep.at).toISOString() : ""),
+      line("Reviewed by", j.rev.name), line("Reviewed signed", j.rev.at ? new Date(j.rev.at).toISOString() : ""),
+      line("Responsible person", J.respName(j)), line("Responsible is preparer", j.respIsPrep ? "Yes" : "No"),
+      line("Permits", permits.join("\n")), line("Other permits", j.permitOther.filter((x) => x.trim()).join("\n")),
+      line("Muster point", s.muster), line("First aid", s.firstAid), line("Emergency contact", s.contact), line("Hospital", s.hospital),
+      line("Tools", s.tools), line("Barricades", yn(s.barricades)), line("Barricade note", s.barricadeNote),
+      line("Simultaneous work", yn(s.simops)), line("Simultaneous note", s.simopsNote),
+      line("Hazard prompts", j.prompts.map(J.hazText).join("\n")),
+      "",
+      line("Step", "Activity", "Detail", "Hazards", "Initial risk", "Controls", "Residual risk"),
+    ];
+    j.steps.forEach((st, i) => L.push(line(i + 1, st.act, st.detail, st.hz.map(J.hazText).join("\n"), rate(st.ri),
+      J.sortCtl(st.ctl).map((c) => (c.tag ? `${c.t} [${c.tag}]` : c.t)).join("\n"), rate(st.rr))));
+    L.push("", line("Crew", "Name", "Signed"));
+    j.crew.forEach((c, i) => L.push(line(i + 1, c.name, c.at ? new Date(c.at).toISOString() : "")));
+    return L.join("\r\n") + "\r\n";
+  },
+
+  /** Read a NavPoint JSEA CSV back as a NEW draft (no signatures, today's date, no crew). */
+  fromCsv(text) {
+    const J = NP.jsea, rows = NP.rack.csvRows(String(text || "").replace(/^﻿/, "").trim());
+    if (!rows.length || rows[0][0].trim() !== "JSEA (NavPoint TEST)") throw "That isn't a NavPoint JSEA CSV (the first line should read \"JSEA (NavPoint TEST)\").";
+    const head = {};
+    let i = 1;
+    for (; i < rows.length && rows[i][0] !== "Step"; i++) if (rows[i][0]) head[rows[i][0]] = rows[i][1] ?? "";
+    if ((rows[i] || []).join(",") !== "Step,Activity,Detail,Hazards,Initial risk,Controls,Residual risk")
+      throw "The steps table is missing or changed. Open the CSV exactly as NavPoint shared it.";
+    const j = J.blank(), split = (s) => String(s || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    const yn = (s) => (s === "Yes" ? "yes" : s === "No" ? "no" : "");
+    Object.assign(j.admin, { dept: NP.JSEA.depts.includes(head["Department"]) ? head["Department"] : "", site: head["Site"] || "", task: head["Task"] || "" });
+    j.prep.name = head["Prepared by"] || "";
+    j.respIsPrep = head["Responsible is preparer"] !== "No";
+    if (!j.respIsPrep) j.resp = head["Responsible person"] || "";
+    const pm = split(head["Permits"]);
+    j.permits = NP.JSEA.permits.filter(([, t]) => pm.includes(t)).map(([k]) => k);
+    const po = split(head["Other permits"]);
+    j.permitOther = [0, 1, 2].map((n) => po[n] || "");
+    Object.assign(j.setup, {
+      muster: head["Muster point"] || "", firstAid: head["First aid"] || "", contact: head["Emergency contact"] || "", hospital: head["Hospital"] || "",
+      tools: head["Tools"] || "", barricades: yn(head["Barricades"]), barricadeNote: head["Barricade note"] || "",
+      simops: yn(head["Simultaneous work"]), simopsNote: head["Simultaneous note"] || "",
+    });
+    j.prompts = split(head["Hazard prompts"]).map(J.hazKey).filter((k) => !k.startsWith("x:"));
+    j.groups = [...new Set(j.prompts.map((k) => k.split(".")[0]))];
+    for (i++; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r[0] && !r[1]) break;
+      const st = J.newStep(r[1] || "");
+      st.detail = r[2] || "";
+      st.hz = split(r[3]).map(J.hazKey);
+      st.ri = J.parseRating(r[4]); st.rr = J.parseRating(r[6]);
+      st.ctl = split(r[5]).map((c) => {
+        const m = /^(.*) \[(\w+)\]$/.exec(c);
+        return m && NP.JSEA.tags.includes(m[2]) ? { t: m[1], tag: m[2] } : { t: c, tag: "" };
+      });
+      j.steps.push(st);
+    }
+    return j;
+  },
+
+  /* ---------- PDF (US Letter, built on the phone) ---------- */
+  /** Characters the PDF's built-in fonts (WinAnsi) can't show are swapped for plain ones. */
+  pdfText(s) {
+    const W = { "€": 128, "‚": 130, "„": 132, "…": 133, "•": 149, "–": 150, "—": 151, "‘": 145, "’": 146, "“": 147, "”": 148, "™": 153 };
+    const swap = { "″": '"', "′": "'", "≥": ">=", "≤": "<=", "→": "->", "←": "<-", "✓": "v", "−": "-", "×": "x" };
+    let out = "";
+    for (const ch of String(s ?? "").normalize("NFC")) {
+      const c = ch.codePointAt(0);
+      if (swap[ch]) out += swap[ch];
+      else if (W[ch]) out += String.fromCharCode(W[ch]);
+      else if (Object.values(W).includes(c)) out += ch;   // already converted (safe to run twice)
+      else if (c === 9 || c === 10) out += " ";
+      else if ((c >= 32 && c < 127) || (c >= 160 && c <= 255)) out += ch === "×" ? "x" : ch;
+      else if (c >= 0x1F000) out += "";
+      else out += "?";
+    }
+    return out;
+  },
+
+  pdf(j, sigs = {}, opt = {}) {
+    const J = NP.jsea, R = NP.RISK, PW = 612, PH = 792, M = 36, CW = PW - 2 * M, TOP = 92, BOT = 750;
+    const measure = opt.measure || ((t, size, bold) => t.length * size * (bold ? 0.56 : 0.5));
+    const pages = [];
+    let ops = [], y = TOP;
+    const images = [];   // {name, bytes, w, h}
+    const fmt = (n) => (Math.round(n * 100) / 100).toString();
+    const esc = (t) => J.pdfText(t).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+    const rgb = (hex) => [1, 3, 5].map((i) => fmt(parseInt(hex.slice(i, i + 2), 16) / 255)).join(" ");
+    const text = (x, yy, t, size = 9, bold = false, color = "#000000") => {
+      ops.push(`BT /${bold ? "F2" : "F1"} ${size} Tf ${rgb(color)} rg ${fmt(x)} ${fmt(PH - yy)} Td (${esc(t)}) Tj ET`);
+    };
+    const rect = (x, yy, w, h, fill, stroke) => {
+      if (fill) ops.push(`${rgb(fill)} rg ${fmt(x)} ${fmt(PH - yy - h)} ${fmt(w)} ${fmt(h)} re f`);
+      if (stroke) ops.push(`0.6 w ${rgb(stroke)} RG ${fmt(x)} ${fmt(PH - yy - h)} ${fmt(w)} ${fmt(h)} re S`);
+    };
+    const wrap = (t, width, size, bold) => {
+      const out = [];
+      for (const para of String(t ?? "").split("\n")) {
+        let cur = "";
+        for (let word of J.pdfText(para).split(" ")) {
+          while (measure(word, size, bold) > width && word.length > 1) {   // very long word: break it
+            let k = word.length;
+            while (k > 1 && measure(word.slice(0, k), size, bold) > width) k--;
+            if (cur) { out.push(cur); cur = ""; }
+            out.push(word.slice(0, k)); word = word.slice(k);
+          }
+          const tryLine = cur ? cur + " " + word : word;
+          if (measure(tryLine, size, bold) <= width) cur = tryLine;
+          else { if (cur) out.push(cur); cur = word; }
+        }
+        out.push(cur);
+      }
+      return out;
+    };
+    const image = (key, x, yy, maxW, maxH) => {
+      const s = sigs[key];
+      if (!s || !s.img) return false;
+      let im = images.find((i) => i.key === key);
+      if (!im) {
+        const b64 = s.img.split(",")[1] || "";
+        const bin = typeof atob === "function" ? atob(b64) : Buffer.from(b64, "base64").toString("binary");
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        images.push((im = { key, name: `Im${images.length + 1}`, bytes, w: s.w, h: s.h }));
+      }
+      const sc = Math.min(maxW / im.w, maxH / im.h), w = im.w * sc, h = im.h * sc;
+      ops.push(`q ${fmt(w)} 0 0 ${fmt(h)} ${fmt(x)} ${fmt(PH - yy - h)} cm /${im.name} Do Q`);
+      return true;
+    };
+    const newPage = () => { pages.push(ops); ops = []; y = TOP; };
+    const need = (h) => { if (y + h > BOT) newPage(); };
+    const when = (t) => (t ? new Date(t).toLocaleString("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "");
+    const section = (t) => { need(40); y += 6; rect(M, y, CW, 15, "#e4e4e4"); text(M + 5, y + 11, t, 10, true); y += 21; };
+    const kv = (x, w, label, value) => {   // label above, value wrapped below; returns height
+      text(x, y + 7, label, 7, true, "#555555");
+      const lines = wrap(value || "—", w, 9, false);
+      lines.forEach((l, i) => text(x, y + 18 + i * 11, l, 9));
+      return 12 + lines.length * 11;
+    };
+    const row = (cells) => {   // [[label, value, widthFraction], ...] side by side
+      const hs = [];
+      let x = M;
+      const heights = cells.map(([, v, f]) => 12 + wrap(v || "—", CW * f - 8, 9, false).length * 11);
+      need(Math.max(...heights) + 4);
+      for (const [l, v, f] of cells) { hs.push(kv(x, CW * f - 8, l, v)); x += CW * f; }
+      y += Math.max(...hs) + 4;
+    };
+    const box = (x, yy, on) => {
+      rect(x, yy, 8, 8, null, "#000000");
+      if (on) ops.push(`0.9 w 0 0 0 RG ${fmt(x + 1.5)} ${fmt(PH - yy - 1.5)} m ${fmt(x + 6.5)} ${fmt(PH - yy - 6.5)} l S ${fmt(x + 6.5)} ${fmt(PH - yy - 1.5)} m ${fmt(x + 1.5)} ${fmt(PH - yy - 6.5)} l S`);
+    };
+    const yn = (v) => (v === "yes" ? "Yes" : v === "no" ? "No" : "—");
+    const riskColor = { LOW: "#90ee90", MED: "#ffffe0", HIGH: "#ffd580", EXT: "#ffcccb" };
+
+    // ---- Admin
+    section("1. Job");
+    row([["Department", j.admin.dept, 0.25], ["Site", j.admin.site, 0.45], ["Date", j.admin.date, 0.3]]);
+    row([["Task / project / activity", j.admin.task, 1]]);
+    // ---- Parties
+    section("2. Parties");
+    const party = (label, p, key) => {
+      need(46);
+      text(M, y + 7, label, 7, true, "#555555");
+      text(M, y + 20, p.name || "—", 10);
+      const drew = image(key, M + 200, y, 150, 36);
+      if (!drew && p.at) text(M + 200, y + 20, "Signed (drawing removed after submission)", 8, false, "#555555");
+      if (!drew && !p.at) text(M + 200, y + 20, "Not signed", 8, false, "#555555");
+      text(M + 380, y + 7, "Signed", 7, true, "#555555");
+      text(M + 380, y + 20, when(p.at) || "—", 9);
+      ops.push(`0.4 w 0.7 0.7 0.7 RG ${M} ${fmt(PH - y - 40)} m ${M + CW} ${fmt(PH - y - 40)} l S`);
+      y += 44;
+    };
+    party("Prepared by", j.prep, "prep");
+    party("Reviewed by", j.rev, "rev");
+    row([["Responsible person", J.respName(j) + (j.respIsPrep ? " (the preparer)" : ""), 1]]);
+    // ---- Permits
+    section("3. Required permits");
+    const pl = [...NP.JSEA.permits.map(([k, t]) => [t, j.permits.includes(k)]), ...j.permitOther.filter((x) => x.trim()).map((t) => [t, true])];
+    for (let i = 0; i < pl.length; i += 2) {
+      need(14);
+      for (let c = 0; c < 2 && i + c < pl.length; c++) {
+        const x = M + c * (CW / 2);
+        box(x, y, pl[i + c][1]); text(x + 13, y + 7.5, pl[i + c][0], 9);
+      }
+      y += 14;
+    }
+    // ---- Job setup
+    section("4. Job setup");
+    row([["Muster point", j.setup.muster, 0.5], ["Nearest first aid", j.setup.firstAid, 0.5]]);
+    row([["Emergency contact / radio channel", j.setup.contact, 0.5], ["Nearest hospital", j.setup.hospital, 0.5]]);
+    row([["Tools required", j.setup.tools, 1]]);
+    row([["Barricades", `${yn(j.setup.barricades)}${j.setup.barricadeNote ? ": " + j.setup.barricadeNote : ""}`, 0.5],
+         ["Simultaneous work nearby", `${yn(j.setup.simops)}${j.setup.simopsNote ? ": " + j.setup.simopsNote : ""}`, 0.5]]);
+    // ---- Hazard prompts
+    section("5. Hazard prompts considered");
+    const byGroup = NP.JSEA.prompts.map(([g, gname, items]) => [gname, items.filter(([i]) => j.prompts.includes(`${g}.${i}`)).map(([, t]) => t)]).filter(([, t]) => t.length);
+    if (!byGroup.length) { need(14); text(M, y + 9, "None ticked.", 9); y += 14; }
+    for (const [gname, items] of byGroup) {
+      const lines = wrap(items.join("; "), CW - 150, 8.5, false);
+      need(lines.length * 10.5 + 4);
+      text(M, y + 8, gname, 8.5, true);
+      lines.forEach((l, i) => text(M + 150, y + 8 + i * 10.5, l, 8.5));
+      y += lines.length * 10.5 + 4;
+    }
+    // ---- Steps table
+    section("6. Job steps");
+    const cols = [["#", 18], ["Key activity", 104], ["Hazards", 124], ["Initial risk", 60], ["Control measures", 174], ["Residual risk", 60]];
+    const head = () => {
+      let x = M;
+      rect(M, y, CW, 14, "#d0d0d0", "#000000");
+      for (const [t, w] of cols) { text(x + 3, y + 10, t, 7.5, true); x += w; }
+      y += 14;
+    };
+    if (!j.steps.length) { need(14); text(M, y + 9, "No steps.", 9); y += 14; } else { need(40); head(); }
+    j.steps.forEach((s, n) => {
+      const cells = [
+        [String(n + 1)],
+        wrap(s.act + (s.detail ? ` — ${s.detail}` : ""), cols[1][1] - 6, 8, false),
+        s.hz.flatMap((h) => wrap("• " + J.hazText(h), cols[2][1] - 6, 8, false)),
+        null,
+        J.sortCtl(s.ctl).flatMap((c) => wrap("• " + c.t + (c.tag ? ` [${c.tag}]` : ""), cols[4][1] - 6, 8, false)),
+        null,
+      ];
+      const rl = (r) => (r ? wrap(`${R.prob[r[0]]} × ${R.cons[r[1]]}`, cols[3][1] - 6, 7, false).length + 1 : 1);
+      const h = Math.max(...cells.map((c) => (c ? c.length : 0)), rl(s.ri), rl(s.rr)) * 10 + 6;
+      if (y + h > BOT) { newPage(); head(); }
+      let x = M;
+      cols.forEach(([, w], ci) => {
+        const r = ci === 3 ? s.ri : ci === 5 ? s.rr : undefined;
+        if (r !== undefined) {
+          const rt = J.rating(r);
+          rect(x, y, w, h, rt ? riskColor[rt.code] : null, "#000000");
+          if (rt) {
+            text(x + 3, y + 10, rt.code, 8, true);
+            wrap(`${R.prob[r[0]]} × ${R.cons[r[1]]}`, w - 6, 7, false).forEach((l, i) => text(x + 3, y + 20 + i * 9, l, 7));
+          } else text(x + 3, y + 10, "—", 8);
+        } else {
+          rect(x, y, w, h, null, "#000000");
+          (cells[ci] || []).forEach((l, i) => text(x + 3, y + 10 + i * 10, l, 8));
+        }
+        x += w;
+      });
+      y += h;
+    });
+    // ---- Sign-on
+    const st = wrap(NP.JSEA.statement, CW, 9, false);
+    need(40 + st.length * 11 + 6 + 44);   // keep the heading, statement and first name together
+    section("7. Crew sign-on");
+    st.forEach((l, i) => text(M, y + 9 + i * 11, l, 9, false, "#333333"));
+    y += st.length * 11 + 6;
+    if (!j.crew.length) { need(14); text(M, y + 9, "No one has signed on.", 9); y += 14; }
+    j.crew.forEach((c, i) => {
+      need(44);
+      rect(M, y, CW, 40, null, "#999999");
+      text(M + 5, y + 14, `${i + 1}. ${c.name || "—"}`, 10);
+      const drew = image("crew_" + c.k, M + 210, y + 2, 170, 36);
+      if (!drew) text(M + 210, y + 22, c.at ? "Signed (drawing removed after submission)" : "Not signed", 8, false, "#555555");
+      text(M + 400, y + 14, "Signed", 7, true, "#555555");
+      text(M + 400, y + 27, when(c.at) || "—", 9);
+      y += 42;
+    });
+    pages.push(ops);
+
+    // ---- page frame (title, TEST band, footer) with page numbers
+    const now = when(opt.now || Date.now()), N = pages.length;
+    const framed = pages.map((p, i) => {
+      ops = [];
+      text(M, 44, "Job Safety & Environmental Analysis (JSEA)", 14, true);
+      text(M + CW, 44, "", 9);
+      text(M, 58, J.title(j), 9, false, "#333333");
+      rect(M, 66, CW, 16, "#c0392b");
+      text(M + 6, 77.5, NP.JSEA.TEST_BANNER, 9.5, true, "#ffffff");
+      text(M, 770, `${NP.JSEA.TEMPLATE} · generated ${now}`, 7.5, false, "#555555");
+      const pg = `Page ${i + 1} of ${N}`;
+      text(M + CW - measure(pg, 7.5, false), 770, pg, 7.5, false, "#555555");
+      return ops.concat(p).join("\n");
+    });
+
+    // ---- write the file
+    const enc = (s) => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; return b; };
+    const parts = [], offsets = [];
+    let len = 0;
+    const put = (x) => { const b = typeof x === "string" ? enc(x) : x; parts.push(b); len += b.length; };
+    const obj = (n, body) => { offsets[n] = len; put(`${n} 0 obj\n`); (Array.isArray(body) ? body : [body]).forEach(put); put("\nendobj\n"); };
+    put("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+    const imgBase = 5, pageBase = imgBase + images.length;
+    const xobj = images.length ? `/XObject << ${images.map((im, i) => `/${im.name} ${imgBase + i} 0 R`).join(" ")} >>` : "";
+    const res = `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> ${xobj} >>`;
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, `<< /Type /Pages /Count ${N} /Kids [${framed.map((_, i) => `${pageBase + i * 2} 0 R`).join(" ")}] >>`);
+    obj(3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+    obj(4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+    images.forEach((im, i) => obj(imgBase + i, [`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`, im.bytes, "\nendstream"]));
+    framed.forEach((content, i) => {
+      obj(pageBase + i * 2, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] ${res} /Contents ${pageBase + i * 2 + 1} 0 R >>`);
+      obj(pageBase + i * 2 + 1, [`<< /Length ${content.length} >>\nstream\n`, content, "\nendstream"]);
+    });
+    const count = pageBase + N * 2, xref = len;
+    let x = `xref\n0 ${count}\n0000000000 65535 f \n`;
+    for (let n = 1; n < count; n++) x += String(offsets[n]).padStart(10, "0") + " 00000 n \n";
+    put(x + `trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    const out = new Uint8Array(len);
+    let o = 0;
+    for (const b of parts) { out.set(b, o); o += b.length; }
+    return out;
+  },
+};
+
+/* ---------- signature store (IndexedDB; falls back to memory if the browser blocks it) ---------- */
+NP.jseaSigs = (() => {
+  const mem = {};
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((ok) => {
+    try {
+      const r = indexedDB.open("navpoint", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("jsea_sigs", { keyPath: "id" });
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => ok(null);
+    } catch { ok(null); }
+  }));
+  const tx = async (mode, fn) => {
+    const d = await db();
+    if (!d) return fn(null);
+    return new Promise((ok) => {
+      const t = d.transaction("jsea_sigs", mode), st = t.objectStore("jsea_sigs");
+      const r = fn(st);
+      t.oncomplete = () => ok(r && "result" in r ? r.result : undefined);
+      t.onerror = () => ok(undefined);
+    });
+  };
+  return {
+    async get(id) { const r = await tx("readonly", (st) => (st ? st.get(id) : null)); return (r && r.sigs) || mem[id] || {}; },
+    async put(id, sigs) { mem[id] = sigs; await tx("readwrite", (st) => st && st.put({ id, sigs })); },
+    async del(id) { delete mem[id]; await tx("readwrite", (st) => st && st.delete(id)); },
+  };
+})();
+
+/* ------------------------------------------------------------------ */
+NP.tools["form-jsea"] = function () {
+  const J = NP.jsea, D = NP.JSEA, R = NP.RISK, $ = NP.$;
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+  let all = load(J.STORE, { list: [] }).list;
+  let lib = load(J.LIB, { controls: [], steps: [] });
+  let cur = null, sigs = {}, panel = "admin";
+  const PANELS = [["admin", "Job"], ["permits", "Permits"], ["prompts", "Prompts"], ["steps", "Steps"], ["sign", "Sign"], ["review", "Review"]];
+
+  const saveAll = () => { try { localStorage.setItem(J.STORE, JSON.stringify({ list: all })); } catch {} };
+  const saveLib = () => { try { localStorage.setItem(J.LIB, JSON.stringify(lib)); } catch {} if (typeof refreshSugs === "function" && panel === "steps") refreshSugs(); };
+  let tmr = null;
+  const touch = () => { if (!cur) return; cur.updated = Date.now(); clearTimeout(tmr); tmr = setTimeout(saveAll, 300); };
+  const show = (which) => { $("jsList").hidden = which !== "list"; $("jsEdit").hidden = which !== "edit"; };
+
+  /* ---------- list ---------- */
+  function renderList() {
+    show("list");
+    const box = $("jsItems");
+    all.sort((a, b) => b.updated - a.updated);
+    if (!all.length) { box.innerHTML = '<p class="note">No JSEAs on this phone yet.</p>'; return; }
+    box.innerHTML = all.map((j) => `
+      <div class="js-item" data-id="${j.id}">
+        <div class="js-item-t">${esc(J.title(j))}</div>
+        <div class="js-item-s">${esc(j.admin.date || "")} · ${esc(j.admin.dept || "—")} · <span class="js-st js-st-${j.status}">${j.status === "submitted" ? "Submitted" : j.prep.at ? "Signed" : "Draft"}</span></div>
+        <div class="row">
+          <button type="button" class="btn" data-act="open">Open</button>
+          <button type="button" class="btn" data-act="copy">Copy</button>
+          <button type="button" class="btn" data-act="del">Delete</button>
+        </div>
+      </div>`).join("");
+  }
+  $("jsItems").onclick = async (e) => {
+    const b = e.target.closest("button[data-act]");
+    if (!b) return;
+    const j = all.find((x) => x.id === b.closest(".js-item").dataset.id);
+    if (b.dataset.act === "open") open(j, j.status === "submitted" ? "review" : "admin");
+    if (b.dataset.act === "copy") { const c = J.copyOf(j); all.push(c); saveAll(); open(c, "admin"); }
+    if (b.dataset.act === "del" && confirm(`Delete "${J.title(j)}" from this phone? This can't be undone.`)) {
+      all = all.filter((x) => x !== j); saveAll(); await NP.jseaSigs.del(j.id); renderList();
+    }
+  };
+  $("jsNew").onclick = () => { const j = J.blank(); all.push(j); saveAll(); open(j, "admin"); };
+  $("jsImport").onchange = async () => {
+    const f = $("jsImport").files[0];
+    $("jsListErr").textContent = "";
+    if (!f) return;
+    try {
+      if (f.size > 1e6) throw "That file is too big to be a JSEA.";
+      const j = J.fromCsv(await f.text()); all.push(j); saveAll(); open(j, "admin");
+    } catch (msg) { $("jsListErr").textContent = String(msg); }
+    $("jsImport").value = "";
+  };
+
+  async function open(j, p) {
+    cur = j; sigs = await NP.jseaSigs.get(j.id); panel = p;
+    show("edit"); renderPanel();
+  }
+
+  /* ---------- editor ---------- */
+  function renderNav() {
+    const ro = cur.status === "submitted";
+    $("jsNav").innerHTML = PANELS.map(([k, t], i) => `<button type="button" data-p="${k}" class="${k === panel ? "on" : ""}" ${ro && k !== "review" ? "disabled" : ""}>${i + 1}. ${t}</button>`).join("");
+    $("jsHead").textContent = J.title(cur);
+    const i = PANELS.findIndex(([k]) => k === panel);
+    $("jsPrev").disabled = i === 0 || ro;
+    $("jsNext").textContent = i === PANELS.length - 1 ? "Done" : `Next: ${PANELS[i + 1][1]}`;
+  }
+  $("jsNav").onclick = (e) => { const b = e.target.closest("button[data-p]"); if (b) { panel = b.dataset.p; renderPanel(); } };
+  $("jsPrev").onclick = () => { const i = PANELS.findIndex(([k]) => k === panel); if (i > 0) { panel = PANELS[i - 1][0]; renderPanel(); } };
+  $("jsNext").onclick = () => {
+    const i = PANELS.findIndex(([k]) => k === panel);
+    if (i < PANELS.length - 1) { panel = PANELS[i + 1][0]; renderPanel(); } else { saveAll(); renderList(); }
+  };
+  $("jsBack").onclick = () => { saveAll(); renderList(); };
+
+  const field = (label, path, opts = {}) => {
+    const v = path.split(".").reduce((o, k) => o[k], cur);
+    if (opts.select) return `<label class="field"><span>${label}</span><select data-f="${path}"><option value="">Choose…</option>${opts.select.map((o) => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`;
+    if (opts.area) return `<label class="field"><span>${label}</span><textarea data-f="${path}" rows="${opts.area}" placeholder="${esc(opts.ph || "")}">${esc(v)}</textarea></label>`;
+    return `<label class="field"><span>${label}</span><input data-f="${path}" type="${opts.type || "text"}" autocomplete="off" value="${esc(v)}" placeholder="${esc(opts.ph || "")}"></label>`;
+  };
+  const yesNo = (label, path) => {
+    const v = path.split(".").reduce((o, k) => o[k], cur);
+    return `<div class="row"><strong class="lbl">${label}</strong>${["yes", "no"].map((o) => `<label class="check"><input type="radio" name="${path}" data-f="${path}" value="${o}"${v === o ? " checked" : ""}> ${o === "yes" ? "Yes" : "No"}</label>`).join("")}</div>`;
+  };
+  const setPath = (path, val) => { const ks = path.split("."); let o = cur; ks.slice(0, -1).forEach((k) => (o = o[k])); o[ks[ks.length - 1]] = val; };
+  $("jsBody").addEventListener("input", (e) => {
+    const el = e.target.closest("[data-f]");
+    if (!el) return;
+    setPath(el.dataset.f, el.type === "checkbox" ? el.checked : el.value);
+    if (el.dataset.f === "admin.site" || el.dataset.f === "admin.task") $("jsHead").textContent = J.title(cur);
+    if (el.dataset.f === "respIsPrep") renderPanel();
+    touch();
+  });
+  $("jsBody").addEventListener("change", (e) => {   // radios and selects
+    const el = e.target.closest("[data-f]");
+    if (el && (el.type === "radio" || el.tagName === "SELECT")) { setPath(el.dataset.f, el.value); touch(); }
+  });
+
+  function renderPanel() {
+    renderNav();
+    const b = $("jsBody");
+    window.scrollTo(0, 0);
+    if (panel === "admin") {
+      b.innerHTML = `<h2>Job</h2>
+        ${field("Department", "admin.dept", { select: D.depts })}
+        ${field("Site", "admin.site", { ph: "e.g., North plant, dumper 2" })}
+        ${field("Date", "admin.date", { type: "date" })}
+        ${field("Task / project / activity", "admin.task", { ph: "e.g., Replace drive pinion" })}
+        <h2>People</h2>
+        ${field("Prepared by", "prep.name", { ph: "Your name" })}
+        <label class="check"><input type="checkbox" data-f="respIsPrep"${cur.respIsPrep ? " checked" : ""}> Responsible person is the preparer</label>
+        ${cur.respIsPrep ? "" : field("Responsible person", "resp", { ph: "Name" })}
+        <p class="note">Signatures are on the Sign page. The reviewer signs there too.</p>`;
+    }
+    if (panel === "permits") {
+      b.innerHTML = `<h2>Required permits</h2>
+        <div class="js-checks">${D.permits.map(([k, t]) => `<label class="check"><input type="checkbox" data-permit="${k}"${cur.permits.includes(k) ? " checked" : ""}> ${esc(t)}</label>`).join("")}</div>
+        ${[0, 1, 2].map((i) => field(`Other permit ${i + 1}`, `permitOther.${i}`, { ph: "optional" })).join("")}
+        <h2>Job setup</h2>
+        <h3>Emergency</h3>
+        ${field("Muster point", "setup.muster")}
+        ${field("Nearest first aid", "setup.firstAid")}
+        ${field("Emergency contact / radio channel", "setup.contact")}
+        ${field("Nearest hospital", "setup.hospital")}
+        ${field("Tools required", "setup.tools", { area: 3, ph: "e.g., 3/4 in torque wrench, 2 t chain hoist, mag drill" })}
+        ${yesNo("Barricades:", "setup.barricades")}
+        ${field("Barricade note", "setup.barricadeNote", { ph: "optional: where, what type" })}
+        ${yesNo("Simultaneous work:", "setup.simops")}
+        ${field("Who and where", "setup.simopsNote", { ph: "optional" })}`;
+      b.querySelectorAll("[data-permit]").forEach((el) => (el.onchange = () => {
+        cur.permits = el.checked ? [...new Set([...cur.permits, el.dataset.permit])] : cur.permits.filter((k) => k !== el.dataset.permit);
+        touch();
+      }));
+    }
+    if (panel === "prompts") renderPrompts();
+    if (panel === "steps") renderSteps();
+    if (panel === "sign") renderSign();
+    if (panel === "review") renderReview();
+  }
+
+  /* ---------- prompts ---------- */
+  function renderPrompts() {
+    const b = $("jsBody");
+    b.innerHTML = `<h2>Hazard prompts</h2><p class="note">Tick a group to see its items, then tick what applies to this job. Ticked items become quick picks on the steps.</p>` +
+      D.prompts.map(([g, gname, items]) => {
+        const openG = cur.groups.includes(g), n = items.filter(([i]) => cur.prompts.includes(`${g}.${i}`)).length;
+        return `<div class="js-group${openG ? " open" : ""}">
+          <label class="check js-gname"><input type="checkbox" data-g="${g}"${openG ? " checked" : ""}> ${esc(gname)}${n ? ` <span class="js-n">${n}</span>` : ""}</label>
+          ${openG ? `<div class="js-items">${items.map(([i, t]) => `<label class="check"><input type="checkbox" data-k="${g}.${i}"${cur.prompts.includes(`${g}.${i}`) ? " checked" : ""}> ${esc(t)}</label>`).join("")}</div>` : ""}
+        </div>`;
+      }).join("") + `<div class="row"><button type="button" class="btn primary" id="jsToSteps">Next: build the steps</button></div>`;
+    b.querySelectorAll("[data-g]").forEach((el) => (el.onchange = () => {
+      const g = el.dataset.g;
+      if (el.checked) cur.groups.push(g);
+      else {
+        const ticked = cur.prompts.filter((k) => k.startsWith(g + "."));
+        if (ticked.length && !confirm("Close this group and untick its items?")) { el.checked = true; return; }
+        cur.groups = cur.groups.filter((x) => x !== g); cur.prompts = cur.prompts.filter((k) => !k.startsWith(g + "."));
+      }
+      touch(); renderPrompts();
+    }));
+    b.querySelectorAll("[data-k]").forEach((el) => (el.onchange = () => {
+      const k = el.dataset.k;
+      cur.prompts = el.checked ? [...cur.prompts, k] : cur.prompts.filter((x) => x !== k);
+      touch(); renderPrompts();
+    }));
+    $("jsToSteps").onclick = () => { panel = "steps"; renderPanel(); };
+  }
+
+  /* ---------- steps ---------- */
+  const riskChip = (r) => { const t = J.rating(r); return t ? `<span class="js-risk r-${t.code.toLowerCase()}">${t.code}</span> <span class="js-rw">${esc(R.prob[r[0]])} × ${esc(R.cons[r[1]])}</span>` : "Rate"; };
+  function renderSteps() {
+    const b = $("jsBody");
+    const chips = (list) => list.map((a) => `<button type="button" class="js-chip" data-add="${esc(a)}">${esc(a)}</button>`).join("");
+    b.innerHTML = `<h2>Add steps</h2><p class="note">Tap activities in the order they'll happen. Each tap adds a step below.</p>
+      ${D.activities.map(([ph, acts]) => `<div class="js-phase"><strong>${esc(ph)}</strong><div class="js-chips">${chips(acts)}</div></div>`).join("")}
+      ${lib.steps.length ? `<div class="js-phase"><strong>Yours</strong><div class="js-chips">${chips(lib.steps)}</div></div>` : ""}
+      <div class="js-add"><input id="jsCustom" autocomplete="off" placeholder="Custom step"><button type="button" class="btn" id="jsCustomAdd">Add</button></div>
+      <h2>Steps (${cur.steps.length})</h2>
+      <div id="jsSteps">${cur.steps.map(stepCard).join("") || '<p class="note">No steps yet.</p>'}</div>`;
+    b.querySelectorAll("[data-add]").forEach((el) => (el.onclick = () => addStep(el.dataset.add)));
+    $("jsCustomAdd").onclick = () => { const v = $("jsCustom").value.trim(); if (v) { J.learnStep(lib, v); saveLib(); addStep(v); } };
+    NP.onEnter([$("jsCustom")], () => $("jsCustomAdd").click());
+  }
+  function addStep(act) {
+    cur.steps.push(J.newStep(act)); touch(); renderSteps();
+    const cards = $("jsSteps").querySelectorAll(".js-card");
+    cards[cards.length - 1].scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+  const sugHtml = (s) => J.suggest(lib, s).map((c) => `<button type="button" class="js-chip js-sug" data-ctl="${esc(c.t)}" data-tag="${esc(c.tag)}">+ ${esc(c.t)}</button>`).join("");
+  const refreshSugs = () => {
+    if (!$("jsSteps")) return;
+    $("jsSteps").querySelectorAll(".js-card").forEach((el) => { const st = cur.steps.find((x) => x.id === el.dataset.s); if (st) el.querySelector(".js-sugs").innerHTML = sugHtml(st); });
+  };
+  function stepCard(s, n) {
+    const picks = [...new Set([...cur.prompts, ...s.hz])];
+    const tagSel = (v, attr) => `<select ${attr}><option value="">Type…</option>${D.tags.map((t) => `<option${t === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+    return `<div class="js-card" data-s="${s.id}">
+      <div class="js-card-h"><span class="js-num">${n + 1}</span><input data-sf="act" value="${esc(s.act)}" autocomplete="off" aria-label="Activity">
+        <button type="button" class="js-ic" data-op="up" aria-label="Move up"${n === 0 ? " disabled" : ""}>↑</button>
+        <button type="button" class="js-ic" data-op="down" aria-label="Move down"${n === cur.steps.length - 1 ? " disabled" : ""}>↓</button>
+        <button type="button" class="js-ic" data-op="del" aria-label="Delete step">✕</button></div>
+      <input data-sf="detail" value="${esc(s.detail)}" autocomplete="off" placeholder="Detail (optional): which part, where">
+      <div class="js-lbl">Hazards</div>
+      <div class="js-chips">${picks.map((k) => `<button type="button" class="js-chip${s.hz.includes(k) ? " on" : ""}" data-hz="${esc(k)}">${esc(J.hazText(k))}</button>`).join("") || '<span class="note">Tick hazard prompts first, or add one here.</span>'}</div>
+      <div class="js-add"><input data-new="hz" autocomplete="off" placeholder="Other hazard"><button type="button" class="btn" data-op="addhz">Add</button></div>
+      <div class="js-rate"><span class="js-lbl">Initial risk</span><button type="button" class="btn js-rbtn" data-rate="ri">${riskChip(s.ri)}</button></div>
+      <div class="js-lbl">Controls</div>
+      ${J.sortCtl(s.ctl).map((c) => `<div class="js-ctl" data-c="${esc(c.t)}"><span>${esc(c.t)}</span>${tagSel(c.tag, 'data-ctag')}<button type="button" class="js-ic" data-op="delctl" aria-label="Remove">✕</button></div>`).join("")}
+      <div class="js-chips js-sugs">${sugHtml(s)}</div>
+      <div class="js-add js-add2"><input data-new="ctl" autocomplete="off" placeholder="New control">${tagSel("", 'data-newtag')}<button type="button" class="btn" data-op="addctl">Add</button></div>
+      <div class="js-rate"><span class="js-lbl">Residual risk</span><button type="button" class="btn js-rbtn" data-rate="rr">${riskChip(s.rr)}</button></div>
+    </div>`;
+  }
+  const stepOf = (el) => { const c = el.closest(".js-card"); return c && cur.steps.find((s) => s.id === c.dataset.s); };
+  $("jsBody").addEventListener("input", (e) => {
+    const el = e.target.closest("[data-sf]");
+    if (!el) return;
+    stepOf(el)[el.dataset.sf] = el.value; touch();
+  });
+  $("jsBody").addEventListener("change", (e) => {
+    const el = e.target.closest("[data-ctag]");
+    if (!el) return;
+    const s = stepOf(el), c = s.ctl.find((x) => x.t === el.closest(".js-ctl").dataset.c);
+    if (c) { c.tag = el.value; touch(); J.learnTag(lib, c.t, c.tag); saveLib(); rerenderCard(s); }
+  });
+  $("jsBody").addEventListener("click", (e) => {
+    const el = e.target.closest("button");
+    if (!el || !el.closest(".js-card")) return;
+    const s = stepOf(el), i = cur.steps.indexOf(s), card = el.closest(".js-card");
+    const op = el.dataset.op;
+    if (op === "up" || op === "down") {
+      const k = op === "up" ? i - 1 : i + 1;
+      [cur.steps[i], cur.steps[k]] = [cur.steps[k], cur.steps[i]]; touch(); renderSteps();
+      $("jsSteps").querySelectorAll(".js-card")[k].scrollIntoView({ block: "center" });
+      return;
+    }
+    if (op === "del") { if (confirm(`Delete step ${i + 1}?`)) { cur.steps.splice(i, 1); touch(); renderSteps(); } return; }
+    if (el.dataset.hz) { const k = el.dataset.hz; s.hz = s.hz.includes(k) ? s.hz.filter((x) => x !== k) : [...s.hz, k]; touch(); rerenderCard(s); return; }
+    if (op === "addhz") {
+      const v = card.querySelector('[data-new="hz"]').value.trim();
+      if (v) { const k = J.hazKey(v); if (!s.hz.includes(k)) s.hz.push(k); touch(); rerenderCard(s); }
+      return;
+    }
+    if (el.dataset.ctl) { const c = { t: el.dataset.ctl, tag: el.dataset.tag || "" }; s.ctl.push(c); touch(); J.learnCtl(lib, c, s.hz); saveLib(); rerenderCard(s); return; }
+    if (op === "addctl") {
+      const v = card.querySelector('[data-new="ctl"]').value.trim(), tag = card.querySelector("[data-newtag]").value;
+      if (v && !s.ctl.some((c) => c.t.toLowerCase() === v.toLowerCase())) { const c = { t: v, tag }; s.ctl.push(c); touch(); J.learnCtl(lib, c, s.hz); saveLib(); rerenderCard(s); }
+      return;
+    }
+    if (op === "delctl") { s.ctl = s.ctl.filter((c) => c.t !== el.closest(".js-ctl").dataset.c); touch(); rerenderCard(s); return; }
+    if (el.dataset.rate) openMatrix(s, el.dataset.rate);
+  });
+  $("jsBody").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const n = e.target.closest("[data-new]");
+    if (n) { e.preventDefault(); n.parentElement.querySelector("button").click(); }
+  });
+  function rerenderCard(s) {
+    const old = $("jsSteps") && $("jsSteps").querySelector(`.js-card[data-s="${s.id}"]`);
+    if (!old) return;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = stepCard(s, cur.steps.indexOf(s));
+    old.replaceWith(tmp.firstElementChild);
+  }
+
+  /* ---------- the risk matrix sheet ---------- */
+  const shy = (c) => ({ Insignificant: "Insig&shy;nificant", Moderate: "Mod&shy;erate", Catastrophic: "Catas&shy;trophic" })[c] || esc(c);   // break long words with a hyphen on small phones
+  function openMatrix(s, which) {
+    const sheet = $("jsSheet"), sel = s[which], other = which === "rr" ? s.ri : null;
+    const order = [4, 3, 2, 1, 0];
+    $("jsSheetT").textContent = `${which === "ri" ? "Initial" : "Residual"} risk · step ${cur.steps.indexOf(s) + 1}: ${s.act || ""}`;
+    $("jsMatrix").innerHTML = `<table class="js-mx"><thead><tr><th></th>${R.cons.map((c) => `<th>${shy(c)}</th>`).join("")}</tr></thead><tbody>${order.map((p) => `<tr><th>${esc(R.prob[p])}</th>${R.cons.map((_, c) => {
+      const code = R.grid[p][c], isSel = sel && sel[0] === p && sel[1] === c, isOther = other && other[0] === p && other[1] === c;
+      return `<td><button type="button" class="r-${code.toLowerCase()}${isSel ? " sel" : ""}${isOther ? " was" : ""}" data-pc="${p},${c}" aria-label="${esc(R.prob[p])} × ${esc(R.cons[c])}: ${code}">${code}</button></td>`;
+    }).join("")}</tr>`).join("")}</tbody></table>
+      ${other ? '<p class="note">Dashed outline = the initial risk.</p>' : ""}`;
+    $("jsDefs").innerHTML = `<h3>Probability</h3><table class="np-table compact"><tbody>${order.map((p) => `<tr><th>${esc(R.prob[p])}</th><td>${esc(R.probDef[p])}</td></tr>`).join("")}</tbody></table>
+      <h3>Consequence</h3><table class="np-table compact"><thead><tr><th></th><th>Personnel</th><th>Environmental</th></tr></thead><tbody>${R.cons.map((c, i) => `<tr><th>${esc(c)}</th><td>${esc(R.consPeople[i])}</td><td>${esc(R.consEnv[i])}</td></tr>`).join("")}</tbody></table>`;
+    sheet.hidden = false;
+    $("jsMatrix").onclick = (e) => {
+      const b = e.target.closest("button[data-pc]");
+      if (!b) return;
+      s[which] = b.dataset.pc.split(",").map(Number); touch();
+      sheet.hidden = true; rerenderCard(s);
+      const card = $("jsSteps").querySelector(`.js-card[data-s="${s.id}"]`);
+      if (card) card.querySelector(`[data-rate="${which}"]`).scrollIntoView({ block: "center" });
+    };
+    $("jsSheetClear").onclick = () => { s[which] = null; touch(); sheet.hidden = true; rerenderCard(s); };
+  }
+  $("jsSheetClose").onclick = () => ($("jsSheet").hidden = true);
+
+  /* ---------- signatures ---------- */
+  function renderSign() {
+    const b = $("jsBody");
+    const sigRow = (label, key, p, nameHtml) => `<div class="js-sig" data-key="${key}">
+      <div class="js-lbl">${label}</div>${nameHtml}
+      <div class="js-sig-row">${sigs[key] ? `<img src="${sigs[key].img}" alt="Signature">` : p.at ? '<span class="note">Signed (drawing removed)</span>' : '<span class="note">Not signed</span>'}
+        <span class="js-when">${p.at ? esc(new Date(p.at).toLocaleString()) : ""}</span></div>
+      <div class="row"><button type="button" class="btn" data-sign="${key}">${sigs[key] ? "Sign again" : "Sign"}</button>${sigs[key] ? `<button type="button" class="btn" data-unsign="${key}">Clear</button>` : ""}</div>
+    </div>`;
+    b.innerHTML = `<h2>Prepared and reviewed</h2>
+      ${sigRow("Prepared by", "prep", cur.prep, `<div class="js-name">${esc(cur.prep.name || "(enter your name on the Job page)")}</div>`)}
+      ${sigRow("Reviewed by", "rev", cur.rev, field("Name", "rev.name", { ph: "Reviewer's name (optional)" }))}
+      <h2>Crew sign-on (${cur.crew.length} of ${J.MAX_CREW})</h2>
+      <p class="js-statement">${esc(D.statement)}</p>
+      ${cur.crew.map((c, i) => sigRow(`Person ${i + 1}`, "crew_" + c.k, c, `<div class="js-add"><input data-crew="${c.k}" value="${esc(c.name)}" autocomplete="off" placeholder="Name"><button type="button" class="js-ic" data-rmcrew="${c.k}" aria-label="Remove person">✕</button></div>`)).join("")}
+      ${cur.crew.length < J.MAX_CREW ? '<div class="row"><button type="button" class="btn primary" id="jsAddCrew">Add person</button></div>' : ""}`;
+    b.querySelectorAll("[data-sign]").forEach((el) => (el.onclick = () => {
+      const key = el.dataset.sign;
+      if (key === "prep" && !cur.prep.name.trim()) { alert("Enter the preparer's name on the Job page first."); return; }
+      if (key.startsWith("crew_")) { const c = cur.crew.find((x) => "crew_" + x.k === key); if (!c.name.trim()) { alert("Enter the name first."); return; } }
+      openPad(key);
+    }));
+    b.querySelectorAll("[data-unsign]").forEach((el) => (el.onclick = async () => {
+      const key = el.dataset.unsign;
+      delete sigs[key]; partyOf(key).at = null; touch(); saveAll(); await NP.jseaSigs.put(cur.id, sigs); renderSign();
+    }));
+    b.querySelectorAll("[data-crew]").forEach((el) => (el.oninput = () => { cur.crew.find((c) => c.k === el.dataset.crew).name = el.value; touch(); }));
+    b.querySelectorAll("[data-rmcrew]").forEach((el) => (el.onclick = async () => {
+      const c = cur.crew.find((x) => x.k === el.dataset.rmcrew);
+      if (!confirm(`Remove ${c.name || "this person"}${c.at ? " and their signature" : ""}?`)) return;
+      cur.crew = cur.crew.filter((x) => x !== c); delete sigs["crew_" + c.k]; touch(); await NP.jseaSigs.put(cur.id, sigs); renderSign();
+    }));
+    if ($("jsAddCrew")) $("jsAddCrew").onclick = () => {
+      cur.crew.push({ k: J.uid(), name: "", at: null }); touch(); renderSign();
+      const ins = b.querySelectorAll("[data-crew]"); ins[ins.length - 1].focus();
+    };
+  }
+  const partyOf = (key) => (key === "prep" ? cur.prep : key === "rev" ? cur.rev : cur.crew.find((c) => "crew_" + c.k === key));
+
+  function openPad(key) {
+    const pad = $("jsPad"), cv = $("jsPadCanvas"), p = partyOf(key);
+    $("jsPadT").textContent = `Sign: ${p.name || (key === "rev" ? "Reviewer" : "")}`;
+    pad.querySelector(".js-statement").textContent = D.statement;
+    pad.hidden = false;
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    cv.width = w * dpr; cv.height = h * dpr;
+    const ctx = cv.getContext("2d");
+    ctx.scale(dpr, dpr); ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#000";
+    let drawing = false, inked = false, last = null;
+    const at = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.onpointerdown = (e) => { drawing = true; last = at(e); cv.setPointerCapture(e.pointerId); e.preventDefault(); };
+    cv.onpointermove = (e) => {
+      if (!drawing) return;
+      const pt = at(e);
+      ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...pt); ctx.stroke();
+      last = pt; inked = true; e.preventDefault();
+    };
+    cv.onpointerup = cv.onpointercancel = () => (drawing = false);
+    $("jsPadClear").onclick = () => { ctx.clearRect(0, 0, w, h); inked = false; };
+    $("jsPadCancel").onclick = () => (pad.hidden = true);
+    $("jsPadSave").onclick = async () => {
+      if (!inked) { alert("Sign in the box first."); return; }
+      const out = document.createElement("canvas"); out.width = 600; out.height = 200;
+      const o = out.getContext("2d");
+      o.fillStyle = "#fff"; o.fillRect(0, 0, 600, 200); o.drawImage(cv, 0, 0, 600, 200);
+      sigs[key] = { img: out.toDataURL("image/jpeg", 0.7), w: 600, h: 200 };
+      p.at = Date.now();
+      touch(); saveAll(); await NP.jseaSigs.put(cur.id, sigs);
+      pad.hidden = true; renderSign();
+    };
+  }
+
+  /* ---------- review and share ---------- */
+  function renderReview() {
+    const b = $("jsBody"), miss = J.missing(cur, sigs), warn = J.warnings(cur), ro = cur.status === "submitted";
+    b.innerHTML = `<h2>Review</h2>
+      ${ro ? '<p class="rp-flag">Submitted. Signature drawings were removed from this phone; the PDF shows who signed and when. Use Copy on the list to reuse this JSEA.</p>' : ""}
+      ${miss.length ? `<div class="error"><strong>Needed before the PDF:</strong><ul>${miss.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : '<p class="js-ok">Everything required is filled in.</p>'}
+      ${warn.length ? `<details class="rd-words"${miss.length ? "" : " open"}><summary>Worth a look (${warn.length})</summary><ul>${warn.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></details>` : ""}
+      <p>${cur.steps.length} steps · ${cur.prompts.length} hazard prompts ticked · ${cur.crew.filter((c) => c.at).length} of ${cur.crew.length} crew signed</p>
+      <div class="row"><button type="button" class="btn primary" id="jsPdf"${miss.length ? " disabled" : ""}>Share as PDF</button><button type="button" class="btn" id="jsCsv">Share CSV</button></div>
+      <p class="note">The PDF is the record: share it to email or Files and submit it the usual way. The CSV is for reuse: open it on another phone (Forms → JSEA → Open a shared JSEA). It carries no signatures.</p>
+      <div class="error" id="jsMsg"></div>
+      ${ro ? "" : `<h2>After you've submitted it</h2><div class="row"><button type="button" class="btn" id="jsSubmitted">Mark as submitted</button></div>
+      <p class="note">Removes the signature drawings from this phone (the names and times stay), and locks this JSEA. Copy it from the list to reuse it.</p>`}`;
+    $("jsPdf").onclick = async () => {
+      $("jsMsg").textContent = "";
+      try {
+        const bytes = J.pdf(cur, sigs, { measure: measureText });
+        $("jsMsg").textContent = await NP.rack.shareFile(new Blob([bytes], { type: "application/pdf" }), J.fileBase(cur) + ".pdf", "application/pdf");
+      } catch (err) { $("jsMsg").textContent = "Couldn't make the PDF: " + (err && err.message ? err.message : err); }
+    };
+    $("jsCsv").onclick = async () => {
+      $("jsMsg").textContent = await NP.rack.shareFile(new Blob([J.csv(cur)], { type: "text/csv" }), J.fileBase(cur) + ".csv", "text/csv");
+    };
+    if ($("jsSubmitted")) $("jsSubmitted").onclick = async () => {
+      if (!confirm("Mark as submitted? Make sure you've shared the PDF first: the signature drawings will be removed from this phone.")) return;
+      cur.status = "submitted"; sigs = {}; await NP.jseaSigs.del(cur.id); touch(); saveAll(); renderPanel();
+    };
+  }
+  let mctx = null;
+  const measureText = (t, size, bold) => {   // Arial has the same widths as the PDF's Helvetica
+    if (!mctx) mctx = document.createElement("canvas").getContext("2d");
+    mctx.font = `${bold ? "bold " : ""}100px Arial, Helvetica, sans-serif`;
+    return (mctx.measureText(t).width / 100) * size;
+  };
+
+  renderList();
+};
