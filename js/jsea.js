@@ -377,8 +377,7 @@ NP.jsea = {
         J.sortCtl(s.ctl).flatMap((c) => wrap("• " + c.t + (c.tag ? ` [${c.tag}]` : ""), cols[4][1] - 6, 8, false)),
         null,
       ];
-      const rl = (r) => (r ? wrap(`${R.prob[r[0]]} × ${R.cons[r[1]]}`, cols[3][1] - 6, 7, false).length + 1 : 1);
-      const h = Math.max(...cells.map((c) => (c ? c.length : 0)), rl(s.ri), rl(s.rr)) * 10 + 6;
+      const h = Math.max(1, ...cells.map((c) => (c ? c.length : 0))) * 10 + 6;
       if (y + h > BOT) { newPage(); head(); }
       let x = M;
       cols.forEach(([, w], ci) => {
@@ -387,8 +386,7 @@ NP.jsea = {
           const rt = J.rating(r);
           rect(x, y, w, h, rt ? riskColor[rt.code] : null, "#000000");
           if (rt) {
-            text(x + 3, y + 10, rt.code, 8, true);
-            wrap(`${R.prob[r[0]]} × ${R.cons[r[1]]}`, w - 6, 7, false).forEach((l, i) => text(x + 3, y + 20 + i * 9, l, 7));
+            text(x + 3, y + 10, rt.word, 8, true);
           } else text(x + 3, y + 10, "—", 8);
         } else {
           rect(x, y, w, h, null, "#000000");
@@ -664,7 +662,7 @@ NP.tools["form-jsea"] = function () {
   }
 
   /* ---------- steps ---------- */
-  const riskChip = (r) => { const t = J.rating(r); return t ? `<span class="js-risk r-${t.code.toLowerCase()}">${t.code}</span> <span class="js-rw">${esc(R.prob[r[0]])} × ${esc(R.cons[r[1]])}</span>` : "Rate"; };
+  const riskChip = (r) => { const t = J.rating(r); return t ? `<span class="js-risk r-${t.code.toLowerCase()}">${t.code}</span>` : "Rate"; };
   function renderSteps() {
     const b = $("jsBody");
     const chips = (list) => list.map((a) => `<button type="button" class="js-chip" data-add="${esc(a)}">${esc(a)}</button>`).join("");
@@ -690,7 +688,7 @@ NP.tools["form-jsea"] = function () {
   };
   function stepCard(s, n) {
     const picks = [...new Set([...cur.prompts, ...s.hz])];
-    const tagSel = (v, attr) => `<select ${attr}><option value="">Type…</option>${D.tags.map((t) => `<option${t === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+    const tagSel = (v, attr, help) => `<select ${attr} aria-label="Control type"><option value="">${help ? "Type (strongest first)…" : "Type…"}</option>${D.tags.map((t) => `<option value="${t}"${t === v ? " selected" : ""}>${help ? `${t}: ${D.tagHelp[t]}` : t}</option>`).join("")}</select>`;
     return `<div class="js-card" data-s="${s.id}">
       <div class="js-card-h"><span class="js-num">${n + 1}</span><input data-sf="act" value="${esc(s.act)}" autocomplete="off" aria-label="Activity">
         <button type="button" class="js-ic" data-op="up" aria-label="Move up"${n === 0 ? " disabled" : ""}>↑</button>
@@ -704,7 +702,7 @@ NP.tools["form-jsea"] = function () {
       <div class="js-lbl">Controls</div>
       ${J.sortCtl(s.ctl).map((c) => `<div class="js-ctl" data-c="${esc(c.t)}"><span>${esc(c.t)}</span>${tagSel(c.tag, 'data-ctag')}<button type="button" class="js-ic" data-op="delctl" aria-label="Remove">✕</button></div>`).join("")}
       <div class="js-chips js-sugs">${sugHtml(s)}</div>
-      <div class="js-add js-add2"><input data-new="ctl" autocomplete="off" placeholder="New control">${tagSel("", 'data-newtag')}<button type="button" class="btn" data-op="addctl">Add</button></div>
+      <div class="js-add js-add2"><input data-new="ctl" autocomplete="off" placeholder="New control">${tagSel("", 'data-newtag', true)}<button type="button" class="btn" data-op="addctl">Add</button></div>
       <div class="js-rate"><span class="js-lbl">Residual risk</span><button type="button" class="btn js-rbtn" data-rate="rr">${riskChip(s.rr)}</button></div>
     </div>`;
   }
