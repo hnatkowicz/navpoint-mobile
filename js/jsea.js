@@ -207,6 +207,14 @@ NP.jsea = {
     const onSteps = new Set(j.steps.flatMap((s) => s.hz)), done = new Set(j.pchk || []);
     return j.prompts.filter((k) => !onSteps.has(k) && !done.has(k));
   },
+  /** "" when the reviewer has signed the current version; otherwise a plain note (a reminder, never a block). */
+  reviewNote(j) {
+    const J = NP.jsea, r = j.rev, v = J.ver(j);
+    if (r.at && (r.ver || 0) >= v) return "";
+    if (r.at) return r.left != null ? `No reviewer signature for Amendment ${v} (${r.name || "the reviewer"} marked as left the job).` : `${r.name || "The reviewer"} hasn't signed Amendment ${v} yet.`;
+    if (r.note) return `${r.noteBy || r.name || "The reviewer"} sent comments and hasn't signed.`;
+    return "Not reviewed yet: no reviewer signature.";
+  },
   warnings(j) {
     const out = [], a = j.admin;
     if (a.from && a.to && a.to < a.from) out.push("Work ends before it starts (check the work dates)");
@@ -1339,6 +1347,7 @@ NP.tools["form-jsea"] = function () {
       ${ro ? `<p class="rp-flag">Submitted${J.ver(cur) ? ` with Amendment ${J.ver(cur)}` : ""}. Signature drawings were removed from this phone; the PDF shows who signed and when. Use Copy on the list to reuse this JSEA.</p>` : ""}
       ${amendNote()}${changedNote()}
       ${miss.length ? `<div class="error"><strong>Needed before the PDF:</strong><ul>${miss.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : '<p class="js-ok">Ready to share.</p>'}
+      ${!ro && J.reviewNote(cur) ? `<p class="rp-flag" id="jsRevNote">${esc(J.reviewNote(cur))}</p>` : ""}
       <p>${cur.steps.length} steps · ${signed} signature${signed === 1 ? "" : "s"} · ${cur.crew.filter((c) => c.at).length} of ${cur.crew.length} crew signed</p>
       <div class="row"><button type="button" class="btn primary" id="jsPdf"${miss.length && !ro ? " disabled" : ""}>Share as PDF</button><button type="button" class="btn" id="jsCsv">Share CSV</button></div>
       <p class="note">The PDF is the record: share it to email or Files and submit it the usual way. The CSV is for reuse: open it on another phone (Forms → JSEA → Open a shared JSEA). It carries no signatures.</p>
@@ -1370,7 +1379,7 @@ NP.tools["form-jsea"] = function () {
     if ($("jsSubmitted")) $("jsSubmitted").onclick = async () => {
       const r = J.toResign(cur);
       if (r.length && !confirm(`${r.map((p) => p.name || "(no name)").join(", ")} ${r.length === 1 ? "hasn't" : "haven't"} signed Amendment ${J.ver(cur)} or been marked as left the job. Submit anyway?`)) return;
-      if (!confirm("Mark as submitted? Make sure you've shared the PDF first: the signature drawings will be removed from this phone.")) return;
+      if (!confirm(`${J.reviewNote(cur) ? J.reviewNote(cur) + "\n\n" : ""}Mark as submitted? Make sure you've shared the PDF first: the signature drawings will be removed from this phone.`)) return;
       J.closeAmend(cur); cur.status = "submitted"; sigs = {}; await NP.jseaSigs.del(cur.id); touch(); saveAll(); renderPanel();
     };
   }

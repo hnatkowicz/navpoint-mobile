@@ -407,6 +407,17 @@ for (const [kind, m, want] of finds) {
     J.cancelAmend(rj4);
     if (rj4.rev.name !== "Dana" || rj4.rev.at !== 500 || rj4.rev.prev) problems.push("Review: cancelling the amendment should undo a reviewer takeover.");
   }
+  // Review reminder on the Share page (a note, never a block)
+  {
+    const q = J.blank();
+    if (J.reviewNote(q) !== "Not reviewed yet: no reviewer signature.") problems.push("JSEA: an unreviewed JSEA should say so.");
+    q.rev = { name: "Kim", at: null, note: "Add a spotter", noteBy: "Kim" };
+    if (!J.reviewNote(q).includes("sent comments and hasn't signed")) problems.push("JSEA: comments without a signature should say so.");
+    q.rev = { name: "Dana", at: 5, ver: 0 };
+    if (J.reviewNote(q)) problems.push("JSEA: a reviewed JSEA needs no review note.");
+    q.amend = [{ n: 1, at: 6, by: "Pat", why: "x", changes: [], steps: [] }];
+    if (J.reviewNote(q) !== "Dana hasn't signed Amendment 1 yet.") problems.push("JSEA: an amendment the reviewer hasn't signed should say so: " + J.reviewNote(q));
+  }
   // Amendments: changes after submission
   {
     const aj = J.blank(); Object.assign(aj.admin, { dept: "FSE", customer: "Acme", site: "North pit", equip: "Shovel", from: "2026-12-16", date: "2026-12-15", task: "Swing pinion" });
