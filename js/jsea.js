@@ -457,8 +457,9 @@ NP.jsea = {
     amends.forEach((a) => a.d.steps.forEach((id) => (mark[id] = a.n)));
     const vshort = (v) => (v ? "A" + v : "original");
     const signedLine = (p) => {   // "Signed A1" / "Signed original", and earlier signings
-      const prev = (p.prev || []).map((h) => `${vshort(h.ver)} ${when(h.at)}`).join(" · ");
-      return { label: V && p.at ? `Signed ${vshort(p.ver || 0)}` : "Signed", prev: prev ? "Before: " + prev : "" };
+      // one earlier signing per line, so the column never overflows however many amendments
+      const prev = (p.prev || []).map((h, i) => `${i ? "" : "Before: "}${vshort(h.ver)} ${when(h.at)}`);
+      return { label: V && p.at ? `Signed ${vshort(p.ver || 0)}` : "Signed", prev };
     };
     const status = (p, drew) => {   // the words in place of a drawing
       if (drew) return "";
@@ -477,16 +478,17 @@ NP.jsea = {
     // ---- Parties
     section("2. Parties");
     const party = (label, p, key) => {
-      need(46);
+      const pv = signedLine(p).prev, h = Math.max(44, 37 + pv.length * 8);
+      need(h + 2);
       text(M, y + 7, label, 7, true, "#555555");
       text(M, y + 20, p.name || "—", 10);
       const drew = image(key, M + 200, y, 150, 36), sl = signedLine(p);
       if (!drew) text(M + 200, y + 20, status(p, drew), 8, false, "#555555");
       text(M + 380, y + 7, sl.label, 7, true, "#555555");
       text(M + 380, y + 20, when(p.at) || "—", 9);
-      if (sl.prev) text(M + 380, y + 31, sl.prev, 6.5, false, "#555555");
-      ops.push(`0.4 w 0.7 0.7 0.7 RG ${M} ${fmt(PH - y - 40)} m ${M + CW} ${fmt(PH - y - 40)} l S`);
-      y += 44;
+      sl.prev.forEach((l, i) => text(M + 380, y + 31 + i * 8, l, 6.5, false, "#555555"));
+      ops.push(`0.4 w 0.7 0.7 0.7 RG ${M} ${fmt(PH - y - (h - 4))} m ${M + CW} ${fmt(PH - y - (h - 4))} l S`);
+      y += h;
     };
     party("Prepared by", j.prep, "prep");
     party("Reviewed by", j.rev, "rev");
@@ -592,15 +594,16 @@ NP.jsea = {
     y += st.length * 11 + 6;
     if (!j.crew.length) { need(14); text(M, y + 9, "No one has signed on.", 9); y += 14; }
     j.crew.forEach((c, i) => {
-      need(44);
-      rect(M, y, CW, 40, null, "#999999");
+      const pv = signedLine(c).prev, h = Math.max(40, 33 + pv.length * 8);
+      need(h + 4);
+      rect(M, y, CW, h, null, "#999999");
       text(M + 5, y + 14, `${i + 1}. ${c.name || "—"}`, 10);
       const drew = image("crew_" + c.k, M + 210, y + 2, 170, 36), sl = signedLine(c);
       if (!drew) text(M + 210, y + 22, status(c, drew), 8, false, "#555555");
       text(M + 400, y + 12, sl.label, 7, true, "#555555");
       text(M + 400, y + 24, when(c.at) || "—", 9);
-      if (sl.prev) text(M + 400, y + 35, sl.prev, 6.5, false, "#555555");
-      y += 42;
+      sl.prev.forEach((l, i) => text(M + 400, y + 34 + i * 8, l, 6.5, false, "#555555"));
+      y += h + 2;
     });
     pages.push(ops);
 
