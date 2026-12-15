@@ -27,6 +27,7 @@
   function render() {
     const id = (location.hash || "#home").slice(1);
     backBtn.hidden = id === "home";
+    if (id.startsWith("lt/") && NP.linkTest) { NP.linkTest.page(view, id); document.title = `Link test – ${APP_NAME}`; window.scrollTo(0, 0); return; }   // a test link arriving
     const tpl = document.getElementById(id);
     if (!tpl || tpl.tagName !== "TEMPLATE") {
       view.innerHTML = `<section class="card"><h1>Page not found</h1><p><button class="btn" data-nav="home">Go home</button></p></section>`;

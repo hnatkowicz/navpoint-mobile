@@ -10,6 +10,7 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.26.3", date: "16 DEC 2026", notes: "Link test (Forms → JSEA → Link test): shares three test links of 4, 12 and 24 KB, and says whether each arrives intact. It checks whether long links survive your email before remote review is built. The links hold made-up characters only." },
   { v: "3.26.2", date: "16 DEC 2026", notes: "JSEA (test) PDF: after more than one amendment, a person's earlier signings ran past the edge of their sign-on box. Each earlier signing now has its own line and the box grows to fit." },
   { v: "3.26.1", date: "16 DEC 2026", notes: "JSEA (test): three more permits (Excavation / ground disturbance, Energized electrical work, Line break / line opening); a Site access & training checklist on the Permits page (site-specific orientation, MSHA Part 46 or 48, TWIC card, site badge, escort, plus two of your own); a hazard prompt for nuclear density and level gauges. The PDF section is now Permits & site access." },
   { v: "3.26.0", date: "16 DEC 2026", notes: "JSEA (test): the Job page adds Customer, Equipment, Work starts / ends and Date prepared (needed for the PDF), plus optional Equipment ID / serial, Job / work order no. and Customer contact on site. The PDF, CSV, list and file name use them. Older JSEAs open with the new fields blank; a submitted JSEA can always be shared as it was." },

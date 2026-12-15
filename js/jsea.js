@@ -652,6 +652,52 @@ NP.jsea = {
   },
 };
 
+/* ---------- link test: will a long link survive the user's email? (before building remote review) ---------- */
+NP.linkTest = {
+  SIZES: [[4000, "4 KB"], [12000, "12 KB"], [24000, "24 KB"]],
+  data(n) {   // made-up characters that look like packed data (same every time for a size)
+    const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let x = n >>> 0, s = "";
+    for (let i = 0; i < n; i++) { x = (Math.imul(x ^ (x >>> 15), 2246822507) + 0x9e3779b9) >>> 0; s += A[x & 63]; }
+    return s;
+  },
+  sum(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h.toString(16).padStart(8, "0"); },
+  url(base, n) { const d = NP.linkTest.data(n); return `${base}#lt/${n}/${NP.linkTest.sum(d)}/${d}`; },
+  /** Read "lt/<size>/<sum>/<data>" (the part after #). */
+  check(hash) {
+    const m = /^lt\/(\d+)\/([0-9a-f]{8})\/(.*)$/s.exec(hash);
+    if (!m) return { ok: false, n: 0, got: 0, why: "The link is cut short or changed before the data." };
+    const n = +m[1], d = m[3];
+    if (d.length !== n) return { ok: false, n, got: d.length, why: `It arrived with ${d.length.toLocaleString()} of ${n.toLocaleString()} characters.` };
+    if (NP.linkTest.sum(d) !== m[2]) return { ok: false, n, got: d.length, why: "All the characters arrived, but some were changed." };
+    return { ok: true, n, got: d.length };
+  },
+  page(view, hash) {
+    const r = NP.linkTest.check(hash), size = (NP.linkTest.SIZES.find(([n]) => n === r.n) || [0, `${Math.round(r.n / 1000)} KB`])[1];
+    view.innerHTML = `<section class="card"><h1>Link test</h1>
+      ${r.ok ? `<p class="js-ok">✓ The ${size} link arrived intact.</p><p>Remote review links of this size will work by this route.</p>`
+        : `<div class="error"><strong>✗ The ${r.n ? size + " " : ""}link was damaged.</strong> ${r.why}</div><p>Remote review would need the attached-file route for links this long, by this route.</p>`}
+      <p class="note">Note which sizes passed and how you opened them (Outlook on a computer, phone mail app, text).</p>
+      <p><button type="button" class="btn" data-nav="linktest">Back to Link test</button></p></section>`;
+  },
+};
+NP.tools.linktest = function () {
+  const base = location.href.split("#")[0];
+  const text = "NavPoint link test. Tap each link; NavPoint says whether it arrived intact.\n\n" +
+    NP.linkTest.SIZES.map(([n, label]) => `${label}:\n${NP.linkTest.url(base, n)}`).join("\n\n") + "\n";
+  const msg = NP.$("ltMsg"), box = NP.$("ltText");
+  NP.$("ltShare").onclick = async () => {
+    msg.textContent = "";
+    if (!navigator.share) { msg.textContent = "This browser can't share. Use Copy them, then paste into an email."; return; }
+    try { await navigator.share({ title: "NavPoint link test", text }); } catch (e) { if (e && e.name !== "AbortError") msg.textContent = "Couldn't share: " + e.message; }
+  };
+  NP.$("ltCopy").onclick = async () => {
+    box.hidden = false; box.value = text;
+    try { await navigator.clipboard.writeText(text); msg.textContent = "Copied. Paste into an email to yourself."; }
+    catch { box.select(); msg.textContent = "Select all in the box below and copy it."; }
+  };
+};
+
 /* ---------- signature store (IndexedDB; falls back to memory if the browser blocks it) ---------- */
 NP.jseaSigs = (() => {
   const mem = {};

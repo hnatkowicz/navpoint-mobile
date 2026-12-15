@@ -339,6 +339,14 @@ for (const [kind, m, want] of finds) {
   if (J.signedBefore(cj).join() !== "A,B") problems.push("JSEA: changed-after-signing should name only those who signed before the edit.");
   cj.editedAt = 0;
   if (J.signedBefore(cj).length) problems.push("JSEA: no edit after signing should give no note.");
+  // Link test (before remote review): a link checks out intact; a short or changed one doesn't
+  {
+    const L = NP.linkTest, u = L.url("https://x/", 4000), h = u.split("#")[1];
+    if (!L.check(h).ok) problems.push("Link test: an intact link should pass.");
+    const changed = h.slice(0, -1) + (h.endsWith("A") ? "B" : "A");
+    if (L.check(h.slice(0, -10)).ok || L.check(changed).ok || L.check("lt/4000/zz").ok) problems.push("Link test: a damaged link should fail.");
+    if (L.data(4000) !== L.data(4000) || L.data(24000).length !== 24000) problems.push("Link test: test data should be the same every time.");
+  }
   // Amendments: changes after submission
   {
     const aj = J.blank(); Object.assign(aj.admin, { dept: "FSE", customer: "Acme", site: "North pit", equip: "Shovel", from: "2026-12-16", date: "2026-12-15", task: "Swing pinion" });
