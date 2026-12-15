@@ -27,8 +27,14 @@
   function render() {
     const id = (location.hash || "#home").slice(1);
     backBtn.hidden = id === "home";
+    if (NP.jseaFlush) { NP.jseaFlush(); NP.jseaFlush = null; }   // leaving the JSEA page: save now
+    if (/^rs?\//.test(id) && NP.jseaReview) { NP.jseaReview.route(view, id); document.title = `JSEA review – ${APP_NAME}`; window.scrollTo(0, 0); return; }   // a review link arriving
     if (id.startsWith("lt/") && NP.linkTest) { NP.linkTest.page(view, id); document.title = `Link test – ${APP_NAME}`; window.scrollTo(0, 0); return; }   // a test link arriving
     const tpl = document.getElementById(id);
+    if ((!tpl || tpl.tagName !== "TEMPLATE") && id.includes("/")) {   // a link made by a newer NavPoint
+      view.innerHTML = `<section class="card"><h1>Updating NavPoint…</h1><p>This link needs a newer version of NavPoint. If an <strong>Update now</strong> bar appears at the top, tap it; the link opens after the update. With no signal, try again once you have one.</p></section>`;
+      return;
+    }
     if (!tpl || tpl.tagName !== "TEMPLATE") {
       view.innerHTML = `<section class="card"><h1>Page not found</h1><p><button class="btn" data-nav="home">Go home</button></p></section>`;
       document.title = APP_NAME;
@@ -86,8 +92,12 @@
   let reg = null;
   let waiting = null;
 
+  // Opened from a review or test link: take a waiting update straight away (in the first moments only,
+  // so nobody loses a half-signed page), so the link opens in a version that can read it.
+  const viaLink = /^#(rs?|lt)\//.test(location.hash), loadedAt = Date.now();
   function offerUpdate(worker) {
     waiting = worker;
+    if (viaLink && Date.now() - loadedAt < 20000) { userAskedForUpdate = true; worker.postMessage("SKIP_WAITING"); return; }
     bar.hidden = false;
   }
 

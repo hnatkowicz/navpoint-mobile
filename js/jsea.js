@@ -39,6 +39,8 @@ NP.jsea = {
     if (!j.accessOther) j.accessOther = ["", ""];
     return j;
   },
+  /** Signature strokes are stored delta-packed [x0, y0, dx, dy, …] in a 600 x 200 box. */
+  strokePts(st) { const out = []; let x = 0, y = 0; for (let i = 0; i + 1 < st.length; i += 2) { x += st[i]; y += st[i + 1]; out.push([x, y]); } return out; },
   newStep(act) { return { id: NP.jsea.uid(), act: act || "", detail: "", hz: [], ctl: [], ri: null, rr: null }; },
 
   /* ---------- lookups ---------- */
@@ -103,8 +105,9 @@ NP.jsea = {
   /** Names of people who signed before the JSEA's content last changed. */
   signedBefore(j) {
     const t = j.editedAt, v = NP.jsea.ver(j);
-    if (!t) return [];
-    return NP.jsea.people(j).filter((p) => p.at && p.at < t && (p.ver || 0) === v && p.left == null).map((p) => p.name || "(no name)");
+    const stale = NP.jsea.people(j).filter((p) => p.at && p.stale && (p.ver || 0) === v);   // signed by link before later changes
+    const late = t ? NP.jsea.people(j).filter((p) => p.at && p.at < t && (p.ver || 0) === v && p.left == null && !p.stale) : [];
+    return [...late, ...stale].map((p) => p.name || "(no name)");
   },
 
   /* ---------- amendments: changes after submission (the last-minute check on site) ---------- */
@@ -416,6 +419,17 @@ NP.jsea = {
     };
     const image = (key, x, yy, maxW, maxH) => {
       const s = sigs[key];
+      if (s && s.strokes && s.strokes.length) {   // vector: crisp and small
+        const sc = Math.min(maxW / 600, maxH / 200), P = (q) => `${fmt(x + q[0] * sc)} ${fmt(PH - yy - q[1] * sc)}`;
+        const out = ["q 0 0 0 RG 1.1 w 1 J 1 j"];
+        for (const st of s.strokes) {
+          const pts = J.strokePts(st);
+          if (!pts.length) continue;
+          out.push(`${P(pts[0])} m`, ...pts.slice(1).map((q) => `${P(q)} l`), "S");
+        }
+        ops.push(out.concat("Q").join("\n"));
+        return true;
+      }
       if (!s || !s.img) return false;
       let im = images.find((i) => i.key === key);
       if (!im) {
@@ -459,12 +473,12 @@ NP.jsea = {
     const signedLine = (p) => {   // "Signed A1" / "Signed original", and earlier signings
       // one earlier signing per line, so the column never overflows however many amendments
       const prev = (p.prev || []).map((h, i) => `${i ? "" : "Before: "}${vshort(h.ver)} ${when(h.at)}`);
-      return { label: V && p.at ? `Signed ${vshort(p.ver || 0)}` : "Signed", prev };
+      return { label: (V && p.at ? `Signed ${vshort(p.ver || 0)}` : "Signed") + (p.at && p.remote ? " (remote)" : ""), prev };
     };
     const status = (p, drew) => {   // the words in place of a drawing
       if (drew) return "";
       if (p.at && (p.ver || 0) < V) return p.left != null ? `Left the job before Amendment ${p.left}` : `Not yet signed Amendment ${V}`;
-      return p.at ? "Signed (drawing removed after submission)" : "Not signed";
+      return p.at ? opt.noDrawing || "Signed (drawing removed after submission)" : "Not signed";
     };
     const riskColor = { LOW: "#90ee90", MED: "#ffffe0", HIGH: "#ffd580", EXT: "#ffcccb" };
 
@@ -492,6 +506,7 @@ NP.jsea = {
     };
     party("Prepared by", j.prep, "prep");
     party("Reviewed by", j.rev, "rev");
+    if (j.rev.note) row([["Reviewer's comments", j.rev.note, 1]]);
     row([["Responsible person", J.respName(j), 1]]);
     // ---- Permits
     section("3. Permits & site access");
@@ -616,7 +631,7 @@ NP.jsea = {
       text(M, 58, J.title(j), 9, false, "#333333");
       rect(M, 66, CW, 16, "#c0392b");
       text(M + 6, 77.5, NP.JSEA.TEST_BANNER, 9.5, true, "#ffffff");
-      text(M, 770, `${NP.JSEA.TEMPLATE} · generated ${now}`, 7.5, false, "#555555");
+      text(M, 770, `${NP.JSEA.TEMPLATE} · generated ${now}${opt.footNote ? " · " + opt.footNote : ""}`, 7.5, false, "#555555");
       const pg = `Page ${i + 1} of ${N}`;
       text(M + CW - measure(pg, 7.5, false), 770, pg, 7.5, false, "#555555");
       return ops.concat(p).join("\n");
@@ -1128,10 +1143,12 @@ NP.tools["form-jsea"] = function () {
     b.innerHTML = `${amendNote()}${changedNote()}<h2>Prepared and reviewed</h2>
       ${sigRow("Prepared by", "prep", cur.prep, `<div class="js-name">${esc(cur.prep.name || "(enter your name on the Job page)")}</div>`)}
       ${sigRow("Reviewed by", "rev", cur.rev, field("Name", "rev.name", { ph: "Reviewer's name (optional)" }))}
+      ${remoteBox()}
       <h2>Crew sign-on (${cur.crew.length} of ${J.MAX_CREW})</h2>
       <p class="js-statement">${esc(D.statement)}</p>
       ${cur.crew.map((c, i) => sigRow(`Person ${i + 1}`, "crew_" + c.k, c, `<div class="js-add"><input data-crew="${c.k}" value="${esc(c.name)}" autocomplete="off" placeholder="Name">${kept(c) ? "" : `<button type="button" class="js-ic" data-rmcrew="${c.k}" aria-label="Remove person">✕</button>`}</div>`)).join("")}
       ${cur.crew.length < J.MAX_CREW ? '<div class="row"><button type="button" class="btn primary" id="jsAddCrew">Add person</button></div>' : ""}`;
+    if ($("jsSendRev")) $("jsSendRev").onclick = sendForReview;
     b.querySelectorAll("[data-left]").forEach((el) => (el.onclick = () => { partyOf(el.dataset.left).left = v; touch(); saveAll(); renderSign(); }));
     b.querySelectorAll("[data-back]").forEach((el) => (el.onclick = () => { delete partyOf(el.dataset.back).left; touch(); saveAll(); renderSign(); }));
     b.querySelectorAll("[data-sign]").forEach((el) => (el.onclick = () => {
@@ -1157,6 +1174,37 @@ NP.tools["form-jsea"] = function () {
       const ins = b.querySelectorAll("[data-crew]"); ins[ins.length - 1].focus();
     };
   }
+  /* ---------- remote review (js/jsea-review.js does the links) ---------- */
+  function remoteBox() {
+    const r = cur.rev, s = cur.sent, back = r.remote && s && r.at >= s.at;
+    return `<div class="js-remote">
+      ${r.note ? `<p class="rp-flag"><strong>Reviewer's comments:</strong> ${esc(r.note)}</p>` : ""}
+      ${r.at && r.remote ? `<p class="js-when">Signed remotely, on their own device.</p>` : ""}
+      ${s ? `<p class="js-when">Sent for review ${esc(new Date(s.at).toLocaleString())}${back ? "" : " · waiting for the reply link"}</p>` : ""}
+      <div class="row"><button type="button" class="btn" id="jsSendRev">${s ? "Send for review again" : "Send for review"}</button></div>
+      <p class="note">Reviewer not here? Send a link by email or text. They open it in a browser (nothing to install), sign, and send a link back; tap it to add their signature here.</p>
+      <p class="error" id="jsSendMsg"></p><textarea id="jsSendText" rows="4" readonly hidden style="width:100%;box-sizing:border-box"></textarea>
+    </div>`;
+  }
+  async function sendForReview() {
+    const miss = J.missing(cur, sigs), msg = $("jsSendMsg"), box = $("jsSendText");
+    if (miss.length) { alert("Finish these before sending it for review:\n• " + miss.join("\n• ")); return; }
+    const p = NP.jseaLink.request(cur, sigs);
+    const link = `${location.href.split("#")[0]}#r/${await NP.jseaLink.pack(p)}`;
+    cur.sent = { at: p.sentAt, fp: p.fp, ver: p.ver, base: J.snapshot(cur) }; touch(); saveAll();
+    const text = `${cur.prep.name || "I"} sent you a JSEA to review: ${J.title(cur)}.\nTap the link to read and sign it in NavPoint. It opens in your browser; nothing to install.\n\n${link}\n`;
+    msg.textContent = "";
+    let shared = false;
+    if (navigator.share) { try { await navigator.share({ title: "JSEA for review", text }); shared = true; } catch (e) { if (e && e.name === "AbortError") return; } }
+    if (!shared) {
+      box.hidden = false; box.value = text;
+      try { await navigator.clipboard.writeText(text); msg.textContent = "Copied. Paste it into an email or text to the reviewer."; }
+      catch { box.select(); msg.textContent = "Select all in the box and copy it into an email to the reviewer."; }
+    }
+    const keep = { hidden: box.hidden, value: box.value, msg: msg.textContent };
+    renderSign();
+    Object.assign($("jsSendText"), { hidden: keep.hidden, value: keep.value }); $("jsSendMsg").textContent = keep.msg;
+  }
   const partyOf = (key) => (key === "prep" ? cur.prep : key === "rev" ? cur.rev : cur.crew.find((c) => "crew_" + c.k === key));
 
   function openPad(key) {
@@ -1164,31 +1212,15 @@ NP.tools["form-jsea"] = function () {
     $("jsPadT").textContent = `Sign: ${p.name || (key === "rev" ? "Reviewer" : "")}`;
     pad.querySelector(".js-statement").textContent = D.statement;
     pad.hidden = false;
-    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
-    cv.width = w * dpr; cv.height = h * dpr;
-    const ctx = cv.getContext("2d");
-    ctx.scale(dpr, dpr); ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#000";
-    let drawing = false, inked = false, last = null;
-    const at = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    cv.onpointerdown = (e) => { drawing = true; last = at(e); cv.setPointerCapture(e.pointerId); e.preventDefault(); };
-    cv.onpointermove = (e) => {
-      if (!drawing) return;
-      const pt = at(e);
-      ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...pt); ctx.stroke();
-      last = pt; inked = true; e.preventDefault();
-    };
-    cv.onpointerup = cv.onpointercancel = () => (drawing = false);
-    $("jsPadClear").onclick = () => { ctx.clearRect(0, 0, w, h); inked = false; };
+    const sp = NP.sigPad(cv);
+    $("jsPadClear").onclick = () => sp.clear();
     $("jsPadCancel").onclick = () => (pad.hidden = true);
     $("jsPadSave").onclick = async () => {
-      if (!inked) { alert("Sign in the box first."); return; }
-      const out = document.createElement("canvas"); out.width = 600; out.height = 200;
-      const o = out.getContext("2d");
-      o.fillStyle = "#fff"; o.fillRect(0, 0, 600, 200); o.drawImage(cv, 0, 0, 600, 200);
-      sigs[key] = { img: out.toDataURL("image/jpeg", 0.7), w: 600, h: 200 };
+      if (!sp.inked()) { alert("Sign in the box first."); return; }
+      sigs[key] = sp.result();
       const v = J.ver(cur);
       if (p.at && (p.ver || 0) < v) (p.prev = p.prev || []).push({ ver: p.ver || 0, at: p.at });   // keep the earlier signing
-      p.at = Date.now(); p.ver = v; delete p.left;
+      p.at = Date.now(); p.ver = v; delete p.left; delete p.remote; delete p.stale;
       touch(); saveAll(); await NP.jseaSigs.put(cur.id, sigs);
       pad.hidden = true; renderSign();
     };
@@ -1304,4 +1336,10 @@ NP.tools["form-jsea"] = function () {
   };
 
   renderList();
+  const want = (() => { try { return JSON.parse(sessionStorage.getItem("np_jsea_open")); } catch { return null; } })();
+  if (want) {
+    sessionStorage.removeItem("np_jsea_open");
+    const j = all.find((x) => x.id === want.id);
+    if (j) open(j, want.panel || "sign");
+  }
 };

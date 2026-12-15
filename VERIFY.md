@@ -110,6 +110,7 @@ Worth a spot check against a job you already know the answer to.
 | [ ] | Review: each ticked prompt shows On step N, or Add to step… / No step needed; Add to step opens that step with the prompt ticked | Forms → JSEA → Review | |
 | [ ] | Sign, then change a step: Review, Sign and Share say the JSEA changed after people signed, with their names | Forms → JSEA → Share | |
 | [ ] | Amend a submitted JSEA: change a step, re-sign one person, mark one as left the job; the PDF shows Amendment 1, A1 on the step, the change list and who signed which version | Forms → JSEA → Share → Start Amendment | |
+| [ ] | Remote review: Send for review to someone else; they open it in a browser, sign, send the link back; tap it, Add the signature; the PDF shows Reviewed by … Signed (remote) and their comments | Forms → JSEA → Sign → Send for review | |
 | [ ] | Save as my step, then add it from "Yours" on a new JSEA: hazards and controls come back, detail and ratings blank | Forms → JSEA → Steps | |
 | [ ] | The JSEA risk matrix and definitions match Reference → Risk Matrix (the release check compares them) | `NP.RISK`, `js/data.js` | |
 | [ ] | Do one real JSEA on the phone: Share as PDF opens in Mail/Files, prints on Letter, signatures are readable, TEST band on every page | Forms → JSEA (test) | |

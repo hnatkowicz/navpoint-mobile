@@ -477,3 +477,15 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; 
 .js-ctl:not(.off) .js-tick { background: var(--c1); }
 .js-ctl span[data-op] { cursor: pointer; }
 .js-tagw { flex: none; font-size: 12px; font-weight: 700; color: var(--muted); }
+
+/* JSEA remote review */
+.js-remote { margin-top: 6px; }
+.js-rv-kv { margin: 6px 0; }
+.js-rv-kv > div { display: flex; gap: 8px; padding: 3px 0; border-bottom: 1px solid #eee; }
+.js-rv-kv dt { flex: 0 0 38%; font-weight: 700; font-size: 14px; }
+.js-rv-kv dd { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.js-rv-step { border: 2px solid #000; border-radius: 12px; padding: 8px; margin-top: 10px; }
+.js-rv-step p, .js-rv-step ul { margin: 4px 0; }
+.js-rv-h { display: flex; align-items: center; gap: 8px; }
+.js-rv-a { font-size: 12px; font-weight: 800; border: 1px solid #c0392b; color: #c0392b; border-radius: 6px; padding: 0 5px; }
+.js-rv-sig { display: block; width: 100%; max-width: 300px; height: auto; border: 1px solid #ccc; border-radius: 6px; margin: 4px 0 8px; }

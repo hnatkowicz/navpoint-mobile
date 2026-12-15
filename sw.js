@@ -7,7 +7,7 @@
      3. Push to GitHub. Phones pick it up next time they open with signal.
    ===================================================================== */
 
-const VERSION = "3.26.3";
+const VERSION = "3.27.0";
 const CACHE = `navpoint-${VERSION}`;
 
 const FILES = [
@@ -23,6 +23,7 @@ const FILES = [
   "js/threads.js",
   "js/machining.js",
   "js/jsea.js",
+  "js/jsea-review.js",
   "js/app.js",
   "icons/favicon.png",
   "icons/apple-touch-icon.png",

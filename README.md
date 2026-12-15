@@ -33,6 +33,7 @@ works with no signal, and updates itself the next time it has signal.
 |---|---|
 | `index.html` | Every page (one `<template>` each), plus the icon library at the bottom |
 | `js/forms.js` | Forms (Rack & Pinion Survey): screen plus the logic `scripts/check.mjs` tests. Readings are kept on the phone (localStorage) until Copy/Share. Also Pictures (backlash ring with the user's band, root ring, footprint SVG, shared as PNG) and Open a Shared Survey (reads a NavPoint survey CSV back in, view-only until "Continue") |
+| `js/jsea-review.js` | JSEA remote review: the finger signature pad (pen strokes), review links out and back (the JSEA rides after the #, never sent to a server), the reviewer's page (#r/…) and the add-the-signature page (#rs/…). |
 | `js/jsea.js` | Forms → JSEA (test): screen, PDF writer (Letter, built on the phone), CSV, and the logic `scripts/check.mjs` tests. Lists and the risk matrix are in `js/data.js` (`NP.JSEA`, `NP.RISK`). JSEAs are kept in localStorage, signature drawings in IndexedDB |
 | `js/machining.js` | Machining pages (Tap & Clearance Drills, Drill Sizes, Bolt Thread ID): screens plus the logic `scripts/check.mjs` tests |
 | `js/threads.js` | Drill gauges and thread series. **Don't edit by hand:** save the reference pages listed at the top of `scripts/machining-data.py`, then run `python3 scripts/machining-data.py <folder> > js/threads.js` (it stops if the two sources disagree) |

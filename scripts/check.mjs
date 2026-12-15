@@ -9,10 +9,11 @@ const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 const problems = [];
 
 // Load data.js and tools.js the way the browser would
-const ctx = { window: {}, document: { getElementById: () => null }, console, atob: (b) => Buffer.from(b, "base64").toString("binary") };
+const ctx = { window: {}, document: { getElementById: () => null }, console, atob: (b) => Buffer.from(b, "base64").toString("binary"), btoa: (s) => Buffer.from(s, "binary").toString("base64"),
+  CompressionStream, DecompressionStream, Blob, Response, TextEncoder, TextDecoder };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/shapes.js", "js/lib.js", "js/tools.js", "js/forms.js", "js/threads.js", "js/machining.js", "js/jsea.js"]) vm.runInContext(read(f), ctx, { filename: f });
+for (const f of ["js/data.js", "js/shapes.js", "js/lib.js", "js/tools.js", "js/forms.js", "js/threads.js", "js/machining.js", "js/jsea.js", "js/jsea-review.js"]) vm.runInContext(read(f), ctx, { filename: f });
 const NP = ctx.NP;
 
 // 1. Version in sw.js matches the newest changelog entry
@@ -346,6 +347,41 @@ for (const [kind, m, want] of finds) {
     const changed = h.slice(0, -1) + (h.endsWith("A") ? "B" : "A");
     if (L.check(h.slice(0, -10)).ok || L.check(changed).ok || L.check("lt/4000/zz").ok) problems.push("Link test: a damaged link should fail.");
     if (L.data(4000) !== L.data(4000) || L.data(24000).length !== 24000) problems.push("Link test: test data should be the same every time.");
+  }
+  // Remote review: link out, sign, link back
+  {
+    const Lk = NP.jseaLink;
+    const rj = J.blank(); Object.assign(rj.admin, { dept: "FSE", customer: "Acme", site: "North pit", equip: "Feeder", from: "2026-12-16", task: "Pinion" });
+    rj.prep = { name: "Pat", at: 100 }; rj.access = ["twic"];
+    const r1 = J.newStep("Crane or hoist lift"); r1.hz = ["lift.crane", "x:Soft ground"]; r1.ctl = [{ t: "Mats", tag: "Engineer" }]; r1.ri = [3, 3]; r1.rr = [1, 2];
+    rj.steps = [r1, J.newStep("Pull parts")];
+    const strokes = [[10, 20, 5, 5, 5, -5], [100, 100, 0, 10]];
+    if (JSON.stringify(J.strokePts(strokes[0])) !== "[[10,20],[15,25],[20,20]]") problems.push("Review: signature strokes unpack wrong.");
+    const req = Lk.request(rj, { prep: { strokes } });
+    const packed = await Lk.pack(req);
+    if (packed[0] !== "z") problems.push("Review: links should be compressed.");
+    const back = await Lk.unpack(packed);
+    const seen = Lk.fromRequest(back);
+    if (Lk.fp(seen) !== Lk.fp(rj)) problems.push("Review: the reviewer's copy should match the sender's (fingerprint).");
+    if (seen.crew.length || JSON.stringify(back.sig) !== JSON.stringify(strokes)) problems.push("Review: the link carries the JSEA and the preparer's signature, no crew.");
+    try { await Lk.unpack("z" + packed.slice(1, -20)); problems.push("Review: a cut-short link should be refused."); } catch {}
+    const rep = Lk.reply(back, " Dana ", "Add a spotter", strokes);
+    if (Lk.judge(rj, rep).state !== "match") problems.push("Review: an unchanged JSEA should match the reply.");
+    const st1 = Lk.apply(rj, rep);
+    if (!st1 || rj.rev.name !== "Dana" || !rj.rev.remote || rj.rev.stale || rj.rev.note !== "Add a spotter") problems.push("Review: adding a reply should sign the reviewer, remotely, with comments.");
+    if (Lk.judge(rj, rep).state !== "done") problems.push("Review: the same reply twice should say already added.");
+    rj.sent = { at: 50, fp: req.fp, ver: 0, base: J.snapshot(rj) };
+    r1.ctl.push({ t: "Spotter", tag: "Admin" });
+    const rep2 = Lk.reply(back, "Dana", "Looks good now", strokes); rep2.at = 999;
+    const jd = Lk.judge(rj, rep2);
+    if (jd.state !== "changed" || !jd.lines || !jd.lines[0].includes("added control: Spotter")) problems.push("Review: changes after sending should be listed: " + JSON.stringify(jd));
+    Lk.apply(rj, rep2);
+    if (!rj.rev.stale || !J.signedBefore(rj).includes("Dana")) problems.push("Review: a signature on an earlier version should be flagged as changed after signing.");
+    const note = Lk.reply(back, "Lee", "Not yet: add a lift plan", null);
+    const rj2 = J.blank();
+    if (Lk.apply(rj2, note) || rj2.rev.at || rj2.rev.note !== "Not yet: add a lift plan") problems.push("Review: comments without signing shouldn't sign.");
+    const txt = Buffer.from(J.pdf(rj, { rev: { strokes } }, { footNote: "Review copy" })).toString("latin1");
+    for (const w of ["Signed \\(remote\\)", "Reviewer's comments", "Review copy", " m\n", " l\nS"]) if (!txt.includes(w)) problems.push(`Review: PDF should include ${JSON.stringify(w)}.`);
   }
   // Amendments: changes after submission
   {
