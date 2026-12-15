@@ -298,6 +298,36 @@ for (const [kind, m, want] of finds) {
   const c = J.copyOf(j);
   if (c.prep.at || c.crew.length || c.steps.length !== 2 || c.admin.site !== j.admin.site) problems.push("JSEA: Copy should keep the job and steps, drop signatures and crew.");
 
+  // Starter steps: valid types, unique names, 3+ hazards and controls each; suggestions and saved steps
+  const names = new Set();
+  for (const [ph, list] of D.stepLib) for (const st of list) {
+    if (names.has(st.n.toLowerCase())) problems.push(`JSEA starter step "${st.n}" is listed twice.`);
+    names.add(st.n.toLowerCase());
+    if (st.n.length > 34) problems.push(`JSEA starter step "${st.n}" is too long for a chip (34 characters max).`);
+    if (st.hz.length < 3 || st.ctl.length < 3) problems.push(`JSEA starter step "${st.n}" needs 3+ hazards and 3+ controls.`);
+    for (const [t, tag] of st.ctl) if (!D.tags.includes(tag)) problems.push(`JSEA starter step "${st.n}": control "${t}" has an unknown type "${tag}".`);
+    if (!st.eg) problems.push(`JSEA starter step "${st.n}" has no example detail.`);
+  }
+  if (names.size !== 28) problems.push(`JSEA: expected the 28 reviewed starter steps, found ${names.size}.`);
+  const sc = J.newStep("Bump, jog or roll test");
+  const st0 = J.starter(sc);
+  if (st0.hz.length !== 5 || st0.ctl.length !== 5 || st0.eg !== "breaker barrel, check rotation") problems.push("JSEA: starter suggestions for Bump, jog or roll test are wrong.");
+  sc.hz.push(st0.hz[0]); sc.ctl.push(st0.ctl[0]);
+  if (J.starter(sc).hz.length !== 4 || J.starter(sc).ctl.length !== 4) problems.push("JSEA: starter suggestions should drop what the step already has.");
+  const lib = { controls: [], steps: ["Old custom step"] };
+  if (J.mine(lib)[0]?.n !== "Old custom step" || "steps" in lib) problems.push("JSEA: older saved step names should move to the new list.");
+  sc.detail = "breaker barrel"; sc.ri = [2, 2]; sc.rr = [1, 1];
+  J.saveMine(lib, sc);
+  const back2 = J.stepFrom(lib, "bump, jog or roll test", true);
+  if (back2.hz.length !== 1 || back2.ctl.length !== 1 || back2.detail || back2.ri || back2.rr) problems.push("JSEA: a saved step should come back with hazards and controls only (no detail, no ratings).");
+  J.saveMine(lib, { ...sc, hz: [] });
+  if (J.mine(lib).length !== 2 || J.findMine(lib, "Bump, jog or roll test").hz.length) problems.push("JSEA: saving a step again should replace it, not add a copy.");
+  J.learnStep(lib, "Crane or hoist lift"); J.learnStep(lib, "Change belt scraper");
+  if (J.mine(lib).length !== 3) problems.push("JSEA: typed step names are remembered once; starter names aren't.");
+  J.learnCtl(lib, { t: "Lock, tag and try", tag: "Engineer" }, ["x:a"]);
+  const sc2 = J.newStep("Isolate and lock out");
+  if (J.suggest(lib, sc2).some((c) => J.starter(sc2).ctl.some((b) => b.t === c.t))) problems.push("JSEA: your-list suggestions repeat a starter suggestion.");
+
   // 1x1 white JPEG as a signature
   const jpg = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=";
   const big = JSON.parse(JSON.stringify(j));

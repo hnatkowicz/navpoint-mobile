@@ -106,6 +106,8 @@ Worth a spot check against a job you already know the answer to.
 | ✓ | Item | Where | Checked |
 |---|------|-------|---------|
 | [ ] | Hazard prompts, activities, permits and departments read right for our work (wording is ours, not the company form's) | `NP.JSEA`, `js/data.js` | |
+| [ ] | Starter steps: hazards and controls read right for our work; the safety lead has seen the "JSEA step library" doc | `NP.JSEA.stepLib`, `js/data.js` | |
+| [ ] | Save as my step, then add it from "Yours" on a new JSEA: hazards and controls come back, detail and ratings blank | Forms → JSEA → Steps | |
 | [ ] | The JSEA risk matrix and definitions match Reference → Risk Matrix (the release check compares them) | `NP.RISK`, `js/data.js` | |
 | [ ] | Do one real JSEA on the phone: Share as PDF opens in Mail/Files, prints on Letter, signatures are readable, TEST band on every page | Forms → JSEA (test) | |
 | [ ] | Share CSV, open it on another phone: new draft with the same job and steps, no signatures or crew | Forms → JSEA → Open a shared JSEA | |

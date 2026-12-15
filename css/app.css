@@ -453,3 +453,9 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; 
 .js-fold-r .js-risk { font-size: 11px; padding: 0 4px; }
 .js-miss { color: var(--danger); font-weight: 700; }
 .js-done { flex: 1; }
+.js-sub { font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 8px; }
+.js-chip small { font-size: 11px; color: var(--muted); font-weight: 700; }
+.js-chip.js-mine { background: #eef6f6; border-color: #2d7d7d; }
+#jsLibBody h3 { margin: 12px 0 0; font-size: 15px; }
+#jsLibBody .js-ctl { border-top: 1px solid #ddd; padding-top: 6px; }
+#jsLibBody select { flex: none; width: auto; padding: 6px; }

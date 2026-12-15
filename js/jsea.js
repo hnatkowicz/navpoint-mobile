@@ -2,7 +2,7 @@
    Forms → JSEA (TEST)
    NP.jsea: the logic (data, CSV, PDF writer), no page access, so scripts/check.mjs can test it.
    NP.tools["form-jsea"]: the screen.
-   Lists (prompts, activities, permits, departments) and the risk matrix are in js/data.js.
+   Lists (prompts, starter steps, permits, departments) and the risk matrix are in js/data.js.
    Saved on this phone: JSEA content in localStorage (small); signature drawings in IndexedDB.
    ===================================================================== */
 window.NP = window.NP || {};
@@ -128,15 +128,55 @@ NP.jsea = {
     if (e && tag) e.tag = tag;
     return lib;
   },
-  learnStep(lib, act) {
-    lib.steps = lib.steps || [];
-    const a = String(act || "").trim();
-    if (a && !NP.JSEA.activities.some(([, l]) => l.includes(a)) && !lib.steps.includes(a)) lib.steps = [...lib.steps, a].slice(-40);
+  /** A built-in starter step by name (as typed on the step), or null. */
+  builtIn(name) {
+    const k = String(name || "").trim().toLowerCase();
+    for (const [, list] of NP.JSEA.stepLib) for (const st of list) if (st.n.toLowerCase() === k) return st;
+    return null;
+  },
+  /** Your saved steps: [{n, hz:[keys], ctl:[{t,tag}]}]. Older versions kept names only (lib.steps). */
+  mine(lib) {
+    if (!lib.mine) lib.mine = (lib.steps || []).map((n) => ({ n, hz: [], ctl: [] }));
+    delete lib.steps;
+    return lib.mine;
+  },
+  findMine(lib, name) { const k = String(name || "").trim().toLowerCase(); return NP.jsea.mine(lib).find((m) => m.n.toLowerCase() === k) || null; },
+  /** Save a step's activity, hazards and controls (never its detail or ratings) under its name. */
+  saveMine(lib, step) {
+    const n = String(step.act || "").trim();
+    if (!n) return lib;
+    const entry = { n, hz: [...step.hz], ctl: step.ctl.map((c) => ({ t: c.t, tag: c.tag || "" })) };
+    const list = NP.jsea.mine(lib), i = list.findIndex((m) => m.n.toLowerCase() === n.toLowerCase());
+    if (i >= 0) list[i] = entry; else list.push(entry);
     return lib;
   },
-  /** Saved controls for a step, most relevant first (shares a hazard, then most used). */
-  suggest(lib, step, n = 8) {
+  /** A typed step name is remembered (empty) so it shows under "Yours" next time. */
+  learnStep(lib, act) {
+    const a = String(act || "").trim();
+    if (a && !NP.jsea.builtIn(a) && !NP.jsea.findMine(lib, a)) NP.jsea.mine(lib).push({ n: a, hz: [], ctl: [] });
+    lib.mine = lib.mine.slice(-60);
+    return lib;
+  },
+  /** A new step: from your saved step if you tapped one, otherwise empty with the starter suggestions. */
+  stepFrom(lib, name, useMine) {
+    const st = NP.jsea.newStep(name), m = useMine && NP.jsea.findMine(lib, name);
+    if (m) { st.act = m.n; st.hz = [...m.hz]; st.ctl = m.ctl.map((c) => ({ ...c })); }
+    return st;
+  },
+  /** Built-in suggestions for a step that it doesn't have yet. */
+  starter(step) {
+    const b = NP.jsea.builtIn(step.act);
+    if (!b) return { hz: [], ctl: [], eg: "" };
     const have = new Set(step.ctl.map((c) => c.t.toLowerCase()));
+    return {
+      eg: b.eg,
+      hz: b.hz.map(NP.jsea.hazKey).filter((k) => !step.hz.includes(k)),
+      ctl: b.ctl.filter(([t]) => !have.has(t.toLowerCase())).map(([t, tag]) => ({ t, tag })),
+    };
+  },
+  /** Saved controls for a step, most relevant first (shares a hazard, then most used). */
+  suggest(lib, step, n = 6) {
+    const have = new Set([...step.ctl, ...NP.jsea.starter(step).ctl].map((c) => c.t.toLowerCase()));
     return (lib.controls || []).filter((c) => !have.has(c.t.toLowerCase()))
       .map((c) => ({ ...c, score: c.n + 5 * c.hz.filter((h) => step.hz.includes(h)).length }))
       .sort((a, b) => b.score - a.score).slice(0, n);
@@ -544,6 +584,39 @@ NP.tools["form-jsea"] = function () {
     $("jsImport").value = "";
   };
 
+  /* ---------- my saved steps and controls ---------- */
+  function renderLib() {
+    const mine = J.mine(lib), ctl = lib.controls || [];
+    const tagSel = (v) => `<select data-ltag aria-label="Control type"><option value="">Type…</option>${D.tags.map((t) => `<option${t === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+    $("jsLibBody").innerHTML = `
+      <p class="note">Steps you save (Save as my step) come back filled in under "Yours". Controls you type come back as quick picks. Change or remove them here.</p>
+      <h3>Steps (${mine.length})</h3>
+      ${mine.map((m, i) => `<div class="js-ctl" data-li="${i}"><span><strong>${esc(m.n)}</strong><br><small>${m.hz.length} hazard${m.hz.length === 1 ? "" : "s"} · ${m.ctl.length} control${m.ctl.length === 1 ? "" : "s"}</small></span>
+        <button type="button" class="js-ic" data-lop="delstep" aria-label="Delete saved step">✕</button></div>`).join("") || '<p class="note">None yet.</p>'}
+      <h3>Controls (${ctl.length})</h3>
+      ${ctl.map((c, i) => `<div class="js-ctl" data-li="${i}"><span>${esc(c.t)}</span>${tagSel(c.tag)}
+        <button type="button" class="js-ic" data-lop="renctl" aria-label="Change wording">✎</button>
+        <button type="button" class="js-ic" data-lop="delctl" aria-label="Delete control">✕</button></div>`).join("") || '<p class="note">None yet.</p>'}`;
+  }
+  $("jsLibBox").addEventListener("toggle", () => { if ($("jsLibBox").open) renderLib(); });
+  $("jsLibBody").addEventListener("change", (e) => {
+    const el = e.target.closest("[data-ltag]");
+    if (!el) return;
+    lib.controls[+el.closest("[data-li]").dataset.li].tag = el.value; saveLib();
+  });
+  $("jsLibBody").addEventListener("click", (e) => {
+    const el = e.target.closest("[data-lop]");
+    if (!el) return;
+    const i = +el.closest("[data-li]").dataset.li, op = el.dataset.lop;
+    if (op === "delstep") { const m = J.mine(lib)[i]; if (confirm(`Delete your saved step "${m.n}"? JSEAs that already use it keep it.`)) lib.mine.splice(i, 1); }
+    if (op === "delctl") { const c = lib.controls[i]; if (confirm(`Stop suggesting "${c.t}"? JSEAs that already use it keep it.`)) lib.controls.splice(i, 1); }
+    if (op === "renctl") {
+      const c = lib.controls[i], t = prompt("Change the wording:", c.t);
+      if (t && t.trim()) c.t = t.trim().replace(/\s+/g, " ");
+    }
+    saveLib(); renderLib();
+  });
+
   async function open(j, p) {
     cur = j; sigs = await NP.jseaSigs.get(j.id); panel = p;
     show("edit"); renderPanel();
@@ -665,28 +738,32 @@ NP.tools["form-jsea"] = function () {
   const riskChip = (r) => { const t = J.rating(r); return t ? `<span class="js-risk r-${t.code.toLowerCase()}">${t.code}</span>` : "Rate"; };
   function renderSteps() {
     const b = $("jsBody");
-    const chips = (list) => list.map((a) => `<button type="button" class="js-chip" data-add="${esc(a)}">${esc(a)}</button>`).join("");
-    b.innerHTML = `<h2>Add steps</h2><p class="note">Tap activities in the order they'll happen. Each tap adds a step below.</p>
-      ${D.activities.map(([ph, acts]) => `<div class="js-phase"><strong>${esc(ph)}</strong><div class="js-chips">${chips(acts)}</div></div>`).join("")}
-      ${lib.steps.length ? `<div class="js-phase"><strong>Yours</strong><div class="js-chips">${chips(lib.steps)}</div></div>` : ""}
+    const chips = (list, mine) => list.map((a) => `<button type="button" class="js-chip${mine ? " js-mine" : ""}" data-add="${esc(a)}"${mine ? " data-mine=\"1\"" : ""}>${esc(a)}</button>`).join("");
+    const mine = J.mine(lib);
+    b.innerHTML = `<h2>Add steps</h2><p class="note">Tap tasks in the order they'll happen. Each tap adds a step below with suggested hazards and controls to pick from.</p>
+      ${mine.length ? `<div class="js-phase"><strong>Yours</strong> <small class="note">(comes filled in)</small><div class="js-chips">${chips(mine.map((m) => m.n), true)}</div></div>` : ""}
+      ${D.stepLib.map(([ph, list]) => `<div class="js-phase"><strong>${esc(ph)}</strong><div class="js-chips">${chips(list.map((x) => x.n))}</div></div>`).join("")}
       <div class="js-add"><input id="jsCustom" autocomplete="off" placeholder="Custom step"><button type="button" class="btn" id="jsCustomAdd">Add</button></div>
       <h2>Steps (${cur.steps.length})</h2>
       <div id="jsSteps">${cur.steps.map(stepCard).join("") || '<p class="note">No steps yet.</p>'}</div>`;
-    b.querySelectorAll("[data-add]").forEach((el) => (el.onclick = () => addStep(el.dataset.add)));
+    b.querySelectorAll("[data-add]").forEach((el) => (el.onclick = () => addStep(el.dataset.add, !!el.dataset.mine)));
     $("jsCustomAdd").onclick = () => { const v = $("jsCustom").value.trim(); if (v) { J.learnStep(lib, v); saveLib(); addStep(v); } };
     NP.onEnter([$("jsCustom")], () => $("jsCustomAdd").click());
   }
   let openStep = null;   // one step card open at a time; the rest fold to one line
-  function addStep(act) {
-    const st = J.newStep(act);
+  function addStep(act, useMine) {
+    const st = J.stepFrom(lib, act, useMine);
     cur.steps.push(st); openStep = st.id; touch(); renderSteps();
     const cards = $("jsSteps").querySelectorAll(".js-card");
     cards[cards.length - 1].scrollIntoView({ block: "start", behavior: "smooth" });
   }
-  const sugHtml = (s) => J.suggest(lib, s).map((c) => `<button type="button" class="js-chip js-sug" data-ctl="${esc(c.t)}" data-tag="${esc(c.tag)}">+ ${esc(c.t)}</button>`).join("");
+  const sugBlock = (s) => {
+    const list = J.suggest(lib, s);
+    return list.length ? `<div class="js-sub">From your list</div><div class="js-chips">${list.map((c) => `<button type="button" class="js-chip js-sug" data-ctl="${esc(c.t)}" data-tag="${esc(c.tag)}">+ ${esc(c.t)}${c.tag ? ` <small>${esc(c.tag)}</small>` : ""}</button>`).join("")}</div>` : "";
+  };
   const refreshSugs = () => {
     if (!$("jsSteps")) return;
-    $("jsSteps").querySelectorAll(".js-card").forEach((el) => { const st = cur.steps.find((x) => x.id === el.dataset.s); const box = el.querySelector(".js-sugs"); if (st && box) box.innerHTML = sugHtml(st); });
+    $("jsSteps").querySelectorAll(".js-card").forEach((el) => { const st = cur.steps.find((x) => x.id === el.dataset.s); const box = el.querySelector(".js-sugwrap"); if (st && box) box.innerHTML = sugBlock(st); });
   };
   function stepCard(s, n) {
     if (s.id !== openStep) {
@@ -697,24 +774,26 @@ NP.tools["form-jsea"] = function () {
         <span class="js-num">${n + 1}</span><span class="js-fold-t"><strong>${esc(s.act || "(no activity)")}</strong><small>${bits.join(" · ")}</small></span>
         <span class="js-fold-r">${rk(s.ri)}→${rk(s.rr)}</span></button></div>`;
     }
-    const picks = [...new Set([...cur.prompts, ...s.hz])];
+    const picks = [...new Set([...cur.prompts, ...s.hz])], st = J.starter(s);
     const tagSel = (v, attr, help) => `<select ${attr} aria-label="Control type"><option value="">${help ? "Type (strongest first)…" : "Type…"}</option>${D.tags.map((t) => `<option value="${t}"${t === v ? " selected" : ""}>${help ? `${t}: ${D.tagHelp[t]}` : t}</option>`).join("")}</select>`;
     return `<div class="js-card" data-s="${s.id}">
       <div class="js-card-h"><span class="js-num">${n + 1}</span><input data-sf="act" value="${esc(s.act)}" autocomplete="off" aria-label="Activity">
         <button type="button" class="js-ic" data-op="up" aria-label="Move up"${n === 0 ? " disabled" : ""}>↑</button>
         <button type="button" class="js-ic" data-op="down" aria-label="Move down"${n === cur.steps.length - 1 ? " disabled" : ""}>↓</button>
         <button type="button" class="js-ic" data-op="del" aria-label="Delete step">✕</button></div>
-      <input data-sf="detail" value="${esc(s.detail)}" autocomplete="off" placeholder="Detail (optional): which part, where">
+      <input data-sf="detail" value="${esc(s.detail)}" autocomplete="off" placeholder="${esc(st.eg ? `Detail, e.g.: ${st.eg}` : "Detail (optional): which part, where")}">
       <div class="js-lbl">Hazards</div>
-      <div class="js-chips">${picks.map((k) => `<button type="button" class="js-chip${s.hz.includes(k) ? " on" : ""}" data-hz="${esc(k)}">${esc(J.hazText(k))}</button>`).join("") || '<span class="note">Tick hazard prompts first, or add one here.</span>'}</div>
+      <div class="js-chips">${picks.map((k) => `<button type="button" class="js-chip${s.hz.includes(k) ? " on" : ""}" data-hz="${esc(k)}">${esc(J.hazText(k))}</button>`).join("") || (st.hz.length ? "" : '<span class="note">Tick hazard prompts first, or add one here.</span>')}</div>
+      ${st.hz.length ? `<div class="js-sub">Suggested, tap to add</div><div class="js-chips">${st.hz.map((k) => `<button type="button" class="js-chip js-sug" data-hz="${esc(k)}">+ ${esc(J.hazText(k))}</button>`).join("")}</div>` : ""}
       <div class="js-add"><input data-new="hz" autocomplete="off" placeholder="Other hazard"><button type="button" class="btn" data-op="addhz">Add</button></div>
       <div class="js-rate"><span class="js-lbl">Initial risk</span><button type="button" class="btn js-rbtn" data-rate="ri">${riskChip(s.ri)}</button></div>
       <div class="js-lbl">Controls</div>
       ${J.sortCtl(s.ctl).map((c) => `<div class="js-ctl" data-c="${esc(c.t)}"><span>${esc(c.t)}</span>${tagSel(c.tag, 'data-ctag')}<button type="button" class="js-ic" data-op="delctl" aria-label="Remove">✕</button></div>`).join("")}
-      <div class="js-chips js-sugs">${sugHtml(s)}</div>
+      ${st.ctl.length ? `<div class="js-sub">Suggested, tap to add</div><div class="js-chips">${st.ctl.map((c) => `<button type="button" class="js-chip js-sug" data-ctl="${esc(c.t)}" data-tag="${esc(c.tag)}" data-starter="1">+ ${esc(c.t)} <small>${esc(c.tag)}</small></button>`).join("")}</div>` : ""}
+      <div class="js-sugwrap">${sugBlock(s)}</div>
       <div class="js-add js-add2"><input data-new="ctl" autocomplete="off" placeholder="New control">${tagSel("", 'data-newtag', true)}<button type="button" class="btn" data-op="addctl">Add</button></div>
       <div class="js-rate"><span class="js-lbl">Residual risk</span><button type="button" class="btn js-rbtn" data-rate="rr">${riskChip(s.rr)}</button></div>
-      <div class="row"><button type="button" class="btn primary js-done" data-op="fold">Done with this step</button></div>
+      <div class="row"><button type="button" class="btn" data-op="savemine">${J.findMine(lib, s.act) ? "Update my saved step" : "Save as my step"}</button><button type="button" class="btn primary js-done" data-op="fold">Done with this step</button></div>
     </div>`;
   }
   const stepOf = (el) => { const c = el.closest(".js-card"); return c && cur.steps.find((s) => s.id === c.dataset.s); };
@@ -753,7 +832,21 @@ NP.tools["form-jsea"] = function () {
       if (v) { const k = J.hazKey(v); if (!s.hz.includes(k)) s.hz.push(k); touch(); rerenderCard(s); }
       return;
     }
-    if (el.dataset.ctl) { const c = { t: el.dataset.ctl, tag: el.dataset.tag || "" }; s.ctl.push(c); touch(); J.learnCtl(lib, c, s.hz); saveLib(); rerenderCard(s); return; }
+    if (el.dataset.ctl) {
+      const c = { t: el.dataset.ctl, tag: el.dataset.tag || "" };
+      s.ctl.push(c); touch();
+      if (!el.dataset.starter) { J.learnCtl(lib, c, s.hz); saveLib(); }
+      rerenderCard(s); return;
+    }
+    if (op === "savemine") {
+      if (!s.act.trim()) { alert("Give the step a name first."); return; }
+      const had = J.findMine(lib, s.act);
+      if (had && !confirm(`Replace your saved step "${had.n}" with this one?`)) return;
+      J.saveMine(lib, s); saveLib(); rerenderCard(s);
+      const b = $("jsSteps").querySelector(`.js-card[data-s="${s.id}"] [data-op="savemine"]`);
+      if (b) { b.textContent = "Saved ✓"; setTimeout(() => (b.textContent = "Update my saved step"), 1500); }
+      return;
+    }
     if (op === "addctl") {
       const v = card.querySelector('[data-new="ctl"]').value.trim(), tag = card.querySelector("[data-newtag]").value;
       if (v && !s.ctl.some((c) => c.t.toLowerCase() === v.toLowerCase())) { const c = { t: v, tag }; s.ctl.push(c); touch(); J.learnCtl(lib, c, s.hz); saveLib(); rerenderCard(s); }
