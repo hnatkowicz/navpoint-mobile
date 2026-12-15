@@ -19,15 +19,25 @@ NP.jsea = {
     const J = NP.jsea;
     return {
       id: J.uid(), v: 1, status: "draft", created: Date.now(), updated: Date.now(),
-      admin: { dept: "", site: "", date: J.today(), task: "" },
+      admin: J.blankAdmin(),
       prep: { name: "", at: null }, rev: { name: "", at: null },
       respIsPrep: true, resp: "",
       permits: [], permitOther: ["", "", ""],
+      access: [], accessOther: ["", ""],   // site access & training
       setup: { muster: "", firstAid: "", contact: "", hospital: "", tools: "", barricades: "", barricadeNote: "", simops: "", simopsNote: "" },
       groups: [], prompts: [], pchk: [],   // pchk: prompts you've checked off as covered by a step (Review)
       steps: [],
       crew: [],
     };
+  },
+  /** Job fields. date = the day the JSEA was prepared; from/to = the work dates. */
+  blankAdmin() { return { dept: "", customer: "", site: "", equip: "", equipId: "", jobNo: "", contact: "", from: "", to: "", date: NP.jsea.today(), task: "" }; },
+  /** Older JSEAs: add job fields that didn't exist yet. */
+  norm(j) {
+    j.admin = { ...NP.jsea.blankAdmin(), date: "", ...j.admin };
+    if (!j.access) j.access = [];
+    if (!j.accessOther) j.accessOther = ["", ""];
+    return j;
   },
   newStep(act) { return { id: NP.jsea.uid(), act: act || "", detail: "", hz: [], ctl: [], ri: null, rr: null }; },
 
@@ -62,19 +72,24 @@ NP.jsea = {
     return [...ctl].sort((a, b) => rank(a) - rank(b));
   },
   respName(j) { return j.respIsPrep ? j.prep.name : j.resp; },
-  title(j) { return [j.admin.site, j.admin.task].filter(Boolean).join(" · ") || "Untitled JSEA"; },
+  title(j) { const a = j.admin; return [a.customer || a.site, a.equip, a.task].filter(Boolean).join(" · ") || "Untitled JSEA"; },
+  /** "2026-12-16 to 2026-12-18", or one day. */
+  workDates(a) { return a.from && a.to && a.to !== a.from ? `${a.from} to ${a.to}` : a.from || a.to || ""; },
   fileBase(j) {
     const s = (t) => String(t || "").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
     const v = NP.jsea.ver(j);
-    return ["JSEA", s(j.admin.site), j.admin.date, v ? "A" + v : ""].filter(Boolean).join("_");
+    return ["JSEA", s(j.admin.customer || j.admin.site), j.admin.from || j.admin.date, v ? "A" + v : ""].filter(Boolean).join("_");
   },
 
   /** What still has to be filled before the PDF. */
   missing(j, sigs = {}) {
     const out = [], a = j.admin;
     if (!a.dept) out.push("Department");
+    if (!a.customer.trim()) out.push("Customer");
     if (!a.site.trim()) out.push("Site");
-    if (!a.date) out.push("Date");
+    if (!a.equip.trim()) out.push("Equipment");
+    if (!a.from) out.push("Work starts (date)");
+    if (!a.date) out.push("Date prepared");
     if (!a.task.trim()) out.push("Task / project / activity");
     if (!j.prep.name.trim()) out.push("Prepared by (name)");
     if (!j.respIsPrep && !j.resp.trim()) out.push("Responsible person");
@@ -106,7 +121,7 @@ NP.jsea = {
   },
   snapshot(j) {
     const c = JSON.parse(JSON.stringify(j));
-    return { admin: c.admin, prep: { name: c.prep.name }, respIsPrep: c.respIsPrep, resp: c.resp, permits: c.permits, permitOther: c.permitOther, setup: c.setup, prompts: c.prompts, steps: c.steps };
+    return { admin: c.admin, prep: { name: c.prep.name }, respIsPrep: c.respIsPrep, resp: c.resp, permits: c.permits, permitOther: c.permitOther, access: c.access || [], accessOther: c.accessOther || ["", ""], setup: c.setup, prompts: c.prompts, steps: c.steps };
   },
   startAmend(j, why, by) {
     j.amend = j.amend || [];
@@ -130,7 +145,7 @@ NP.jsea = {
   diff(a, b) {
     const J = NP.jsea, D = NP.JSEA, out = [], steps = [];
     const blank = (t) => (String(t ?? "").trim() ? t : "(blank)");
-    const lbl = { dept: "Department", site: "Site", date: "Date", task: "Task" };
+    const lbl = { dept: "Department", customer: "Customer", site: "Site", equip: "Equipment", equipId: "Equipment ID / serial", jobNo: "Job / work order no.", contact: "Customer contact on site", from: "Work starts", to: "Work ends", date: "Date prepared", task: "Task" };
     for (const k in lbl) if ((a.admin[k] || "") !== (b.admin[k] || "")) out.push(`${lbl[k]}: ${blank(b.admin[k])}`);
     if (J.respName(a) !== J.respName(b)) out.push(`Responsible person: ${blank(J.respName(b))}`);
     const both = (label, x, y) => {
@@ -140,6 +155,8 @@ NP.jsea = {
     };
     const pn = (j) => [...D.permits.filter(([k]) => j.permits.includes(k)).map(([, t]) => t), ...j.permitOther.map((x) => x.trim()).filter(Boolean)];
     both("Permits", pn(a), pn(b));
+    const an = (j) => [...D.access.filter(([k]) => (j.access || []).includes(k)).map(([, t]) => t), ...(j.accessOther || []).map((x) => x.trim()).filter(Boolean)];
+    both("Site access", an(a), an(b));
     const sl = { muster: "Muster point", firstAid: "Nearest first aid", contact: "Emergency contact / radio channel", hospital: "Nearest hospital", tools: "Tools required", barricades: "Barricades", barricadeNote: "Barricade note", simops: "Simultaneous work", simopsNote: "Simultaneous work note" };
     const yn = (v) => (v === "yes" ? "Yes" : v === "no" ? "No" : v);
     for (const k in sl) if ((a.setup[k] || "") !== (b.setup[k] || "")) out.push(`${sl[k]}: ${blank(yn(b.setup[k]))}`);
@@ -177,7 +194,8 @@ NP.jsea = {
     return j.prompts.filter((k) => !onSteps.has(k) && !done.has(k));
   },
   warnings(j) {
-    const out = [];
+    const out = [], a = j.admin;
+    if (a.from && a.to && a.to < a.from) out.push("Work ends before it starts (check the work dates)");
     const u = NP.jsea.uncovered(j);
     if (u.length) out.push(`${u.length} hazard prompt${u.length > 1 ? "s" : ""} not on a step yet (see Your hazard prompts)`);
     j.steps.forEach((s, i) => {
@@ -200,7 +218,7 @@ NP.jsea = {
       admin: { ...src.admin, date: J.today() },
       prep: { name: src.prep.name, at: null }, rev: { name: "", at: null },
       respIsPrep: src.respIsPrep, resp: src.resp,
-      permits: src.permits, permitOther: src.permitOther, setup: src.setup,
+      permits: src.permits, permitOther: src.permitOther, access: src.access || [], accessOther: src.accessOther || ["", ""], setup: src.setup,
       groups: src.groups, prompts: src.prompts,
       steps: src.steps.map((s) => ({ ...s, id: J.uid() })),
     });
@@ -270,11 +288,14 @@ NP.jsea = {
     const L = [
       "JSEA (NavPoint TEST)",
       line("Template", NP.JSEA.TEMPLATE),
-      line("Department", j.admin.dept), line("Site", j.admin.site), line("Date", j.admin.date), line("Task", j.admin.task),
+      line("Department", j.admin.dept), line("Customer", j.admin.customer), line("Site", j.admin.site),
+      line("Equipment", j.admin.equip), line("Equipment ID", j.admin.equipId), line("Job number", j.admin.jobNo), line("Site contact", j.admin.contact),
+      line("Work starts", j.admin.from), line("Work ends", j.admin.to), line("Date", j.admin.date), line("Task", j.admin.task),
       line("Prepared by", j.prep.name), line("Prepared signed", j.prep.at ? new Date(j.prep.at).toISOString() : ""),
       line("Reviewed by", j.rev.name), line("Reviewed signed", j.rev.at ? new Date(j.rev.at).toISOString() : ""),
       line("Responsible person", J.respName(j)), line("Responsible is preparer", j.respIsPrep ? "Yes" : "No"),
       line("Permits", permits.join("\n")), line("Other permits", j.permitOther.filter((x) => x.trim()).join("\n")),
+      line("Site access", NP.JSEA.access.filter(([k]) => j.access.includes(k)).map(([, t]) => t).join("\n")), line("Other site access", j.accessOther.filter((x) => x.trim()).join("\n")),
       line("Muster point", s.muster), line("First aid", s.firstAid), line("Emergency contact", s.contact), line("Hospital", s.hospital),
       line("Tools", s.tools), line("Barricades", yn(s.barricades)), line("Barricade note", s.barricadeNote),
       line("Simultaneous work", yn(s.simops)), line("Simultaneous note", s.simopsNote),
@@ -300,7 +321,12 @@ NP.jsea = {
       throw "The steps table is missing or changed. Open the CSV exactly as NavPoint shared it.";
     const j = J.blank(), split = (s) => String(s || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
     const yn = (s) => (s === "Yes" ? "yes" : s === "No" ? "no" : "");
-    Object.assign(j.admin, { dept: NP.JSEA.depts.includes(head["Department"]) ? head["Department"] : "", site: head["Site"] || "", task: head["Task"] || "" });
+    const day = (t) => (/^\d{4}-\d{2}-\d{2}$/.test(t || "") ? t : "");
+    Object.assign(j.admin, {
+      dept: NP.JSEA.depts.includes(head["Department"]) ? head["Department"] : "", customer: head["Customer"] || "", site: head["Site"] || "",
+      equip: head["Equipment"] || "", equipId: head["Equipment ID"] || "", jobNo: head["Job number"] || "", contact: head["Site contact"] || "",
+      from: day(head["Work starts"]), to: day(head["Work ends"]), task: head["Task"] || "",
+    });
     j.prep.name = head["Prepared by"] || "";
     j.respIsPrep = head["Responsible is preparer"] !== "No";
     if (!j.respIsPrep) j.resp = head["Responsible person"] || "";
@@ -308,6 +334,9 @@ NP.jsea = {
     j.permits = NP.JSEA.permits.filter(([, t]) => pm.includes(t)).map(([k]) => k);
     const po = split(head["Other permits"]);
     j.permitOther = [0, 1, 2].map((n) => po[n] || "");
+    const ac = split(head["Site access"]), ao = split(head["Other site access"]);
+    j.access = NP.JSEA.access.filter(([, t]) => ac.includes(t)).map(([k]) => k);
+    j.accessOther = [0, 1].map((n) => ao[n] || "");
     Object.assign(j.setup, {
       muster: head["Muster point"] || "", firstAid: head["First aid"] || "", contact: head["Emergency contact"] || "", hospital: head["Hospital"] || "",
       tools: head["Tools"] || "", barricades: yn(head["Barricades"]), barricadeNote: head["Barricade note"] || "",
@@ -440,8 +469,11 @@ NP.jsea = {
 
     // ---- Admin
     section("1. Job");
-    row([["Department", j.admin.dept, 0.25], ["Site", j.admin.site, 0.45], ["Date", j.admin.date, 0.3]]);
-    row([["Task / project / activity", j.admin.task, 1]]);
+    const A = j.admin;
+    row([["Customer", A.customer, 0.45], ["Site", A.site, 0.3], ["Department", A.dept, 0.25]]);
+    row([["Equipment", A.equip, 0.45], ["Equipment ID / serial", A.equipId, 0.3], ["Job / work order no.", A.jobNo, 0.25]]);
+    row([["Work dates", J.workDates(A), 0.45], ["Customer contact on site", A.contact, 0.3], ["Date prepared", A.date, 0.25]]);
+    row([["Task / project / activity", A.task, 1]]);
     // ---- Parties
     section("2. Parties");
     const party = (label, p, key) => {
@@ -460,16 +492,21 @@ NP.jsea = {
     party("Reviewed by", j.rev, "rev");
     row([["Responsible person", J.respName(j), 1]]);
     // ---- Permits
-    section("3. Required permits");
-    const pl = [...NP.JSEA.permits.map(([k, t]) => [t, j.permits.includes(k)]), ...j.permitOther.filter((x) => x.trim()).map((t) => [t, true])];
-    for (let i = 0; i < pl.length; i += 2) {
-      need(14);
-      for (let c = 0; c < 2 && i + c < pl.length; c++) {
-        const x = M + c * (CW / 2);
-        box(x, y, pl[i + c][1]); text(x + 13, y + 7.5, pl[i + c][0], 9);
+    section("3. Permits & site access");
+    const boxes = (label, pl) => {
+      need(28); text(M, y + 8, label, 8.5, true); y += 13;
+      for (let i = 0; i < pl.length; i += 2) {
+        need(14);
+        for (let c = 0; c < 2 && i + c < pl.length; c++) {
+          const x = M + c * (CW / 2);
+          box(x, y, pl[i + c][1]); text(x + 13, y + 7.5, pl[i + c][0], 9);
+        }
+        y += 14;
       }
-      y += 14;
-    }
+      y += 3;
+    };
+    boxes("Required permits", [...NP.JSEA.permits.map(([k, t]) => [t, j.permits.includes(k)]), ...j.permitOther.filter((x) => x.trim()).map((t) => [t, true])]);
+    boxes("Site access & training", [...NP.JSEA.access.map(([k, t]) => [t, (j.access || []).includes(k)]), ...(j.accessOther || []).filter((x) => x.trim()).map((t) => [t, true])]);
     // ---- Job setup
     section("4. Job setup");
     row([["Muster point", j.setup.muster, 0.5], ["Nearest first aid", j.setup.firstAid, 0.5]]);
@@ -646,7 +683,7 @@ NP.tools["form-jsea"] = function () {
   const J = NP.jsea, D = NP.JSEA, R = NP.RISK, $ = NP.$;
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
-  let all = load(J.STORE, { list: [] }).list;
+  let all = load(J.STORE, { list: [] }).list.map(J.norm);
   let lib = load(J.LIB, {});
   if (lib.controls) { delete lib.controls; try { localStorage.setItem(J.LIB, JSON.stringify(lib)); } catch {} }   // "From your list" was removed in 3.24.0
   let cur = null, sigs = {}, panel = "admin";
@@ -675,7 +712,7 @@ NP.tools["form-jsea"] = function () {
     box.innerHTML = all.map((j) => `
       <div class="js-item" data-id="${j.id}">
         <div class="js-item-t">${esc(J.title(j))}</div>
-        <div class="js-item-s">${esc(j.admin.date || "")} · ${esc(j.admin.dept || "—")} · <span class="js-st js-st-${j.status}">${J.amending(j) ? `Amendment ${J.ver(j)}` : j.status === "submitted" ? (J.ver(j) ? `Submitted · A${J.ver(j)}` : "Submitted") : j.prep.at ? "Signed" : "Draft"}</span></div>
+        <div class="js-item-s">${esc(J.workDates(j.admin) || j.admin.date || "")} · ${esc(j.admin.dept || "—")} · <span class="js-st js-st-${j.status}">${J.amending(j) ? `Amendment ${J.ver(j)}` : j.status === "submitted" ? (J.ver(j) ? `Submitted · A${J.ver(j)}` : "Submitted") : j.prep.at ? "Signed" : "Draft"}</span></div>
         <div class="row">
           <button type="button" class="btn" data-act="open">Open</button>
           <button type="button" class="btn" data-act="copy">Copy</button>
@@ -760,7 +797,7 @@ NP.tools["form-jsea"] = function () {
     const el = e.target.closest("[data-f]");
     if (!el) return;
     setPath(el.dataset.f, el.type === "checkbox" ? el.checked : el.value);
-    if (el.dataset.f === "admin.site" || el.dataset.f === "admin.task") $("jsHead").textContent = J.title(cur);
+    if (/^admin\.(customer|site|equip|task)$/.test(el.dataset.f)) $("jsHead").textContent = J.title(cur);
     if (el.dataset.f === "respIsPrep") renderPanel();
     touch();
   });
@@ -777,8 +814,14 @@ NP.tools["form-jsea"] = function () {
     if (panel === "admin") {
       b.innerHTML = `<h2>Job</h2>
         ${field("Department", "admin.dept", { select: D.depts })}
-        ${field("Site", "admin.site", { ph: "e.g., North plant, dumper 2" })}
-        ${field("Date", "admin.date", { type: "date" })}
+        ${field("Customer", "admin.customer", { ph: "Company name" })}
+        ${field("Site", "admin.site", { ph: "e.g., city, state, or plant name" })}
+        ${field("Equipment", "admin.equip", { ph: "e.g., apron feeder" })}
+        ${field("Equipment ID / serial", "admin.equipId", { ph: "optional" })}
+        ${field("Job / work order no.", "admin.jobNo", { ph: "optional" })}
+        ${field("Customer contact on site", "admin.contact", { ph: "optional: name, phone or radio" })}
+        <div class="js-dates">${field("Work starts", "admin.from", { type: "date" })}${field("Work ends", "admin.to", { type: "date" })}</div>
+        ${field("Date prepared", "admin.date", { type: "date" })}
         ${field("Task / project / activity", "admin.task", { ph: "e.g., Replace drive pinion" })}
         <h2>People</h2>
         ${field("Prepared by", "prep.name", { ph: "Your name" })}
@@ -790,6 +833,10 @@ NP.tools["form-jsea"] = function () {
       b.innerHTML = `<h2>Required permits</h2>
         <div class="js-checks">${D.permits.map(([k, t]) => `<label class="check"><input type="checkbox" data-permit="${k}"${cur.permits.includes(k) ? " checked" : ""}> ${esc(t)}</label>`).join("")}</div>
         ${[0, 1, 2].map((i) => field(`Other permit ${i + 1}`, `permitOther.${i}`, { ph: "optional" })).join("")}
+        <h2>Site access &amp; training</h2>
+        <p class="note">What this site needs at the gate. Check before you travel.</p>
+        <div class="js-checks">${D.access.map(([k, t]) => `<label class="check"><input type="checkbox" data-access="${k}"${cur.access.includes(k) ? " checked" : ""}> ${esc(t)}</label>`).join("")}</div>
+        ${[0, 1].map((i) => field(`Other ${i + 1}`, `accessOther.${i}`, { ph: "optional, e.g., fit test" })).join("")}
         <h2>Job setup</h2>
         <h3>Emergency</h3>
         ${field("Muster point", "setup.muster")}
@@ -801,6 +848,10 @@ NP.tools["form-jsea"] = function () {
         ${field("Barricade note", "setup.barricadeNote", { ph: "optional: where, what type" })}
         ${yesNo("Simultaneous work:", "setup.simops")}
         ${field("Who and where", "setup.simopsNote", { ph: "optional" })}`;
+      b.querySelectorAll("[data-access]").forEach((el) => (el.onchange = () => {
+        cur.access = el.checked ? [...new Set([...cur.access, el.dataset.access])] : cur.access.filter((k) => k !== el.dataset.access);
+        touch();
+      }));
       b.querySelectorAll("[data-permit]").forEach((el) => (el.onchange = () => {
         cur.permits = el.checked ? [...new Set([...cur.permits, el.dataset.permit])] : cur.permits.filter((k) => k !== el.dataset.permit);
         touch();
@@ -1162,7 +1213,7 @@ NP.tools["form-jsea"] = function () {
       ${amendNote()}${changedNote()}
       ${miss.length ? `<div class="error"><strong>Needed before the PDF:</strong><ul>${miss.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : '<p class="js-ok">Ready to share.</p>'}
       <p>${cur.steps.length} steps · ${signed} signature${signed === 1 ? "" : "s"} · ${cur.crew.filter((c) => c.at).length} of ${cur.crew.length} crew signed</p>
-      <div class="row"><button type="button" class="btn primary" id="jsPdf"${miss.length ? " disabled" : ""}>Share as PDF</button><button type="button" class="btn" id="jsCsv">Share CSV</button></div>
+      <div class="row"><button type="button" class="btn primary" id="jsPdf"${miss.length && !ro ? " disabled" : ""}>Share as PDF</button><button type="button" class="btn" id="jsCsv">Share CSV</button></div>
       <p class="note">The PDF is the record: share it to email or Files and submit it the usual way. The CSV is for reuse: open it on another phone (Forms → JSEA → Open a shared JSEA). It carries no signatures.</p>
       <div class="error" id="jsMsg"></div>
       ${ro ? `<h2>Changes at the last-minute check?</h2>

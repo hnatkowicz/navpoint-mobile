@@ -76,6 +76,10 @@ Clearance holes added in v3.20.0 (ASME B18.2.8 via AmesWeb; inch cross-checked).
 - The app sends nothing. Submission stays manual, as today.
 - The signed PDF is the only signed record. Editable exports (CSV) are reuse files and carry no signatures.
 
+**Permits & site access (since 3.26.1):** ten permits (adds Excavation / ground disturbance, Energized electrical work, Line break / line opening) plus three of your own; a Site access & training checklist (site-specific orientation / training, MSHA training Part 46 or 48, TWIC card, site badge / gate pass, escort required) plus two of your own, checked before travel. Operator certifications (aerial lift, forklift, rigger) left out: they belong to the person, not the job. Hazard prompt added under Stored energy & isolation: radiation source (nuclear density or level gauge).
+
+**Job page (since 3.26.0):** Department, Customer, Site, Equipment, Work starts / ends, Date prepared, Task are needed for the PDF; Equipment ID / serial, Job / work order no. and Customer contact on site are optional. A warning if work ends before it starts. Copy and CSV keep all of them (Copy and an opened CSV set Date prepared to today).
+
 **Sections** (as built since 3.24.0: Job · Permits & job setup · Prompts · Steps · Review · Sign · Share; autosaves)
 1. **Job:** Department (FSE, Tech, Supervisor, Manager, HSE, Vendor, Contractor, Site rep, Other), Site, Date (picker, today), Task / project / activity. Required. Prepared by (name). One **responsible person** for the whole JSEA: "is the preparer" by default (about 95% of the time), or a name.
 2. **Parties:** Prepared by and Reviewed by, each with name, finger signature and time (on the Sign page; the reviewer can sign later).

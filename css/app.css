@@ -444,6 +444,9 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; 
 .js-sig-row img { height: 48px; width: auto; border: 1px solid #ccc; border-radius: 6px; }
 .js-when { font-size: 12px; color: var(--muted); }
 .js-sig > .js-when { display: block; margin-top: 2px; }
+.js-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.js-dates .field { min-width: 0; }
+.js-dates input { width: 100%; box-sizing: border-box; min-width: 0; }
 .js-need { color: #a8071a; font-weight: 800; margin: 6px 0 0; }
 .js-name { font-weight: 800; margin-top: 4px; }
 .js-statement { font-size: 14px; font-style: italic; }

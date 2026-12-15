@@ -10,6 +10,8 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.26.1", date: "16 DEC 2026", notes: "JSEA (test): three more permits (Excavation / ground disturbance, Energized electrical work, Line break / line opening); a Site access & training checklist on the Permits page (site-specific orientation, MSHA Part 46 or 48, TWIC card, site badge, escort, plus two of your own); a hazard prompt for nuclear density and level gauges. The PDF section is now Permits & site access." },
+  { v: "3.26.0", date: "16 DEC 2026", notes: "JSEA (test): the Job page adds Customer, Equipment, Work starts / ends and Date prepared (needed for the PDF), plus optional Equipment ID / serial, Job / work order no. and Customer contact on site. The PDF, CSV, list and file name use them. Older JSEAs open with the new fields blank; a submitted JSEA can always be shared as it was." },
   { v: "3.25.0", date: "16 DEC 2026", notes: "JSEA (test): amend a submitted JSEA at the last-minute check. Say what changed and why; the app keeps the submitted version, lists every change (Review and the PDF), marks changed steps A1, and asks the people who signed to sign the amendment or be marked as left the job. The PDF shows Amendment 1 in the header, an Amendments section, and which version each person signed. Changes now save as soon as you change pages or leave the app." },
   { v: "3.24.0", date: "15 DEC 2026", notes: "JSEA (test): new order Job · Permits · Prompts · Steps · Review · Sign · Share. Review shows each ticked hazard prompt as on a step, or lets you add it to a step or mark No step needed. Share holds Share PDF/CSV and Mark as submitted, and notes when the JSEA changed after people signed. Initial and residual risk sit in a gray band on each step. \"From your list\" control suggestions are gone (My saved steps keeps your steps). Drive on site adds rough or unmarked roads. \"Working over 12 hours (travel included)\" replaces the travel prompt." },
   { v: "3.23.1", date: "15 DEC 2026", notes: "JSEA (test): a step card now lists that step's own hazards and controls, ready to tap (hazard prompts no longer show on every card). Review lists your hazard prompts to check off against the steps. My saved steps & controls: Remove all my controls." },
@@ -298,13 +300,19 @@ NP.JSEA = {
   permits: [
     ["loto", "Isolation / LOTO"], ["ptw", "Contractor permit to work"], ["lift", "Lift plan"],
     ["crit", "Critical lift study"], ["height", "Work at heights"], ["hot", "Hot work"], ["cse", "Confined space"],
+    ["exc", "Excavation / ground disturbance"], ["live", "Energized electrical work"], ["line", "Line break / line opening"],
+  ],
+  // what it takes to get through the gate (checked before you travel)
+  access: [
+    ["orient", "Site-specific orientation / training"], ["msha", "MSHA training (Part 46 or 48)"], ["twic", "TWIC card"],
+    ["badge", "Site badge / gate pass"], ["escort", "Escort required"],
   ],
   statement: "I took part in or reviewed this JSEA, and I understand the hazards and the controls for this work.",
   tags: ["Eliminate", "Substitute", "Engineer", "Admin", "PPE"],   // hierarchy of controls, strongest first
   tagHelp: { Eliminate: "remove it", Substitute: "safer swap", Engineer: "guard, barrier", Admin: "procedure, permit", PPE: "gear worn" },
   // [group id, group name, [[item id, item text], ...]]  (order agreed Dec 2026)
   prompts: [
-    ["energy", "Stored energy & isolation", [["e120", "Electrical supply, 120 V and up"], ["hyd", "Hydraulic or pneumatic pressure"], ["unbal", "Unbalanced rotating equipment (drums, kilns, barrels)"], ["spring", "Springs, tensioned belts or chains"], ["block", "Bin, hopper or chute blockage"], ["start", "Unexpected start-up or movement"]]],
+    ["energy", "Stored energy & isolation", [["e120", "Electrical supply, 120 V and up"], ["hyd", "Hydraulic or pneumatic pressure"], ["unbal", "Unbalanced rotating equipment (drums, kilns, barrels)"], ["spring", "Springs, tensioned belts or chains"], ["block", "Bin, hopper or chute blockage"], ["start", "Unexpected start-up or movement"], ["rad", "Radiation source (nuclear density or level gauge)"]]],
     ["elec", "Electrical", [["live", "Live or nearby live parts, 480 V and up"], ["cap", "Capacitors, drives (VFDs) and other stored charge"], ["temp", "Temporary power, cords, generators"], ["ohl", "Overhead lines"], ["wet", "Wet conditions"]]],
     ["mach", "Moving machinery", [["pinch", "Pinch and crush points"], ["tangle", "Entanglement (rotating shafts, couplings)"], ["trap", "Entrapment between fixed and moving parts"], ["sharp", "Sharp edges, cutting"]]],
     ["lift", "Lifting & mobile equipment", [["crane", "Crane or hoist lift"], ["rig", "Rigging and lifting gear"], ["crit", "Critical or tandem lift"], ["susp", "Suspended loads, people under loads"], ["fork", "Forklifts, telehandlers, mobile plant nearby"], ["mine", "Mine & earthmoving equipment (dozers, haul trucks, loaders, graders)"], ["rail", "Rail traffic or railcar movement"]]],

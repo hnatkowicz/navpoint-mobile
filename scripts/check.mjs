@@ -267,9 +267,10 @@ for (const [kind, m, want] of finds) {
   for (const [g, , items] of D.prompts) for (const [i] of items) { if (keys.has(`${g}.${i}`)) problems.push(`JSEA: prompt ${g}.${i} twice.`); keys.add(`${g}.${i}`); }
 
   const j = J.blank();
-  Object.assign(j.admin, { dept: "FSE", site: "Mine A, \"North\" pit", date: "2026-12-14", task: "Replace pinion, 1-1/2″ bolts" });
+  Object.assign(j.admin, { dept: "FSE", customer: "Acme Mining, \"North\"", site: "Mine A, \"North\" pit", equip: "Apron feeder", equipId: "AF-2", jobNo: "W-1001", contact: "Lee, radio ch 4", from: "2026-12-14", to: "2026-12-16", date: "2026-12-14", task: "Replace pinion, 1-1/2″ bolts" });
   j.prep = { name: "Pat Lee", at: Date.UTC(2026, 11, 14, 15, 0) };
-  j.permits = ["loto", "lift"]; j.permitOther = ["Excavation", "", ""];
+  j.permits = ["loto", "lift", "line"]; j.permitOther = ["Excavation", "", ""];
+  j.access = ["msha", "twic"]; j.accessOther = ["Customer portal sign-up", ""];
   j.setup.muster = "Gate 3"; j.setup.barricades = "yes"; j.setup.simops = "no";
   j.groups = ["energy", "lift"]; j.prompts = ["energy.e120", "lift.crane", "lift.mine"];
   const s1 = J.newStep("Isolate & lock out"); s1.hz = ["energy.e120", "x:Wet floor, near drain"]; s1.ri = [3, 3]; s1.rr = [1, 1];
@@ -284,6 +285,9 @@ for (const [kind, m, want] of finds) {
   if (back.prep.name !== "Pat Lee" || back.prep.at) problems.push("JSEA CSV: preparer name should come back unsigned.");
   if (!same(back.permits, j.permits) || back.permitOther[0] !== "Excavation") problems.push("JSEA CSV: permits don't round-trip.");
   if (!same(back.setup, j.setup)) problems.push("JSEA CSV: job setup doesn't round-trip.");
+  if (!same(back.access, j.access) || !same(back.accessOther, j.accessOther)) problems.push("JSEA CSV: site access doesn't round-trip.");
+  if (!J.norm({ admin: {} }).access || J.norm({ admin: {} }).accessOther.length !== 2) problems.push("JSEA: older JSEAs should get an empty site access list.");
+  if (!same(J.copyOf(j).access, j.access)) problems.push("JSEA: Copy should keep site access.");
   if (!same(back.prompts, j.prompts) || !same(back.groups.sort(), ["energy", "lift"])) problems.push("JSEA CSV: hazard prompts don't round-trip.");
   if (!same(back.steps.map(({ id, ...x }) => ({ ...x, ctl: J.sortCtl(x.ctl) })), j.steps.map(({ id, ...x }) => ({ ...x, ctl: J.sortCtl(x.ctl) }))))
     problems.push("JSEA CSV: steps don't round-trip.");
@@ -292,8 +296,12 @@ for (const [kind, m, want] of finds) {
 
   if (J.missing(j, { prep: { img: "x" } }).length) problems.push(`JSEA: complete JSEA reports missing: ${J.missing(j, { prep: 1 })}`);
   const m0 = J.missing(J.blank());
-  for (const w of ["Department", "Site", "Task / project / activity", "Prepared by (name)", "At least one job step", "Prepared by: signature"])
+  for (const w of ["Department", "Customer", "Site", "Equipment", "Work starts (date)", "Task / project / activity", "Prepared by (name)", "At least one job step", "Prepared by: signature"])
     if (!m0.includes(w)) problems.push(`JSEA: blank JSEA should be missing "${w}".`);
+  const old = J.norm({ admin: { dept: "FSE", site: "X", date: "2026-01-01", task: "T" } });
+  if (old.admin.customer !== "" || old.admin.from !== "" || old.admin.date !== "2026-01-01") problems.push("JSEA: older JSEAs should get the new job fields, blank.");
+  if (J.workDates({ from: "2026-12-16", to: "2026-12-18" }) !== "2026-12-16 to 2026-12-18" || J.workDates({ from: "2026-12-16", to: "2026-12-16" }) !== "2026-12-16") problems.push("JSEA: work dates read wrong.");
+  if (!J.warnings({ ...j, admin: { ...j.admin, to: "2026-12-01" } }).some((w) => w.startsWith("Work ends before"))) problems.push("JSEA: work ending before it starts should be flagged.");
   if (J.rating([3, 3]).text !== "EXT (Likely × Major)") problems.push("JSEA: rating text is wrong.");
   const c = J.copyOf(j);
   if (c.prep.at || c.crew.length || c.steps.length !== 2 || c.admin.site !== j.admin.site) problems.push("JSEA: Copy should keep the job and steps, drop signatures and crew.");
@@ -333,7 +341,7 @@ for (const [kind, m, want] of finds) {
   if (J.signedBefore(cj).length) problems.push("JSEA: no edit after signing should give no note.");
   // Amendments: changes after submission
   {
-    const aj = J.blank(); aj.admin = { dept: "FSE", site: "North pit", date: "2026-12-15", task: "Swing pinion" };
+    const aj = J.blank(); Object.assign(aj.admin, { dept: "FSE", customer: "Acme", site: "North pit", equip: "Shovel", from: "2026-12-16", date: "2026-12-15", task: "Swing pinion" });
     aj.prep = { name: "Pat", at: 100 }; aj.crew = [{ k: "a", name: "Sam", at: 200 }, { k: "b", name: "Jo", at: 300 }];
     const st = J.newStep("Crane or hoist lift"); st.hz = ["lift.crane"]; st.ctl = [{ t: "Exclusion zone", tag: "Admin" }]; st.rr = [1, 1];
     const st2 = J.newStep("Pull parts"); aj.steps = [st, st2]; aj.status = "submitted";
