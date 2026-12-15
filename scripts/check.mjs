@@ -389,6 +389,23 @@ for (const [kind, m, want] of finds) {
     if (Lk.apply(rj2, note) || rj2.rev.at || rj2.rev.note !== "Not yet: add a lift plan") problems.push("Review: comments without signing shouldn't sign.");
     const txt = Buffer.from(J.pdf(rj, { rev: { strokes } }, { footNote: "Review copy" })).toString("latin1");
     for (const w of ["Signed \\(remote\\)", "Reviewer's comments", "Review copy", " m\n", " l\nS"]) if (!txt.includes(w)) problems.push(`Review: PDF should include ${JSON.stringify(w)}.`);
+    // A different reviewer: the one before stays in the history, with their name
+    const rj3 = J.blank(); rj3.rev = { name: "Dana Ruiz", at: 500, ver: 0, remote: true };
+    rj3.amend = [{ n: 1, at: 600, by: "Pat", why: "x", changes: [], steps: [] }];
+    Lk.apply(rj3, { ...Lk.reply({ id: rj3.id, fp: "f", ver: 1, sentAt: 1 }, "Lee Chen", "", strokes), at: 700 });
+    if (rj3.rev.name !== "Lee Chen" || rj3.rev.at !== 700 || rj3.rev.prev?.[0]?.name !== "Dana Ruiz" || !rj3.rev.prev[0].other) problems.push("Review: a reply from a new reviewer should keep the earlier one in the history: " + JSON.stringify(rj3.rev));
+    const t3 = Buffer.from(J.pdf(rj3, {})).toString("latin1");
+    if (!t3.includes("Before: original Dana Ruiz")) problems.push("Review: the PDF history should name an earlier, different reviewer.");
+    Lk.apply(rj3, { ...Lk.reply({ id: rj3.id, fp: "f", ver: 1, sentAt: 2 }, "lee chen ", "", strokes), at: 800 });
+    if (rj3.rev.prev.length !== 1 || rj3.rev.at !== 800) problems.push("Review: the same reviewer signing the same version again should replace, not add history.");
+    Lk.apply(rj3, Lk.reply({ id: rj3.id, fp: "f", ver: 1, sentAt: 3 }, "Kim", "One question", null));
+    if (rj3.rev.name !== "lee chen" || rj3.rev.noteBy !== "Kim" || !Buffer.from(J.pdf(rj3, {})).toString("latin1").includes("Comments from Kim")) problems.push("Review: comments from someone else shouldn't rename the signed reviewer: " + JSON.stringify(rj3.rev).slice(0, 200));
+    // Taking over on the Sign page, then cancelling the amendment, puts the earlier reviewer back
+    const rj4 = J.blank(); rj4.status = "submitted"; rj4.rev = { name: "Dana", at: 500, ver: 0 };
+    J.startAmend(rj4, "why", "Pat");
+    rj4.rev.prev = [J.prevEntry(rj4.rev, true)]; Object.assign(rj4.rev, { name: "", at: null, ver: 1 });
+    J.cancelAmend(rj4);
+    if (rj4.rev.name !== "Dana" || rj4.rev.at !== 500 || rj4.rev.prev) problems.push("Review: cancelling the amendment should undo a reviewer takeover.");
   }
   // Amendments: changes after submission
   {

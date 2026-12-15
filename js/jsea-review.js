@@ -164,11 +164,12 @@ NP.jseaLink = (() => {
     },
     /** Put a reply into the JSEA. Returns the signature to store (or null for comments only). */
     apply(j, r) {
-      const p = j.rev, v = r.ver;
+      const J = NP.jsea, p = j.rev, v = r.ver;
+      const someoneElse = p.at && !J.samePerson(p.name, r.name);   // a different reviewer from the one who signed before
+      if (r.note || r.s) { p.note = r.note || ""; p.noteAt = r.at; p.noteBy = r.name || ""; }   // a new reply replaces earlier comments
+      if (!r.s) { if (!p.at) p.name = r.name || p.name; return null; }   // comments only: a signed name stays with its signature
+      if (p.at && ((p.ver || 0) < v || someoneElse)) (p.prev = p.prev || []).push(J.prevEntry(p, someoneElse));
       p.name = r.name || p.name;
-      if (r.note || r.s) { p.note = r.note || ""; p.noteAt = r.at; }   // a new reply replaces earlier comments
-      if (!r.s) return null;
-      if (p.at && (p.ver || 0) < v) (p.prev = p.prev || []).push({ ver: p.ver || 0, at: p.at });
       p.at = r.at; p.ver = v; p.remote = true; delete p.left;
       if (v === NP.jsea.ver(j) && L.fp(j) !== r.fp) p.stale = true; else delete p.stale;
       j.updated = Date.now();
@@ -302,6 +303,8 @@ NP.jseaReview = (() => {
     const raw = list.find((x) => x.id === r.id), j = raw && J.norm(raw);
     const v = NP.jseaLink.judge(j, r);
     const what = r.s ? `<strong>${esc(r.name)}</strong> signed as reviewer: ${esc(time(r.at))}.` : `<strong>${esc(r.name)}</strong> sent comments and did not sign.`;
+    const was = j && j.rev.at && !J.samePerson(j.rev.name, r.name) && v.state !== "done"
+      ? `<p class="note">${esc(j.rev.name)} reviewed ${esc(J.vname(j.rev.ver || 0))}. ${r.s ? `Adding this makes ${esc(r.name)} the reviewer; ${esc(j.rev.name)} stays in the signing history.` : "Their signature stays as it is; these comments are added."}</p>` : "";
     const verdict = {
       missing: `<div class="rp-flag"><strong>That JSEA isn't in this copy of NavPoint.</strong> Email apps open links in their own browser, and NavPoint on your home screen keeps its JSEAs separately.</div>
         <ol><li>Tap <strong>Copy reply</strong>.</li><li>Open NavPoint from your home screen.</li><li>Forms → JSEA → <strong>Paste reviewer's reply</strong>.</li></ol>
@@ -317,7 +320,7 @@ NP.jseaReview = (() => {
       ${r.note ? `<p class="rp-flag"><strong>Comments:</strong> ${esc(r.note)}</p>` : ""}
       ${r.s ? `<img class="js-rv-sig" src="${NP.sigPad.draw(r.s)}" alt="Reviewer's signature">` : ""}
       ${j ? `<p class="note">${esc(J.title(j))}</p>` : ""}
-      ${verdict}
+      ${verdict}${was}
       ${j && v.state !== "done" ? `<div class="row"><button type="button" class="btn primary" id="rsAdd">${r.s ? "Add the signature" : "Add the comments"}</button><button type="button" class="btn" data-nav="form-jsea">Not now</button></div>` : `<p><button type="button" class="btn" data-nav="form-jsea">Go to JSEAs</button></p>`}
     </section>`;
     if (NP.$("rsCopy")) NP.$("rsCopy").onclick = async () => {

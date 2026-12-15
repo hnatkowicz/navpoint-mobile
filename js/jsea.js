@@ -74,6 +74,10 @@ NP.jsea = {
     return [...ctl].sort((a, b) => rank(a) - rank(b));
   },
   respName(j) { return j.respIsPrep ? j.prep.name : j.resp; },
+  /** Same person? (names compared trimmed, any case; a blank name counts as the same) */
+  samePerson(a, b) { a = String(a || "").trim().toLowerCase(); b = String(b || "").trim().toLowerCase(); return !a || !b || a === b; },
+  /** An earlier signing, kept in p.prev: who and when. other = the next signer is someone else. */
+  prevEntry(p, other) { const h = { ver: p.ver || 0, at: p.at, name: p.name || "" }; if (p.remote) h.remote = true; if (other) h.other = true; return h; },
   title(j) { const a = j.admin; return [a.customer || a.site, a.equip, a.task].filter(Boolean).join(" · ") || "Untitled JSEA"; },
   /** "2026-12-16 to 2026-12-18", or one day. */
   workDates(a) { return a.from && a.to && a.to !== a.from ? `${a.from} to ${a.to}` : a.from || a.to || ""; },
@@ -143,7 +147,14 @@ NP.jsea = {
     const J = NP.jsea, v = J.ver(j), a = (j.amend || [])[v - 1];
     return !!(J.amending(j) && a.base && !J.diff(a.base, j).lines.length && !J.people(j).some((p) => p.at && (p.ver || 0) === v));
   },
-  cancelAmend(j) { j.amend.pop(); j.status = "submitted"; j.crew = j.crew.filter((c) => c.at); return j; },
+  cancelAmend(j) {
+    j.amend.pop(); j.status = "submitted"; j.crew = j.crew.filter((c) => c.at);
+    for (const p of [j.prep, j.rev]) {   // a different preparer/reviewer who hadn't signed yet: back to the one before
+      const h = (p.prev || []).slice(-1)[0];
+      if (!p.at && h && h.other) { p.prev.pop(); p.name = h.name; p.at = h.at; p.ver = h.ver; if (h.remote) p.remote = true; if (!p.prev.length) delete p.prev; }
+    }
+    return j;
+  },
   /** Plain-words list of what changed from a to b, one line per item or step; and the ids of changed steps. */
   diff(a, b) {
     const J = NP.jsea, D = NP.JSEA, out = [], steps = [];
@@ -470,9 +481,9 @@ NP.jsea = {
     const mark = {};   // step id -> latest amendment that changed it
     amends.forEach((a) => a.d.steps.forEach((id) => (mark[id] = a.n)));
     const vshort = (v) => (v ? "A" + v : "original");
-    const signedLine = (p) => {   // "Signed A1" / "Signed original", and earlier signings
-      // one earlier signing per line, so the column never overflows however many amendments
-      const prev = (p.prev || []).map((h, i) => `${i ? "" : "Before: "}${vshort(h.ver)} ${when(h.at)}`);
+    const signedLine = (p, width) => {   // "Signed A1" / "Signed original", and earlier signings
+      // one earlier signing per entry, wrapped to the column, so it never overflows however many amendments
+      const prev = (p.prev || []).flatMap((h, i) => wrap(`${i ? "" : "Before: "}${vshort(h.ver)}${h.name && (h.other || !J.samePerson(h.name, p.name)) ? ` ${h.name}` : ""} ${when(h.at)}`, width || 150, 6.5, false));
       return { label: (V && p.at ? `Signed ${vshort(p.ver || 0)}` : "Signed") + (p.at && p.remote ? " (remote)" : ""), prev };
     };
     const status = (p, drew) => {   // the words in place of a drawing
@@ -492,11 +503,11 @@ NP.jsea = {
     // ---- Parties
     section("2. Parties");
     const party = (label, p, key) => {
-      const pv = signedLine(p).prev, h = Math.max(44, 37 + pv.length * 8);
+      const pv = signedLine(p, CW - 382).prev, h = Math.max(44, 37 + pv.length * 8);
       need(h + 2);
       text(M, y + 7, label, 7, true, "#555555");
       text(M, y + 20, p.name || "—", 10);
-      const drew = image(key, M + 200, y, 150, 36), sl = signedLine(p);
+      const drew = p.at ? image(key, M + 200, y, 150, 36) : false, sl = signedLine(p, CW - 382);
       if (!drew) text(M + 200, y + 20, status(p, drew), 8, false, "#555555");
       text(M + 380, y + 7, sl.label, 7, true, "#555555");
       text(M + 380, y + 20, when(p.at) || "—", 9);
@@ -506,7 +517,7 @@ NP.jsea = {
     };
     party("Prepared by", j.prep, "prep");
     party("Reviewed by", j.rev, "rev");
-    if (j.rev.note) row([["Reviewer's comments", j.rev.note, 1]]);
+    if (j.rev.note) row([[j.rev.noteBy && !J.samePerson(j.rev.noteBy, j.rev.name) ? `Comments from ${j.rev.noteBy}` : "Reviewer's comments", j.rev.note, 1]]);
     row([["Responsible person", J.respName(j), 1]]);
     // ---- Permits
     section("3. Permits & site access");
@@ -609,11 +620,11 @@ NP.jsea = {
     y += st.length * 11 + 6;
     if (!j.crew.length) { need(14); text(M, y + 9, "No one has signed on.", 9); y += 14; }
     j.crew.forEach((c, i) => {
-      const pv = signedLine(c).prev, h = Math.max(40, 33 + pv.length * 8);
+      const pv = signedLine(c, CW - 404).prev, h = Math.max(40, 33 + pv.length * 8);
       need(h + 4);
       rect(M, y, CW, h, null, "#999999");
       text(M + 5, y + 14, `${i + 1}. ${c.name || "—"}`, 10);
-      const drew = image("crew_" + c.k, M + 210, y + 2, 170, 36), sl = signedLine(c);
+      const drew = c.at ? image("crew_" + c.k, M + 210, y + 2, 170, 36) : false, sl = signedLine(c, CW - 404);
       if (!drew) text(M + 210, y + 22, status(c, drew), 8, false, "#555555");
       text(M + 400, y + 12, sl.label, 7, true, "#555555");
       text(M + 400, y + 24, when(c.at) || "—", 9);
@@ -1139,26 +1150,28 @@ NP.tools["form-jsea"] = function () {
   function renderSign() {
     const b = $("jsBody"), v = J.ver(cur);
     const time = (t) => esc(new Date(t).toLocaleString());
-    const hist = (p) => (p.prev || []).map((h) => `<div class="js-when">Signed ${J.vname(h.ver)}: ${time(h.at)}</div>`).join("");
+    const hist = (p) => (p.prev || []).map((h) => `<div class="js-when">${h.name && (h.other || !J.samePerson(h.name, p.name)) ? `${esc(h.name)} signed` : "Signed"} ${J.vname(h.ver)}${h.remote ? " (remote)" : ""}: ${time(h.at)}</div>`).join("");
+    const other = (key) => (key === "prep" ? "A different preparer" : key === "rev" ? "A different reviewer" : "");
     const sigRow = (label, key, p, nameHtml) => {
       const old = p.at && (p.ver || 0) < v;   // signed an earlier version
       if (old) return `<div class="js-sig" data-key="${key}">
         <div class="js-lbl">${label}</div><div class="js-name">${esc(p.name || "(no name)")}</div>${hist(p)}
         <div class="js-when">Signed ${J.vname(p.ver || 0)}: ${time(p.at)}</div>
         ${p.left != null ? `<p>Left the job before Amendment ${p.left}. <button type="button" class="js-link" data-back="${key}">Undo</button></p>`
-          : `<p class="js-need">Needs to sign Amendment ${v}</p><div class="row"><button type="button" class="btn primary" data-sign="${key}">Sign Amendment ${v}</button><button type="button" class="btn" data-left="${key}">Left the job</button></div>`}
+          : `<p class="js-need">Needs to sign Amendment ${v}</p><div class="row"><button type="button" class="btn primary" data-sign="${key}">Sign Amendment ${v}</button>${other(key) ? `<button type="button" class="btn" data-other="${key}">${other(key)}</button>` : ""}<button type="button" class="btn" data-left="${key}">Left the job</button></div>`}
       </div>`;
       return `<div class="js-sig" data-key="${key}">
-      <div class="js-lbl">${label}</div>${(p.prev || []).length ? `<div class="js-name">${esc(p.name || "(no name)")}</div>` : nameHtml}${hist(p)}
-      <div class="js-sig-row">${sigs[key] ? `<img src="${sigs[key].img}" alt="Signature">` : p.at ? '<span class="note">Signed (drawing removed)</span>' : '<span class="note">Not signed</span>'}
+      <div class="js-lbl">${label}</div>${(p.prev || []).length && p.at ? `<div class="js-name">${esc(p.name || "(no name)")}</div>` : nameHtml}${hist(p)}
+      <div class="js-sig-row">${p.at && sigs[key] ? `<img src="${sigs[key].img}" alt="Signature">` : p.at ? '<span class="note">Signed (drawing removed)</span>' : '<span class="note">Not signed</span>'}
         <span class="js-when">${p.at ? `${v ? `${J.vname(p.ver || 0)}: ` : ""}${time(p.at)}` : ""}</span></div>
-      <div class="row"><button type="button" class="btn" data-sign="${key}">${sigs[key] ? "Sign again" : v ? `Sign Amendment ${v}` : "Sign"}</button>${sigs[key] ? `<button type="button" class="btn" data-unsign="${key}">Clear</button>` : ""}</div>
+      <div class="row"><button type="button" class="btn" data-sign="${key}">${p.at && sigs[key] ? "Sign again" : v ? `Sign Amendment ${v}` : "Sign"}</button>${p.at && sigs[key] ? `<button type="button" class="btn" data-unsign="${key}">Clear</button>` : ""}</div>
+      ${!p.at && (p.prev || []).slice(-1)[0]?.other ? `<p class="note">Taking over from ${esc(p.prev.slice(-1)[0].name || "the earlier signer")}; they stay in the history. <button type="button" class="js-link" data-undoother="${key}">Undo</button></p>` : ""}
     </div>`;
     };
     const kept = (c) => (c.prev || []).length || (c.at && (c.ver || 0) < v);   // part of the record: mark as left instead of removing
     b.innerHTML = `${amendNote()}${changedNote()}<h2>Prepared and reviewed</h2>
-      ${sigRow("Prepared by", "prep", cur.prep, `<div class="js-name">${esc(cur.prep.name || "(enter your name on the Job page)")}</div>`)}
-      ${sigRow("Reviewed by", "rev", cur.rev, field("Name", "rev.name", { ph: "Reviewer's name (optional)" }))}
+      ${sigRow("Prepared by", "prep", cur.prep, (cur.prep.prev || []).length ? field("Name", "prep.name", { ph: "New preparer's name" }) : `<div class="js-name">${esc(cur.prep.name || "(enter your name on the Job page)")}</div>`)}
+      ${sigRow("Reviewed by", "rev", cur.rev, field("Name", "rev.name", { ph: (cur.rev.prev || []).length ? "New reviewer's name" : "Reviewer's name (optional)" }))}
       ${remoteBox()}
       <h2>Crew sign-on (${cur.crew.length} of ${J.MAX_CREW})</h2>
       <p class="js-statement">${esc(D.statement)}</p>
@@ -1166,17 +1179,34 @@ NP.tools["form-jsea"] = function () {
       ${cur.crew.length < J.MAX_CREW ? '<div class="row"><button type="button" class="btn primary" id="jsAddCrew">Add person</button></div>' : ""}`;
     if ($("jsSendRev")) $("jsSendRev").onclick = sendForReview;
     b.querySelectorAll("[data-left]").forEach((el) => (el.onclick = () => { partyOf(el.dataset.left).left = v; touch(); saveAll(); renderSign(); }));
+    b.querySelectorAll("[data-other]").forEach((el) => (el.onclick = () => {   // someone else takes over; the earlier signer stays in the history
+      const p = partyOf(el.dataset.other);
+      (p.prev = p.prev || []).push(J.prevEntry(p, true));
+      p.name = ""; p.at = null; p.ver = v;
+      for (const k of ["left", "remote", "stale", "note", "noteAt", "noteBy"]) delete p[k];
+      touch(); saveAll(); renderSign();
+      const inp = b.querySelector(`[data-key="${el.dataset.other}"] input[data-f]`); if (inp) inp.focus();
+    }));
+    b.querySelectorAll("[data-undoother]").forEach((el) => (el.onclick = () => {
+      const p = partyOf(el.dataset.undoother), h = p.prev.pop();
+      p.name = h.name; p.at = h.at; p.ver = h.ver; if (h.remote) p.remote = true;
+      if (!p.prev.length) delete p.prev;
+      touch(); saveAll(); renderSign();
+    }));
     b.querySelectorAll("[data-back]").forEach((el) => (el.onclick = () => { delete partyOf(el.dataset.back).left; touch(); saveAll(); renderSign(); }));
     b.querySelectorAll("[data-sign]").forEach((el) => (el.onclick = () => {
       const key = el.dataset.sign;
-      if (key === "prep" && !cur.prep.name.trim()) { alert("Enter the preparer's name on the Job page first."); return; }
+      if (key === "prep" && !cur.prep.name.trim()) { alert((cur.prep.prev || []).length ? "Enter the new preparer's name first." : "Enter the preparer's name on the Job page first."); return; }
+      if (key === "rev" && !cur.rev.name.trim() && (cur.rev.prev || []).length) { alert("Enter the new reviewer's name first."); return; }
       if (key.startsWith("crew_")) { const c = cur.crew.find((x) => "crew_" + x.k === key); if (!c.name.trim()) { alert("Enter the name first."); return; } }
       openPad(key);
     }));
     b.querySelectorAll("[data-unsign]").forEach((el) => (el.onclick = async () => {
       const key = el.dataset.unsign;
-      const p = partyOf(key), h = (p.prev || []).pop();   // back to the earlier signing, if there was one
-      if (h) { p.at = h.at; p.ver = h.ver; } else p.at = null;
+      const p = partyOf(key), last = (p.prev || []).slice(-1)[0];
+      if (last && !last.other) {   // back to this person's earlier signing
+        const h = p.prev.pop(); p.at = h.at; p.ver = h.ver; if (h.remote) p.remote = true; else delete p.remote;
+      } else { p.at = null; delete p.remote; }   // first signing, or taking over from someone else: back to not signed
       delete sigs[key]; touch(); saveAll(); await NP.jseaSigs.put(cur.id, sigs); renderSign();
     }));
     b.querySelectorAll("[data-crew]").forEach((el) => (el.oninput = () => { cur.crew.find((c) => c.k === el.dataset.crew).name = el.value; touch(); }));
@@ -1235,7 +1265,7 @@ NP.tools["form-jsea"] = function () {
       if (!sp.inked()) { alert("Sign in the box first."); return; }
       sigs[key] = sp.result();
       const v = J.ver(cur);
-      if (p.at && (p.ver || 0) < v) (p.prev = p.prev || []).push({ ver: p.ver || 0, at: p.at });   // keep the earlier signing
+      if (p.at && (p.ver || 0) < v) (p.prev = p.prev || []).push(J.prevEntry(p));   // keep the earlier signing
       p.at = Date.now(); p.ver = v; delete p.left; delete p.remote; delete p.stale;
       touch(); saveAll(); await NP.jseaSigs.put(cur.id, sigs);
       pad.hidden = true; renderSign();
