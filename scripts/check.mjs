@@ -328,6 +328,15 @@ for (const [kind, m, want] of finds) {
   const sc2 = J.newStep("Isolate and lock out");
   if (J.suggest(lib, sc2).some((c) => J.starter(sc2).ctl.some((b) => b.t === c.t))) problems.push("JSEA: your-list suggestions repeat a starter suggestion.");
 
+  // Prompt reminder: a prompt is covered when it's on a step or checked off on Review
+  const pj = J.blank(); pj.prompts = ["people.alone", "lift.crane", "noise.x"].slice(0, 2);
+  const ps = J.newStep("Crane or hoist lift"); ps.hz = ["lift.crane"]; pj.steps = [ps];
+  if (J.uncovered(pj).join() !== "people.alone") problems.push("JSEA: prompt reminder should list only prompts not on a step.");
+  pj.pchk = ["people.alone"];
+  if (J.uncovered(pj).length || J.warnings(pj).some((w) => w.includes("prompt"))) problems.push("JSEA: a prompt checked off on Review should stop the reminder.");
+  if (J.copyOf(pj).pchk.length) problems.push("JSEA: Copy should start the prompt check-offs blank.");
+  if (J.starterAll(J.newStep("Pull parts")).hz.length !== 4) problems.push("JSEA: the card should list all of a starter step's hazards.");
+
   // 1x1 white JPEG as a signature
   const jpg = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=";
   const big = JSON.parse(JSON.stringify(j));

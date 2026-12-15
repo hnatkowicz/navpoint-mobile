@@ -24,7 +24,7 @@ NP.jsea = {
       respIsPrep: true, resp: "",
       permits: [], permitOther: ["", "", ""],
       setup: { muster: "", firstAid: "", contact: "", hospital: "", tools: "", barricades: "", barricadeNote: "", simops: "", simopsNote: "" },
-      groups: [], prompts: [],
+      groups: [], prompts: [], pchk: [],   // pchk: prompts you've checked off as covered by a step (Review)
       steps: [],
       crew: [],
     };
@@ -83,8 +83,15 @@ NP.jsea = {
     return out;
   },
   /** Not required, but worth a look before sharing. */
+  /** Ticked prompts not yet covered: not on any step and not checked off on the Review page. */
+  uncovered(j) {
+    const onSteps = new Set(j.steps.flatMap((s) => s.hz)), done = new Set(j.pchk || []);
+    return j.prompts.filter((k) => !onSteps.has(k) && !done.has(k));
+  },
   warnings(j) {
     const out = [];
+    const u = NP.jsea.uncovered(j);
+    if (u.length) out.push(`${u.length} hazard prompt${u.length > 1 ? "s" : ""} not yet checked against the steps (below)`);
     j.steps.forEach((s, i) => {
       if (!s.hz.length) out.push(`Step ${i + 1}: no hazards picked`);
       if (!s.ctl.length) out.push(`Step ${i + 1}: no controls`);
@@ -162,6 +169,11 @@ NP.jsea = {
     const st = NP.jsea.newStep(name), m = useMine && NP.jsea.findMine(lib, name);
     if (m) { st.act = m.n; st.hz = [...m.hz]; st.ctl = m.ctl.map((c) => ({ ...c })); }
     return st;
+  },
+  /** Everything a starter step offers, for the card (ticked or not). */
+  starterAll(step) {
+    const b = NP.jsea.builtIn(step.act);
+    return b ? { eg: b.eg, hz: b.hz.map(NP.jsea.hazKey), ctl: b.ctl.map(([t, tag]) => ({ t, tag })) } : { eg: "", hz: [], ctl: [] };
   },
   /** Built-in suggestions for a step that it doesn't have yet. */
   starter(step) {
@@ -594,6 +606,7 @@ NP.tools["form-jsea"] = function () {
       ${mine.map((m, i) => `<div class="js-ctl" data-li="${i}"><span><strong>${esc(m.n)}</strong><br><small>${m.hz.length} hazard${m.hz.length === 1 ? "" : "s"} · ${m.ctl.length} control${m.ctl.length === 1 ? "" : "s"}</small></span>
         <button type="button" class="js-ic" data-lop="delstep" aria-label="Delete saved step">✕</button></div>`).join("") || '<p class="note">None yet.</p>'}
       <h3>Controls (${ctl.length})</h3>
+      ${ctl.length > 1 ? '<div class="row"><button type="button" class="btn" data-lop="clearctl" data-li="0">Remove all my controls</button></div>' : ""}
       ${ctl.map((c, i) => `<div class="js-ctl" data-li="${i}"><span>${esc(c.t)}</span>${tagSel(c.tag)}
         <button type="button" class="js-ic" data-lop="renctl" aria-label="Change wording">✎</button>
         <button type="button" class="js-ic" data-lop="delctl" aria-label="Delete control">✕</button></div>`).join("") || '<p class="note">None yet.</p>'}`;
@@ -610,6 +623,7 @@ NP.tools["form-jsea"] = function () {
     const i = +el.closest("[data-li]").dataset.li, op = el.dataset.lop;
     if (op === "delstep") { const m = J.mine(lib)[i]; if (confirm(`Delete your saved step "${m.n}"? JSEAs that already use it keep it.`)) lib.mine.splice(i, 1); }
     if (op === "delctl") { const c = lib.controls[i]; if (confirm(`Stop suggesting "${c.t}"? JSEAs that already use it keep it.`)) lib.controls.splice(i, 1); }
+    if (op === "clearctl" && confirm(`Remove all ${lib.controls.length} of your saved controls? JSEAs that already use them keep them.`)) lib.controls = [];
     if (op === "renctl") {
       const c = lib.controls[i], t = prompt("Change the wording:", c.t);
       if (t && t.trim()) c.t = t.trim().replace(/\s+/g, " ");
@@ -774,7 +788,10 @@ NP.tools["form-jsea"] = function () {
         <span class="js-num">${n + 1}</span><span class="js-fold-t"><strong>${esc(s.act || "(no activity)")}</strong><small>${bits.join(" · ")}</small></span>
         <span class="js-fold-r">${rk(s.ri)}→${rk(s.rr)}</span></button></div>`;
     }
-    const picks = [...new Set([...cur.prompts, ...s.hz])], st = J.starter(s);
+    const st = J.starterAll(s);
+    const hzList = [...new Set([...st.hz, ...s.hz])];   // the step's own hazards first, then any you added
+    const has = (t) => s.ctl.find((c) => c.t.toLowerCase() === t.toLowerCase());
+    const ctlRows = [...st.ctl.map((c) => has(c.t) || { ...c, off: true }), ...s.ctl.filter((c) => !st.ctl.some((b) => b.t.toLowerCase() === c.t.toLowerCase()))];
     const tagSel = (v, attr, help) => `<select ${attr} aria-label="Control type"><option value="">${help ? "Type (strongest first)…" : "Type…"}</option>${D.tags.map((t) => `<option value="${t}"${t === v ? " selected" : ""}>${help ? `${t}: ${D.tagHelp[t]}` : t}</option>`).join("")}</select>`;
     return `<div class="js-card" data-s="${s.id}">
       <div class="js-card-h"><span class="js-num">${n + 1}</span><input data-sf="act" value="${esc(s.act)}" autocomplete="off" aria-label="Activity">
@@ -783,13 +800,16 @@ NP.tools["form-jsea"] = function () {
         <button type="button" class="js-ic" data-op="del" aria-label="Delete step">✕</button></div>
       <input data-sf="detail" value="${esc(s.detail)}" autocomplete="off" placeholder="${esc(st.eg ? `Detail, e.g.: ${st.eg}` : "Detail (optional): which part, where")}">
       <div class="js-lbl">Hazards</div>
-      <div class="js-chips">${picks.map((k) => `<button type="button" class="js-chip${s.hz.includes(k) ? " on" : ""}" data-hz="${esc(k)}">${esc(J.hazText(k))}</button>`).join("") || (st.hz.length ? "" : '<span class="note">Tick hazard prompts first, or add one here.</span>')}</div>
-      ${st.hz.length ? `<div class="js-sub">Suggested, tap to add</div><div class="js-chips">${st.hz.map((k) => `<button type="button" class="js-chip js-sug" data-hz="${esc(k)}">+ ${esc(J.hazText(k))}</button>`).join("")}</div>` : ""}
+      ${hzList.length ? '<div class="js-sub">Tap the ones that apply</div>' : ""}
+      <div class="js-chips">${hzList.map((k) => `<button type="button" class="js-chip${s.hz.includes(k) ? " on" : ""}" data-hz="${esc(k)}" aria-pressed="${s.hz.includes(k)}">${s.hz.includes(k) ? "✓ " : ""}${esc(J.hazText(k))}</button>`).join("") || '<span class="note">Add the hazards for this step below.</span>'}</div>
       <div class="js-add"><input data-new="hz" autocomplete="off" placeholder="Other hazard"><button type="button" class="btn" data-op="addhz">Add</button></div>
       <div class="js-rate"><span class="js-lbl">Initial risk</span><button type="button" class="btn js-rbtn" data-rate="ri">${riskChip(s.ri)}</button></div>
       <div class="js-lbl">Controls</div>
-      ${J.sortCtl(s.ctl).map((c) => `<div class="js-ctl" data-c="${esc(c.t)}"><span>${esc(c.t)}</span>${tagSel(c.tag, 'data-ctag')}<button type="button" class="js-ic" data-op="delctl" aria-label="Remove">✕</button></div>`).join("")}
-      ${st.ctl.length ? `<div class="js-sub">Suggested, tap to add</div><div class="js-chips">${st.ctl.map((c) => `<button type="button" class="js-chip js-sug" data-ctl="${esc(c.t)}" data-tag="${esc(c.tag)}" data-starter="1">+ ${esc(c.t)} <small>${esc(c.tag)}</small></button>`).join("")}</div>` : ""}
+      ${ctlRows.length ? '<div class="js-sub">Tap the ones you\'ll use</div>' : ""}
+      ${ctlRows.map((c) => `<div class="js-ctl${c.off ? " off" : ""}" data-c="${esc(c.t)}">
+        <button type="button" class="js-tick" data-op="togctl" data-t="${esc(c.t)}" data-tag="${esc(c.tag)}" aria-pressed="${!c.off}" aria-label="${c.off ? "Use" : "Don't use"}: ${esc(c.t)}">${c.off ? "" : "✓"}</button>
+        <span data-op="togctl" data-t="${esc(c.t)}" data-tag="${esc(c.tag)}">${esc(c.t)}</span>
+        ${c.off ? `<small class="js-tagw">${esc(c.tag)}</small>` : tagSel(c.tag, 'data-ctag')}</div>`).join("")}
       <div class="js-sugwrap">${sugBlock(s)}</div>
       <div class="js-add js-add2"><input data-new="ctl" autocomplete="off" placeholder="New control">${tagSel("", 'data-newtag', true)}<button type="button" class="btn" data-op="addctl">Add</button></div>
       <div class="js-rate"><span class="js-lbl">Residual risk</span><button type="button" class="btn js-rbtn" data-rate="rr">${riskChip(s.rr)}</button></div>
@@ -809,7 +829,7 @@ NP.tools["form-jsea"] = function () {
     if (c) { c.tag = el.value; touch(); J.learnTag(lib, c.t, c.tag); saveLib(); rerenderCard(s); }
   });
   $("jsBody").addEventListener("click", (e) => {
-    const el = e.target.closest("button");
+    const el = e.target.closest("button, [data-op]");
     if (!el || !el.closest(".js-card")) return;
     const s = stepOf(el), i = cur.steps.indexOf(s), card = el.closest(".js-card");
     const op = el.dataset.op;
@@ -853,6 +873,12 @@ NP.tools["form-jsea"] = function () {
       return;
     }
     if (op === "delctl") { s.ctl = s.ctl.filter((c) => c.t !== el.closest(".js-ctl").dataset.c); touch(); rerenderCard(s); return; }
+    if (op === "togctl") {
+      const t = el.dataset.t, k = t.toLowerCase();
+      if (s.ctl.some((c) => c.t.toLowerCase() === k)) s.ctl = s.ctl.filter((c) => c.t.toLowerCase() !== k);
+      else s.ctl.push({ t, tag: el.dataset.tag || "" });
+      touch(); rerenderCard(s); return;
+    }
     if (el.dataset.rate) openMatrix(s, el.dataset.rate);
   });
   $("jsBody").addEventListener("keydown", (e) => {
@@ -974,11 +1000,22 @@ NP.tools["form-jsea"] = function () {
       ${miss.length ? `<div class="error"><strong>Needed before the PDF:</strong><ul>${miss.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : '<p class="js-ok">Everything required is filled in.</p>'}
       ${warn.length ? `<details class="rd-words"${miss.length ? "" : " open"}><summary>Worth a look (${warn.length})</summary><ul>${warn.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></details>` : ""}
       <p>${cur.steps.length} steps · ${cur.prompts.length} hazard prompts ticked · ${cur.crew.filter((c) => c.at).length} of ${cur.crew.length} crew signed</p>
+      ${cur.prompts.length ? `<details class="rd-words"${J.uncovered(cur).length ? " open" : ""}><summary>Your hazard prompts: covered by a step?</summary>
+        <p class="note">Tick each one once a step deals with it. A prompt you added to a step is ticked already. If one isn't covered, add it to a step (Other hazard) or add a step.</p>
+        <div class="js-checks">${cur.prompts.map((k) => {
+          const onStep = cur.steps.some((st) => st.hz.includes(k)), on = onStep || (cur.pchk || []).includes(k);
+          return `<label class="check"><input type="checkbox" data-pchk="${esc(k)}"${on ? " checked" : ""}${onStep || ro ? " disabled" : ""}> ${esc(J.hazText(k))}${onStep ? ' <small class="note">(on a step)</small>' : ""}</label>`;
+        }).join("")}</div></details>` : ""}
       <div class="row"><button type="button" class="btn primary" id="jsPdf"${miss.length ? " disabled" : ""}>Share as PDF</button><button type="button" class="btn" id="jsCsv">Share CSV</button></div>
       <p class="note">The PDF is the record: share it to email or Files and submit it the usual way. The CSV is for reuse: open it on another phone (Forms → JSEA → Open a shared JSEA). It carries no signatures.</p>
       <div class="error" id="jsMsg"></div>
       ${ro ? "" : `<h2>After you've submitted it</h2><div class="row"><button type="button" class="btn" id="jsSubmitted">Mark as submitted</button></div>
       <p class="note">Removes the signature drawings from this phone (the names and times stay), and locks this JSEA. Copy it from the list to reuse it.</p>`}`;
+    b.querySelectorAll("[data-pchk]").forEach((el) => (el.onchange = () => {
+      const k = el.dataset.pchk, list = cur.pchk || (cur.pchk = []);
+      cur.pchk = el.checked ? [...new Set([...list, k])] : list.filter((x) => x !== k);
+      touch(); saveAll(); renderReview();
+    }));
     $("jsPdf").onclick = async () => {
       $("jsMsg").textContent = "";
       try {

@@ -10,6 +10,7 @@ window.NP = window.NP || {};
    When you release: add a line at the top AND change VERSION in sw.js
    to the same number. (Run `node scripts/check.mjs` to confirm.)        */
 NP.CHANGELOG = [
+  { v: "3.23.1", date: "15 DEC 2026", notes: "JSEA (test): a step card now lists that step's own hazards and controls, ready to tap (hazard prompts no longer show on every card). Review lists your hazard prompts to check off against the steps. My saved steps & controls: Remove all my controls." },
   { v: "3.23.0", date: "15 DEC 2026", notes: "JSEA (test): 28 reviewed starter steps (Set up, Isolate, Lift & access, Mechanical, Hot work & electrical, Test & close). Each one offers suggested hazards and controls to tap; nothing is pre-ticked and ratings start blank. Save as my step keeps your own version (hazards and controls) under Yours. New: My saved steps & controls, to retype, retag or remove them." },
   { v: "3.22.2", date: "15 DEC 2026", notes: "JSEA (test): one step card open at a time; the rest fold to one line (activity, hazard and control counts, risk before → after). Step quick picks are now actions (Unload tools & equipment, Release stored energy, Torque bolts …) instead of phases." },
   { v: "3.22.1", date: "15 DEC 2026", notes: "JSEA (test): risk shows the level only (HIGH, not HIGH Likely × Major); control types have short hints (Engineer: guard, barrier); scaffolding has its own hazard prompt and set-up step." },

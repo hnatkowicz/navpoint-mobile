@@ -459,3 +459,8 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; 
 #jsLibBody h3 { margin: 12px 0 0; font-size: 15px; }
 #jsLibBody .js-ctl { border-top: 1px solid #ddd; padding-top: 6px; }
 #jsLibBody select { flex: none; width: auto; padding: 6px; }
+.js-ctl.off span { color: var(--muted); }
+.js-tick { flex: none; width: 30px; height: 30px; border: 2px solid #000; border-radius: 8px; background: #fff; font: inherit; font-weight: 900; color: #000; padding: 0; }
+.js-ctl:not(.off) .js-tick { background: var(--c1); }
+.js-ctl span[data-op] { cursor: pointer; }
+.js-tagw { flex: none; font-size: 12px; font-weight: 700; color: var(--muted); }
