@@ -65,7 +65,8 @@ NP.jsea = {
   title(j) { return [j.admin.site, j.admin.task].filter(Boolean).join(" · ") || "Untitled JSEA"; },
   fileBase(j) {
     const s = (t) => String(t || "").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
-    return ["JSEA", s(j.admin.site), j.admin.date].filter(Boolean).join("_");
+    const v = NP.jsea.ver(j);
+    return ["JSEA", s(j.admin.site), j.admin.date, v ? "A" + v : ""].filter(Boolean).join("_");
   },
 
   /** What still has to be filled before the PDF. */
@@ -79,15 +80,96 @@ NP.jsea = {
     if (!j.respIsPrep && !j.resp.trim()) out.push("Responsible person");
     if (!j.steps.length) out.push("At least one job step");
     j.steps.forEach((s, i) => { if (!s.act.trim()) out.push(`Step ${i + 1}: activity`); });
-    if (!j.prep.at || (j.status !== "submitted" && !sigs.prep)) out.push("Prepared by: signature");
+    // a signature from before an amendment had its drawing removed at submission; that still counts
+    if (!j.prep.at || (j.status !== "submitted" && (j.prep.ver || 0) === NP.jsea.ver(j) && !sigs.prep)) out.push("Prepared by: signature");
     return out;
   },
   /** Not required, but worth a look before sharing. */
   /** Names of people who signed before the JSEA's content last changed. */
   signedBefore(j) {
-    const t = j.editedAt;
+    const t = j.editedAt, v = NP.jsea.ver(j);
     if (!t) return [];
-    return [j.prep, j.rev, ...j.crew].filter((p) => p.at && p.at < t).map((p) => p.name || "(no name)");
+    return NP.jsea.people(j).filter((p) => p.at && p.at < t && (p.ver || 0) === v && p.left == null).map((p) => p.name || "(no name)");
+  },
+
+  /* ---------- amendments: changes after submission (the last-minute check on site) ---------- */
+  /** 0 = the original; each amendment adds one. */
+  ver(j) { return (j.amend || []).length; },
+  vname(v) { return v ? `Amendment ${v}` : "the original"; },
+  /** An amendment has been started and not yet submitted. */
+  amending(j) { return j.status !== "submitted" && NP.jsea.ver(j) > 0; },
+  people(j) { return [j.prep, j.rev, ...j.crew]; },
+  /** Signed an earlier version, hasn't signed this one, and hasn't left the job. */
+  toResign(j) {
+    const v = NP.jsea.ver(j);
+    return NP.jsea.people(j).filter((p) => p.at && (p.ver || 0) < v && p.left == null);
+  },
+  snapshot(j) {
+    const c = JSON.parse(JSON.stringify(j));
+    return { admin: c.admin, prep: { name: c.prep.name }, respIsPrep: c.respIsPrep, resp: c.resp, permits: c.permits, permitOther: c.permitOther, setup: c.setup, prompts: c.prompts, steps: c.steps };
+  },
+  startAmend(j, why, by) {
+    j.amend = j.amend || [];
+    j.amend.push({ n: j.amend.length + 1, at: Date.now(), by: String(by || "").trim(), why: String(why || "").trim(), base: NP.jsea.snapshot(j) });
+    j.status = "draft"; j.editedAt = 0;
+    return j;
+  },
+  /** What an amendment changed: live while it's open, frozen once it's submitted. */
+  changes(j, a) { return a.base ? NP.jsea.diff(a.base, j) : { lines: a.changes || [], steps: a.steps || [] }; },
+  closeAmend(j) {
+    const a = (j.amend || [])[NP.jsea.ver(j) - 1];
+    if (a && a.base) { const d = NP.jsea.diff(a.base, j); a.changes = d.lines; a.steps = d.steps; delete a.base; }
+  },
+  /** Back out an amendment that changed nothing and that no one has signed. */
+  canCancel(j) {
+    const J = NP.jsea, v = J.ver(j), a = (j.amend || [])[v - 1];
+    return !!(J.amending(j) && a.base && !J.diff(a.base, j).lines.length && !J.people(j).some((p) => p.at && (p.ver || 0) === v));
+  },
+  cancelAmend(j) { j.amend.pop(); j.status = "submitted"; j.crew = j.crew.filter((c) => c.at); return j; },
+  /** Plain-words list of what changed from a to b, one line per item or step; and the ids of changed steps. */
+  diff(a, b) {
+    const J = NP.jsea, D = NP.JSEA, out = [], steps = [];
+    const blank = (t) => (String(t ?? "").trim() ? t : "(blank)");
+    const lbl = { dept: "Department", site: "Site", date: "Date", task: "Task" };
+    for (const k in lbl) if ((a.admin[k] || "") !== (b.admin[k] || "")) out.push(`${lbl[k]}: ${blank(b.admin[k])}`);
+    if (J.respName(a) !== J.respName(b)) out.push(`Responsible person: ${blank(J.respName(b))}`);
+    const both = (label, x, y) => {
+      const add = y.filter((t) => !x.includes(t)), rm = x.filter((t) => !y.includes(t));
+      if (add.length) out.push(`${label} added: ${add.join("; ")}`);
+      if (rm.length) out.push(`${label} removed: ${rm.join("; ")}`);
+    };
+    const pn = (j) => [...D.permits.filter(([k]) => j.permits.includes(k)).map(([, t]) => t), ...j.permitOther.map((x) => x.trim()).filter(Boolean)];
+    both("Permits", pn(a), pn(b));
+    const sl = { muster: "Muster point", firstAid: "Nearest first aid", contact: "Emergency contact / radio channel", hospital: "Nearest hospital", tools: "Tools required", barricades: "Barricades", barricadeNote: "Barricade note", simops: "Simultaneous work", simopsNote: "Simultaneous work note" };
+    const yn = (v) => (v === "yes" ? "Yes" : v === "no" ? "No" : v);
+    for (const k in sl) if ((a.setup[k] || "") !== (b.setup[k] || "")) out.push(`${sl[k]}: ${blank(yn(b.setup[k]))}`);
+    both("Hazard prompts", a.prompts.map(J.hazText), b.prompts.map(J.hazText));
+    const rc = (r) => (J.rating(r) || { code: "unrated" }).code, lc = (c) => c.t.toLowerCase();
+    const old = new Map(a.steps.map((st) => [st.id, st]));
+    b.steps.forEach((st, i) => {
+      const o = old.get(st.id), name = `Step ${i + 1} (${st.act || "no activity"})`;
+      if (!o) { out.push(`${name}: new step`); steps.push(st.id); return; }
+      const p = [];
+      if (o.act !== st.act) p.push(`was "${o.act}"`);
+      if ((o.detail || "") !== (st.detail || "")) p.push(`detail: ${blank(st.detail)}`);
+      st.hz.filter((h) => !o.hz.includes(h)).forEach((h) => p.push(`added hazard: ${J.hazText(h)}`));
+      o.hz.filter((h) => !st.hz.includes(h)).forEach((h) => p.push(`removed hazard: ${J.hazText(h)}`));
+      const om = new Map(o.ctl.map((c) => [lc(c), c])), nm = new Set(st.ctl.map(lc));
+      st.ctl.forEach((c) => {
+        const x = om.get(lc(c));
+        if (!x) p.push(`added control: ${c.t}${c.tag ? ` [${c.tag}]` : ""}`);
+        else if ((x.tag || "") !== (c.tag || "")) p.push(`control ${c.t} now [${c.tag || "no type"}]`);
+      });
+      o.ctl.forEach((c) => { if (!nm.has(lc(c))) p.push(`removed control: ${c.t}`); });
+      if (rc(o.ri) !== rc(st.ri)) p.push(`initial risk ${rc(o.ri)} → ${rc(st.ri)}`);
+      if (rc(o.rr) !== rc(st.rr)) p.push(`residual risk ${rc(o.rr)} → ${rc(st.rr)}`);
+      if (p.length) { out.push(`${name}: ${p.join("; ")}`); steps.push(st.id); }
+    });
+    const ids = new Set(b.steps.map((st) => st.id));
+    a.steps.filter((st) => !ids.has(st.id)).forEach((st) => out.push(`Step removed: ${st.act || "no activity"}`));
+    const was = a.steps.map((st) => st.id).filter((id) => ids.has(id)), now = b.steps.map((st) => st.id).filter((id) => old.has(id));
+    if (was.join() !== now.join()) out.push("Steps put in a new order");
+    return { lines: out, steps };
   },
   /** Ticked prompts not yet covered: not on any step and not checked off on the Review page. */
   uncovered(j) {
@@ -104,6 +186,8 @@ NP.jsea = {
       if (!s.ri) out.push(`Step ${i + 1}: initial risk not rated`);
       if (!s.rr) out.push(`Step ${i + 1}: residual risk not rated`);
     });
+    const r = NP.jsea.toResign(j);
+    if (r.length) out.push(`Still to sign ${NP.jsea.vname(NP.jsea.ver(j))}: ${r.map((p) => p.name || "(no name)").join(", ")} (or mark them as left the job)`);
     if (!j.crew.length) out.push("No one has signed on yet");
     j.crew.forEach((c, i) => { if (!c.at) out.push(`Crew ${i + 1}${c.name ? ` (${c.name})` : ""}: not signed`); });
     return out;
@@ -339,6 +423,19 @@ NP.jsea = {
       if (on) ops.push(`0.9 w 0 0 0 RG ${fmt(x + 1.5)} ${fmt(PH - yy - 1.5)} m ${fmt(x + 6.5)} ${fmt(PH - yy - 6.5)} l S ${fmt(x + 6.5)} ${fmt(PH - yy - 1.5)} m ${fmt(x + 1.5)} ${fmt(PH - yy - 6.5)} l S`);
     };
     const yn = (v) => (v === "yes" ? "Yes" : v === "no" ? "No" : "—");
+    const V = J.ver(j), amends = (j.amend || []).map((a) => ({ ...a, d: J.changes(j, a) }));
+    const mark = {};   // step id -> latest amendment that changed it
+    amends.forEach((a) => a.d.steps.forEach((id) => (mark[id] = a.n)));
+    const vshort = (v) => (v ? "A" + v : "original");
+    const signedLine = (p) => {   // "Signed A1" / "Signed original", and earlier signings
+      const prev = (p.prev || []).map((h) => `${vshort(h.ver)} ${when(h.at)}`).join(" · ");
+      return { label: V && p.at ? `Signed ${vshort(p.ver || 0)}` : "Signed", prev: prev ? "Before: " + prev : "" };
+    };
+    const status = (p, drew) => {   // the words in place of a drawing
+      if (drew) return "";
+      if (p.at && (p.ver || 0) < V) return p.left != null ? `Left the job before Amendment ${p.left}` : `Not yet signed Amendment ${V}`;
+      return p.at ? "Signed (drawing removed after submission)" : "Not signed";
+    };
     const riskColor = { LOW: "#90ee90", MED: "#ffffe0", HIGH: "#ffd580", EXT: "#ffcccb" };
 
     // ---- Admin
@@ -351,11 +448,11 @@ NP.jsea = {
       need(46);
       text(M, y + 7, label, 7, true, "#555555");
       text(M, y + 20, p.name || "—", 10);
-      const drew = image(key, M + 200, y, 150, 36);
-      if (!drew && p.at) text(M + 200, y + 20, "Signed (drawing removed after submission)", 8, false, "#555555");
-      if (!drew && !p.at) text(M + 200, y + 20, "Not signed", 8, false, "#555555");
-      text(M + 380, y + 7, "Signed", 7, true, "#555555");
+      const drew = image(key, M + 200, y, 150, 36), sl = signedLine(p);
+      if (!drew) text(M + 200, y + 20, status(p, drew), 8, false, "#555555");
+      text(M + 380, y + 7, sl.label, 7, true, "#555555");
       text(M + 380, y + 20, when(p.at) || "—", 9);
+      if (sl.prev) text(M + 380, y + 31, sl.prev, 6.5, false, "#555555");
       ops.push(`0.4 w 0.7 0.7 0.7 RG ${M} ${fmt(PH - y - 40)} m ${M + CW} ${fmt(PH - y - 40)} l S`);
       y += 44;
     };
@@ -403,7 +500,7 @@ NP.jsea = {
     if (!j.steps.length) { need(14); text(M, y + 9, "No steps.", 9); y += 14; } else { need(40); head(); }
     j.steps.forEach((s, n) => {
       const cells = [
-        [String(n + 1)],
+        mark[s.id] ? [String(n + 1), "A" + mark[s.id]] : [String(n + 1)],
         wrap(s.act + (s.detail ? ` — ${s.detail}` : ""), cols[1][1] - 6, 8, false),
         s.hz.flatMap((h) => wrap("• " + J.hazText(h), cols[2][1] - 6, 8, false)),
         null,
@@ -429,10 +526,31 @@ NP.jsea = {
       });
       y += h;
     });
+    // ---- Amendments (changes after submission)
+    let sn = 7;
+    if (amends.length) {
+      section(`${sn++}. Amendments`);
+      for (const a of amends) {
+        const head = `Amendment ${a.n} · ${when(a.at)}${a.by ? " · by " + a.by : ""}`;
+        const why = wrap("Why: " + (a.why || "—"), CW, 9, false);
+        const lines = (a.d.lines.length ? a.d.lines : ["No changes recorded."]).map((l) => wrap("• " + l, CW - 10, 8.5, false));
+        need(14 + why.length * 11 + Math.min(3, lines[0].length) * 10.5);
+        text(M, y + 10, head, 9.5, true); y += 14;
+        why.forEach((l) => { text(M, y + 9, l, 9); y += 11; });
+        for (const ls of lines) {
+          need(ls.length * 10.5);
+          ls.forEach((l, i) => text(M + (i ? 16 : 6), y + 9, i ? l.replace(/^• /, "") : l, 8.5));
+          y += ls.length * 10.5;
+        }
+        y += 6;
+      }
+      need(14);
+      text(M, y + 8, "A1, A2 … beside a step number: that step changed in that amendment.", 7.5, false, "#555555"); y += 14;
+    }
     // ---- Sign-on
     const st = wrap(NP.JSEA.statement, CW, 9, false);
     need(40 + st.length * 11 + 6 + 44);   // keep the heading, statement and first name together
-    section("7. Crew sign-on");
+    section(`${sn}. Crew sign-on`);
     st.forEach((l, i) => text(M, y + 9 + i * 11, l, 9, false, "#333333"));
     y += st.length * 11 + 6;
     if (!j.crew.length) { need(14); text(M, y + 9, "No one has signed on.", 9); y += 14; }
@@ -440,10 +558,11 @@ NP.jsea = {
       need(44);
       rect(M, y, CW, 40, null, "#999999");
       text(M + 5, y + 14, `${i + 1}. ${c.name || "—"}`, 10);
-      const drew = image("crew_" + c.k, M + 210, y + 2, 170, 36);
-      if (!drew) text(M + 210, y + 22, c.at ? "Signed (drawing removed after submission)" : "Not signed", 8, false, "#555555");
-      text(M + 400, y + 14, "Signed", 7, true, "#555555");
-      text(M + 400, y + 27, when(c.at) || "—", 9);
+      const drew = image("crew_" + c.k, M + 210, y + 2, 170, 36), sl = signedLine(c);
+      if (!drew) text(M + 210, y + 22, status(c, drew), 8, false, "#555555");
+      text(M + 400, y + 12, sl.label, 7, true, "#555555");
+      text(M + 400, y + 24, when(c.at) || "—", 9);
+      if (sl.prev) text(M + 400, y + 35, sl.prev, 6.5, false, "#555555");
       y += 42;
     });
     pages.push(ops);
@@ -453,7 +572,7 @@ NP.jsea = {
     const framed = pages.map((p, i) => {
       ops = [];
       text(M, 44, "Job Safety & Environmental Analysis (JSEA)", 14, true);
-      text(M + CW, 44, "", 9);
+      if (V) { const at = `Amendment ${V} · ${when(j.amend[V - 1].at)}`; text(M + CW - measure(at, 9, true), 44, at, 9, true, "#c0392b"); }
       text(M, 58, J.title(j), 9, false, "#333333");
       rect(M, 66, CW, 16, "#c0392b");
       text(M + 6, 77.5, NP.JSEA.TEST_BANNER, 9.5, true, "#ffffff");
@@ -537,6 +656,13 @@ NP.tools["form-jsea"] = function () {
   const saveAll = () => { try { localStorage.setItem(J.STORE, JSON.stringify({ list: all })); } catch {} };
   const saveLib = () => { try { localStorage.setItem(J.LIB, JSON.stringify(lib)); } catch {} };
   let tmr = null;
+  const flush = () => { clearTimeout(tmr); if (cur) saveAll(); };   // save now: changing pages, or the app going to the background
+  NP.jseaFlush = flush;
+  if (!NP.jseaFlushHooked) {
+    NP.jseaFlushHooked = true;
+    addEventListener("pagehide", () => NP.jseaFlush && NP.jseaFlush());
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && NP.jseaFlush) NP.jseaFlush(); });
+  }
   const touch = () => { if (!cur) return; cur.updated = Date.now(); if (CONTENT.includes(panel)) cur.editedAt = cur.updated; clearTimeout(tmr); tmr = setTimeout(saveAll, 300); };
   const show = (which) => { $("jsList").hidden = which !== "list"; $("jsEdit").hidden = which !== "edit"; };
 
@@ -549,7 +675,7 @@ NP.tools["form-jsea"] = function () {
     box.innerHTML = all.map((j) => `
       <div class="js-item" data-id="${j.id}">
         <div class="js-item-t">${esc(J.title(j))}</div>
-        <div class="js-item-s">${esc(j.admin.date || "")} · ${esc(j.admin.dept || "—")} · <span class="js-st js-st-${j.status}">${j.status === "submitted" ? "Submitted" : j.prep.at ? "Signed" : "Draft"}</span></div>
+        <div class="js-item-s">${esc(j.admin.date || "")} · ${esc(j.admin.dept || "—")} · <span class="js-st js-st-${j.status}">${J.amending(j) ? `Amendment ${J.ver(j)}` : j.status === "submitted" ? (J.ver(j) ? `Submitted · A${J.ver(j)}` : "Submitted") : j.prep.at ? "Signed" : "Draft"}</span></div>
         <div class="row">
           <button type="button" class="btn" data-act="open">Open</button>
           <button type="button" class="btn" data-act="copy">Copy</button>
@@ -644,6 +770,7 @@ NP.tools["form-jsea"] = function () {
   });
 
   function renderPanel() {
+    flush();
     renderNav();
     const b = $("jsBody");
     window.scrollTo(0, 0);
@@ -681,6 +808,7 @@ NP.tools["form-jsea"] = function () {
     }
     if (panel === "prompts") renderPrompts();
     if (panel === "steps") renderSteps();
+    if (CONTENT.includes(panel) && J.amending(cur)) b.insertAdjacentHTML("afterbegin", `<p class="rp-flag">Amendment ${J.ver(cur)}: what you change here is listed on the PDF.</p>`);
     if (panel === "sign") renderSign();
     if (panel === "review") renderReview();
     if (panel === "share") renderShare();
@@ -878,20 +1006,34 @@ NP.tools["form-jsea"] = function () {
 
   /* ---------- signatures ---------- */
   function renderSign() {
-    const b = $("jsBody");
-    const sigRow = (label, key, p, nameHtml) => `<div class="js-sig" data-key="${key}">
-      <div class="js-lbl">${label}</div>${nameHtml}
+    const b = $("jsBody"), v = J.ver(cur);
+    const time = (t) => esc(new Date(t).toLocaleString());
+    const hist = (p) => (p.prev || []).map((h) => `<div class="js-when">Signed ${J.vname(h.ver)}: ${time(h.at)}</div>`).join("");
+    const sigRow = (label, key, p, nameHtml) => {
+      const old = p.at && (p.ver || 0) < v;   // signed an earlier version
+      if (old) return `<div class="js-sig" data-key="${key}">
+        <div class="js-lbl">${label}</div><div class="js-name">${esc(p.name || "(no name)")}</div>${hist(p)}
+        <div class="js-when">Signed ${J.vname(p.ver || 0)}: ${time(p.at)}</div>
+        ${p.left != null ? `<p>Left the job before Amendment ${p.left}. <button type="button" class="js-link" data-back="${key}">Undo</button></p>`
+          : `<p class="js-need">Needs to sign Amendment ${v}</p><div class="row"><button type="button" class="btn primary" data-sign="${key}">Sign Amendment ${v}</button><button type="button" class="btn" data-left="${key}">Left the job</button></div>`}
+      </div>`;
+      return `<div class="js-sig" data-key="${key}">
+      <div class="js-lbl">${label}</div>${(p.prev || []).length ? `<div class="js-name">${esc(p.name || "(no name)")}</div>` : nameHtml}${hist(p)}
       <div class="js-sig-row">${sigs[key] ? `<img src="${sigs[key].img}" alt="Signature">` : p.at ? '<span class="note">Signed (drawing removed)</span>' : '<span class="note">Not signed</span>'}
-        <span class="js-when">${p.at ? esc(new Date(p.at).toLocaleString()) : ""}</span></div>
-      <div class="row"><button type="button" class="btn" data-sign="${key}">${sigs[key] ? "Sign again" : "Sign"}</button>${sigs[key] ? `<button type="button" class="btn" data-unsign="${key}">Clear</button>` : ""}</div>
+        <span class="js-when">${p.at ? `${v ? `${J.vname(p.ver || 0)}: ` : ""}${time(p.at)}` : ""}</span></div>
+      <div class="row"><button type="button" class="btn" data-sign="${key}">${sigs[key] ? "Sign again" : v ? `Sign Amendment ${v}` : "Sign"}</button>${sigs[key] ? `<button type="button" class="btn" data-unsign="${key}">Clear</button>` : ""}</div>
     </div>`;
-    b.innerHTML = `${changedNote()}<h2>Prepared and reviewed</h2>
+    };
+    const kept = (c) => (c.prev || []).length || (c.at && (c.ver || 0) < v);   // part of the record: mark as left instead of removing
+    b.innerHTML = `${amendNote()}${changedNote()}<h2>Prepared and reviewed</h2>
       ${sigRow("Prepared by", "prep", cur.prep, `<div class="js-name">${esc(cur.prep.name || "(enter your name on the Job page)")}</div>`)}
       ${sigRow("Reviewed by", "rev", cur.rev, field("Name", "rev.name", { ph: "Reviewer's name (optional)" }))}
       <h2>Crew sign-on (${cur.crew.length} of ${J.MAX_CREW})</h2>
       <p class="js-statement">${esc(D.statement)}</p>
-      ${cur.crew.map((c, i) => sigRow(`Person ${i + 1}`, "crew_" + c.k, c, `<div class="js-add"><input data-crew="${c.k}" value="${esc(c.name)}" autocomplete="off" placeholder="Name"><button type="button" class="js-ic" data-rmcrew="${c.k}" aria-label="Remove person">✕</button></div>`)).join("")}
+      ${cur.crew.map((c, i) => sigRow(`Person ${i + 1}`, "crew_" + c.k, c, `<div class="js-add"><input data-crew="${c.k}" value="${esc(c.name)}" autocomplete="off" placeholder="Name">${kept(c) ? "" : `<button type="button" class="js-ic" data-rmcrew="${c.k}" aria-label="Remove person">✕</button>`}</div>`)).join("")}
       ${cur.crew.length < J.MAX_CREW ? '<div class="row"><button type="button" class="btn primary" id="jsAddCrew">Add person</button></div>' : ""}`;
+    b.querySelectorAll("[data-left]").forEach((el) => (el.onclick = () => { partyOf(el.dataset.left).left = v; touch(); saveAll(); renderSign(); }));
+    b.querySelectorAll("[data-back]").forEach((el) => (el.onclick = () => { delete partyOf(el.dataset.back).left; touch(); saveAll(); renderSign(); }));
     b.querySelectorAll("[data-sign]").forEach((el) => (el.onclick = () => {
       const key = el.dataset.sign;
       if (key === "prep" && !cur.prep.name.trim()) { alert("Enter the preparer's name on the Job page first."); return; }
@@ -900,7 +1042,9 @@ NP.tools["form-jsea"] = function () {
     }));
     b.querySelectorAll("[data-unsign]").forEach((el) => (el.onclick = async () => {
       const key = el.dataset.unsign;
-      delete sigs[key]; partyOf(key).at = null; touch(); saveAll(); await NP.jseaSigs.put(cur.id, sigs); renderSign();
+      const p = partyOf(key), h = (p.prev || []).pop();   // back to the earlier signing, if there was one
+      if (h) { p.at = h.at; p.ver = h.ver; } else p.at = null;
+      delete sigs[key]; touch(); saveAll(); await NP.jseaSigs.put(cur.id, sigs); renderSign();
     }));
     b.querySelectorAll("[data-crew]").forEach((el) => (el.oninput = () => { cur.crew.find((c) => c.k === el.dataset.crew).name = el.value; touch(); }));
     b.querySelectorAll("[data-rmcrew]").forEach((el) => (el.onclick = async () => {
@@ -942,16 +1086,35 @@ NP.tools["form-jsea"] = function () {
       const o = out.getContext("2d");
       o.fillStyle = "#fff"; o.fillRect(0, 0, 600, 200); o.drawImage(cv, 0, 0, 600, 200);
       sigs[key] = { img: out.toDataURL("image/jpeg", 0.7), w: 600, h: 200 };
-      p.at = Date.now();
+      const v = J.ver(cur);
+      if (p.at && (p.ver || 0) < v) (p.prev = p.prev || []).push({ ver: p.ver || 0, at: p.at });   // keep the earlier signing
+      p.at = Date.now(); p.ver = v; delete p.left;
       touch(); saveAll(); await NP.jseaSigs.put(cur.id, sigs);
       pad.hidden = true; renderSign();
     };
   }
 
   /* ---------- review and share ---------- */
+  const amendNote = () => {
+    if (!J.amending(cur)) return "";
+    const v = J.ver(cur), a = cur.amend[v - 1], r = J.toResign(cur);
+    return `<p class="rp-flag"><strong>Amendment ${v}</strong>${a.why ? `: ${esc(a.why)}` : ""}<br>${r.length ? `Still to sign it: ${r.map((p) => esc(p.name || "(no name)")).join(", ")}. Mark anyone who has left the job on the Sign page.` : "Everyone still on the job has signed it."}</p>`;
+  };
   const changedNote = () => {
-    const who = J.signedBefore(cur);
+    const who = cur.status === "submitted" ? [] : J.signedBefore(cur);
     return who.length ? `<p class="rp-flag">The JSEA changed after ${who.length === 1 ? `${esc(who[0])} signed` : `${who.length} people signed (${who.map(esc).join(", ")})`}. Check the changes with them, or have them sign again.</p>` : "";
+  };
+  const amendChanges = () => {
+    if (!J.amending(cur)) return "";
+    const v = J.ver(cur), d = J.changes(cur, cur.amend[v - 1]);
+    return `<h3>What Amendment ${v} changed</h3>${d.lines.length ? `<ul>${d.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : '<p class="note">Nothing yet. Change the Job, Permits, Prompts or Steps; the changes are listed here and on the PDF.</p>'}
+      ${J.canCancel(cur) ? `<div class="row"><button type="button" class="btn" id="jsCancelAmend">Cancel Amendment ${v}</button></div>` : ""}`;
+  };
+  const wireCancel = () => {
+    if ($("jsCancelAmend")) $("jsCancelAmend").onclick = () => {
+      if (!confirm(`Cancel Amendment ${J.ver(cur)}? Nothing was changed; the JSEA goes back to submitted.`)) return;
+      J.cancelAmend(cur); touch(); saveAll(); panel = "share"; renderPanel();
+    };
   };
   function renderReview() {
     const b = $("jsBody"), ro = cur.status === "submitted";
@@ -969,7 +1132,7 @@ NP.tools["form-jsea"] = function () {
     };
     b.innerHTML = `<h2>Review</h2>
       ${ro ? '<p class="rp-flag">Submitted: read only. Use Copy on the list to reuse this JSEA.</p>' : ""}
-      ${changedNote()}
+      ${amendNote()}${changedNote()}${amendChanges()}
       ${miss.length ? `<div class="error"><strong>Still needed:</strong><ul>${miss.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : '<p class="js-ok">The job, steps and people are filled in.</p>'}
       ${warn.length ? `<details class="rd-words" open><summary>Worth a look (${warn.length})</summary><ul>${warn.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></details>` : ""}
       <p>${cur.steps.length} steps · ${cur.prompts.length} hazard prompts ticked</p>
@@ -987,6 +1150,7 @@ NP.tools["form-jsea"] = function () {
     }));
     b.querySelectorAll("[data-nostep]").forEach((el) => (el.onclick = () => { cur.pchk = [...new Set([...(cur.pchk || []), el.dataset.nostep])]; touch(); saveAll(); renderReview(); }));
     b.querySelectorAll("[data-unchk]").forEach((el) => (el.onclick = () => { cur.pchk = (cur.pchk || []).filter((x) => x !== el.dataset.unchk); touch(); saveAll(); renderReview(); }));
+    wireCancel();
   }
   const scrollToOpen = () => { const c = $("jsSteps") && $("jsSteps").querySelector(`.js-card[data-s="${openStep}"]`); if (c) c.scrollIntoView({ block: "start" }); };
 
@@ -994,15 +1158,27 @@ NP.tools["form-jsea"] = function () {
     const b = $("jsBody"), miss = J.missing(cur, sigs), ro = cur.status === "submitted";
     const signed = [cur.prep, cur.rev, ...cur.crew].filter((p) => p.at).length;
     b.innerHTML = `<h2>Share</h2>
-      ${ro ? '<p class="rp-flag">Submitted. Signature drawings were removed from this phone; the PDF shows who signed and when. Use Copy on the list to reuse this JSEA.</p>' : ""}
-      ${changedNote()}
+      ${ro ? `<p class="rp-flag">Submitted${J.ver(cur) ? ` with Amendment ${J.ver(cur)}` : ""}. Signature drawings were removed from this phone; the PDF shows who signed and when. Use Copy on the list to reuse this JSEA.</p>` : ""}
+      ${amendNote()}${changedNote()}
       ${miss.length ? `<div class="error"><strong>Needed before the PDF:</strong><ul>${miss.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : '<p class="js-ok">Ready to share.</p>'}
       <p>${cur.steps.length} steps · ${signed} signature${signed === 1 ? "" : "s"} · ${cur.crew.filter((c) => c.at).length} of ${cur.crew.length} crew signed</p>
       <div class="row"><button type="button" class="btn primary" id="jsPdf"${miss.length ? " disabled" : ""}>Share as PDF</button><button type="button" class="btn" id="jsCsv">Share CSV</button></div>
       <p class="note">The PDF is the record: share it to email or Files and submit it the usual way. The CSV is for reuse: open it on another phone (Forms → JSEA → Open a shared JSEA). It carries no signatures.</p>
       <div class="error" id="jsMsg"></div>
-      ${ro ? "" : `<h2>After you've submitted it</h2><div class="row"><button type="button" class="btn" id="jsSubmitted">Mark as submitted</button></div>
-      <p class="note">Removes the signature drawings from this phone (the names and times stay), and locks this JSEA. Copy it from the list to reuse it.</p>`}`;
+      ${ro ? `<h2>Changes at the last-minute check?</h2>
+      <p class="note">Amend this JSEA. The submitted version is kept; what you change is listed on the PDF, changed steps are marked, and the people still on the job sign the amendment.</p>
+      <label class="field"><span>What changed, and why?</span><textarea id="jsWhy" rows="2" placeholder="e.g., Rain overnight, ground soft; crane moved to the east pad"></textarea></label>
+      <label class="field"><span>Your name</span><input id="jsBy" autocomplete="off" value="${esc(cur.prep.name)}"></label>
+      <div class="row"><button type="button" class="btn primary" id="jsAmend">Start Amendment ${J.ver(cur) + 1}</button></div>`
+      : `<h2>After you've submitted it</h2><div class="row"><button type="button" class="btn" id="jsSubmitted">Mark ${J.amending(cur) ? `Amendment ${J.ver(cur)} ` : ""}as submitted</button></div>
+      <p class="note">Removes the signature drawings from this phone (the names and times stay), and locks this JSEA. ${J.amending(cur) ? "You can amend it again later." : "If something changes at the last-minute check, open it and Amend."}</p>${amendChanges()}`}`;
+    if ($("jsAmend")) $("jsAmend").onclick = () => {
+      const why = $("jsWhy").value.trim();
+      if (!why) { alert("Say what changed first (a few words)."); $("jsWhy").focus(); return; }
+      J.startAmend(cur, why, $("jsBy").value); touch(); saveAll();
+      panel = "steps"; renderPanel();
+    };
+    wireCancel();
     $("jsPdf").onclick = async () => {
       $("jsMsg").textContent = "";
       try {
@@ -1014,8 +1190,10 @@ NP.tools["form-jsea"] = function () {
       $("jsMsg").textContent = await NP.rack.shareFile(new Blob([J.csv(cur)], { type: "text/csv" }), J.fileBase(cur) + ".csv", "text/csv");
     };
     if ($("jsSubmitted")) $("jsSubmitted").onclick = async () => {
+      const r = J.toResign(cur);
+      if (r.length && !confirm(`${r.map((p) => p.name || "(no name)").join(", ")} ${r.length === 1 ? "hasn't" : "haven't"} signed Amendment ${J.ver(cur)} or been marked as left the job. Submit anyway?`)) return;
       if (!confirm("Mark as submitted? Make sure you've shared the PDF first: the signature drawings will be removed from this phone.")) return;
-      cur.status = "submitted"; sigs = {}; await NP.jseaSigs.del(cur.id); touch(); saveAll(); renderPanel();
+      J.closeAmend(cur); cur.status = "submitted"; sigs = {}; await NP.jseaSigs.del(cur.id); touch(); saveAll(); renderPanel();
     };
   }
   let mctx = null;

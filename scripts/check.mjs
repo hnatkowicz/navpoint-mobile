@@ -331,6 +331,38 @@ for (const [kind, m, want] of finds) {
   if (J.signedBefore(cj).join() !== "A,B") problems.push("JSEA: changed-after-signing should name only those who signed before the edit.");
   cj.editedAt = 0;
   if (J.signedBefore(cj).length) problems.push("JSEA: no edit after signing should give no note.");
+  // Amendments: changes after submission
+  {
+    const aj = J.blank(); aj.admin = { dept: "FSE", site: "North pit", date: "2026-12-15", task: "Swing pinion" };
+    aj.prep = { name: "Pat", at: 100 }; aj.crew = [{ k: "a", name: "Sam", at: 200 }, { k: "b", name: "Jo", at: 300 }];
+    const st = J.newStep("Crane or hoist lift"); st.hz = ["lift.crane"]; st.ctl = [{ t: "Exclusion zone", tag: "Admin" }]; st.rr = [1, 1];
+    const st2 = J.newStep("Pull parts"); aj.steps = [st, st2]; aj.status = "submitted";
+    if (J.ver(aj) !== 0 || J.amending(aj)) problems.push("JSEA: a new JSEA has no amendment.");
+    J.startAmend(aj, "Ground soft", "Pat");
+    if (!J.amending(aj) || J.ver(aj) !== 1 || aj.status === "submitted") problems.push("JSEA: Start amendment should reopen the JSEA as Amendment 1.");
+    if (!J.canCancel(aj)) problems.push("JSEA: an amendment with no changes and no signatures can be cancelled.");
+    if (J.toResign(aj).map((p) => p.name).join() !== "Pat,Sam,Jo") problems.push("JSEA: everyone who signed the original should need to sign the amendment.");
+    if (J.missing(aj, {}).includes("Prepared by: signature")) problems.push("JSEA: the preparer's original signature should still count during an amendment.");
+    if (!J.fileBase(aj).endsWith("_A1")) problems.push("JSEA: the amended file name should end in _A1.");
+    st.hz.push("x:Soft ground"); st.ctl.push({ t: "Crane mats under outriggers", tag: "Engineer" }); st.rr = [2, 2];
+    aj.steps.push(J.newStep("Relocate crane")); aj.setup.muster = "Gate 4";
+    const d = J.changes(aj, aj.amend[0]);
+    const want = ["Muster point: Gate 4", "Step 1 (Crane or hoist lift): added hazard: Soft ground; added control: Crane mats under outriggers [Engineer]; residual risk LOW → MED", "Step 3 (Relocate crane): new step"];
+    if (JSON.stringify(d.lines) !== JSON.stringify(want)) problems.push("JSEA: amendment changes listed wrong: " + JSON.stringify(d.lines));
+    if (d.steps.length !== 2 || d.steps.includes(st2.id)) problems.push("JSEA: only changed steps should be marked.");
+    if (J.canCancel(aj)) problems.push("JSEA: an amendment with changes can't be cancelled.");
+    aj.crew[1].left = 1;
+    Object.assign(aj.prep, { prev: [{ ver: 0, at: 100 }], at: 500, ver: 1 });
+    if (J.toResign(aj).map((p) => p.name).join() !== "Sam") problems.push("JSEA: re-signed and left-the-job people shouldn't need to sign.");
+    aj.editedAt = 600;
+    if (J.signedBefore(aj).join() !== "Pat") problems.push("JSEA: changed-after-signing should count only signatures on this amendment.");
+    J.closeAmend(aj); aj.status = "submitted";
+    if (aj.amend[0].base || aj.amend[0].changes.length !== 3) problems.push("JSEA: submitting should freeze the change list.");
+    const txt = Buffer.from(J.pdf(aj, {}, { now: Date.UTC(2026, 11, 16) })).toString("latin1");
+    for (const w of ["Amendment 1", "Why: Ground soft", "(A1)", "Crane mats under outriggers [Engineer]", "Left the job before Amendment 1", "Not yet signed Amendment 1", "Before: original"])
+      if (!txt.includes(w)) problems.push(`JSEA: amended PDF should include "${w}".`);
+    if (J.copyOf(aj).amend) problems.push("JSEA: Copy should start without amendments.");
+  }
 
   // Prompt reminder: a prompt is covered when it's on a step or checked off on Review
   const pj = J.blank(); pj.prompts = ["people.alone", "lift.crane", "noise.x"].slice(0, 2);
