@@ -407,6 +407,15 @@ for (const [kind, m, want] of finds) {
     J.cancelAmend(rj4);
     if (rj4.rev.name !== "Dana" || rj4.rev.at !== 500 || rj4.rev.prev) problems.push("Review: cancelling the amendment should undo a reviewer takeover.");
   }
+  // A long amendment change wraps onto separate lines (not drawn on top of each other)
+  {
+    const lj = J.blank(); lj.status = "submitted";
+    lj.amend = [{ n: 1, at: 6, by: "Pat", why: "Missing risks", changes: ["Hazard prompts added: " + Array.from({ length: 12 }, (_, i) => `Long prompt number ${i + 1} about something`).join("; "), "Task: Replace cover"], steps: [] }];
+    const t = Buffer.from(J.pdf(lj, {})).toString("latin1");
+    const at = [...t.matchAll(/\/F1 8\.5 Tf [^\n]*? rg ([\d.]+) ([\d.]+) Td/g)].map((m) => m[1] + "," + m[2]);
+    if (new Set(at).size !== at.length) problems.push("PDF: wrapped amendment lines are drawn on top of each other.");
+    if (!t.includes("Long prompt number 12")) problems.push("PDF: a long amendment line lost its end.");
+  }
   // Review reminder on the Share page (a note, never a block)
   {
     const q = J.blank();

@@ -606,13 +606,13 @@ NP.jsea = {
       for (const a of amends) {
         const head = `Amendment ${a.n} · ${when(a.at)}${a.by ? " · by " + a.by : ""}`;
         const why = wrap("Why: " + (a.why || "—"), CW, 9, false);
-        const lines = (a.d.lines.length ? a.d.lines : ["No changes recorded."]).map((l) => wrap("• " + l, CW - 10, 8.5, false));
+        const lines = (a.d.lines.length ? a.d.lines : ["No changes recorded."]).map((l) => wrap("• " + l, CW - 18, 8.5, false));
         need(14 + why.length * 11 + Math.min(3, lines[0].length) * 10.5);
         text(M, y + 10, head, 9.5, true); y += 14;
         why.forEach((l) => { text(M, y + 9, l, 9); y += 11; });
         for (const ls of lines) {
           need(ls.length * 10.5);
-          ls.forEach((l, i) => text(M + (i ? 16 : 6), y + 9, i ? l.replace(/^• /, "") : l, 8.5));
+          ls.forEach((l, i) => text(M + (i ? 16 : 6), y + 9 + i * 10.5, l, 8.5));   // each wrapped line on its own line
           y += ls.length * 10.5;
         }
         y += 6;
