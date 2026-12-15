@@ -324,9 +324,13 @@ for (const [kind, m, want] of finds) {
   if (J.mine(lib).length !== 2 || J.findMine(lib, "Bump, jog or roll test").hz.length) problems.push("JSEA: saving a step again should replace it, not add a copy.");
   J.learnStep(lib, "Crane or hoist lift"); J.learnStep(lib, "Change belt scraper");
   if (J.mine(lib).length !== 3) problems.push("JSEA: typed step names are remembered once; starter names aren't.");
-  J.learnCtl(lib, { t: "Lock, tag and try", tag: "Engineer" }, ["x:a"]);
-  const sc2 = J.newStep("Isolate and lock out");
-  if (J.suggest(lib, sc2).some((c) => J.starter(sc2).ctl.some((b) => b.t === c.t))) problems.push("JSEA: your-list suggestions repeat a starter suggestion.");
+  if (J.learnCtl || J.suggest) problems.push("JSEA: \"From your list\" was removed; learnCtl/suggest should be gone.");
+  // Changed after signing: names of people who signed before the last content edit
+  const cj = J.blank(); cj.prep = { name: "A", at: 100 }; cj.crew = [{ k: "a", name: "B", at: 200 }, { k: "b", name: "C", at: 400 }];
+  cj.editedAt = 300;
+  if (J.signedBefore(cj).join() !== "A,B") problems.push("JSEA: changed-after-signing should name only those who signed before the edit.");
+  cj.editedAt = 0;
+  if (J.signedBefore(cj).length) problems.push("JSEA: no edit after signing should give no note.");
 
   // Prompt reminder: a prompt is covered when it's on a step or checked off on Review
   const pj = J.blank(); pj.prompts = ["people.alone", "lift.crane", "noise.x"].slice(0, 2);

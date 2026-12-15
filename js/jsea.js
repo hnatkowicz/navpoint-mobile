@@ -83,6 +83,12 @@ NP.jsea = {
     return out;
   },
   /** Not required, but worth a look before sharing. */
+  /** Names of people who signed before the JSEA's content last changed. */
+  signedBefore(j) {
+    const t = j.editedAt;
+    if (!t) return [];
+    return [j.prep, j.rev, ...j.crew].filter((p) => p.at && p.at < t).map((p) => p.name || "(no name)");
+  },
   /** Ticked prompts not yet covered: not on any step and not checked off on the Review page. */
   uncovered(j) {
     const onSteps = new Set(j.steps.flatMap((s) => s.hz)), done = new Set(j.pchk || []);
@@ -91,7 +97,7 @@ NP.jsea = {
   warnings(j) {
     const out = [];
     const u = NP.jsea.uncovered(j);
-    if (u.length) out.push(`${u.length} hazard prompt${u.length > 1 ? "s" : ""} not yet checked against the steps (below)`);
+    if (u.length) out.push(`${u.length} hazard prompt${u.length > 1 ? "s" : ""} not on a step yet (see Your hazard prompts)`);
     j.steps.forEach((s, i) => {
       if (!s.hz.length) out.push(`Step ${i + 1}: no hazards picked`);
       if (!s.ctl.length) out.push(`Step ${i + 1}: no controls`);
@@ -117,24 +123,6 @@ NP.jsea = {
     return j;
   },
 
-  /** Remember the user's own controls and custom steps for quick picks next time (counted once per pick). */
-  learnCtl(lib, c, hz) {
-    lib.controls = lib.controls || [];
-    const t = String(c.t || "").trim();
-    if (!t) return lib;
-    let e = lib.controls.find((x) => x.t.toLowerCase() === t.toLowerCase());
-    if (!e) lib.controls.push((e = { t, tag: "", n: 0, hz: [] }));
-    e.n++;
-    if (c.tag) e.tag = c.tag;
-    for (const h of hz || []) if (!e.hz.includes(h)) e.hz.push(h);
-    lib.controls = lib.controls.sort((a, b) => b.n - a.n).slice(0, 200);
-    return lib;
-  },
-  learnTag(lib, t, tag) {
-    const e = (lib.controls || []).find((x) => x.t.toLowerCase() === String(t).toLowerCase());
-    if (e && tag) e.tag = tag;
-    return lib;
-  },
   /** A built-in starter step by name (as typed on the step), or null. */
   builtIn(name) {
     const k = String(name || "").trim().toLowerCase();
@@ -185,13 +173,6 @@ NP.jsea = {
       hz: b.hz.map(NP.jsea.hazKey).filter((k) => !step.hz.includes(k)),
       ctl: b.ctl.filter(([t]) => !have.has(t.toLowerCase())).map(([t, tag]) => ({ t, tag })),
     };
-  },
-  /** Saved controls for a step, most relevant first (shares a hazard, then most used). */
-  suggest(lib, step, n = 6) {
-    const have = new Set([...step.ctl, ...NP.jsea.starter(step).ctl].map((c) => c.t.toLowerCase()));
-    return (lib.controls || []).filter((c) => !have.has(c.t.toLowerCase()))
-      .map((c) => ({ ...c, score: c.n + 5 * c.hz.filter((h) => step.hz.includes(h)).length }))
-      .sort((a, b) => b.score - a.score).slice(0, n);
   },
 
   /* ---------- CSV (reuse file: no signatures) ---------- */
@@ -380,7 +361,7 @@ NP.jsea = {
     };
     party("Prepared by", j.prep, "prep");
     party("Reviewed by", j.rev, "rev");
-    row([["Responsible person", J.respName(j) + (j.respIsPrep ? " (the preparer)" : ""), 1]]);
+    row([["Responsible person", J.respName(j), 1]]);
     // ---- Permits
     section("3. Required permits");
     const pl = [...NP.JSEA.permits.map(([k, t]) => [t, j.permits.includes(k)]), ...j.permitOther.filter((x) => x.trim()).map((t) => [t, true])];
@@ -547,14 +528,16 @@ NP.tools["form-jsea"] = function () {
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   let all = load(J.STORE, { list: [] }).list;
-  let lib = load(J.LIB, { controls: [], steps: [] });
+  let lib = load(J.LIB, {});
+  if (lib.controls) { delete lib.controls; try { localStorage.setItem(J.LIB, JSON.stringify(lib)); } catch {} }   // "From your list" was removed in 3.24.0
   let cur = null, sigs = {}, panel = "admin";
-  const PANELS = [["admin", "Job"], ["permits", "Permits"], ["prompts", "Prompts"], ["steps", "Steps"], ["sign", "Sign"], ["review", "Review"]];
+  const PANELS = [["admin", "Job"], ["permits", "Permits"], ["prompts", "Prompts"], ["steps", "Steps"], ["review", "Review"], ["sign", "Sign"], ["share", "Share"]];
+  const CONTENT = ["admin", "permits", "prompts", "steps"];   // edits here after someone signed are flagged
 
   const saveAll = () => { try { localStorage.setItem(J.STORE, JSON.stringify({ list: all })); } catch {} };
-  const saveLib = () => { try { localStorage.setItem(J.LIB, JSON.stringify(lib)); } catch {} if (typeof refreshSugs === "function" && panel === "steps") refreshSugs(); };
+  const saveLib = () => { try { localStorage.setItem(J.LIB, JSON.stringify(lib)); } catch {} };
   let tmr = null;
-  const touch = () => { if (!cur) return; cur.updated = Date.now(); clearTimeout(tmr); tmr = setTimeout(saveAll, 300); };
+  const touch = () => { if (!cur) return; cur.updated = Date.now(); if (CONTENT.includes(panel)) cur.editedAt = cur.updated; clearTimeout(tmr); tmr = setTimeout(saveAll, 300); };
   const show = (which) => { $("jsList").hidden = which !== "list"; $("jsEdit").hidden = which !== "edit"; };
 
   /* ---------- list ---------- */
@@ -578,7 +561,7 @@ NP.tools["form-jsea"] = function () {
     const b = e.target.closest("button[data-act]");
     if (!b) return;
     const j = all.find((x) => x.id === b.closest(".js-item").dataset.id);
-    if (b.dataset.act === "open") open(j, j.status === "submitted" ? "review" : "admin");
+    if (b.dataset.act === "open") open(j, j.status === "submitted" ? "share" : "admin");
     if (b.dataset.act === "copy") { const c = J.copyOf(j); all.push(c); saveAll(); open(c, "admin"); }
     if (b.dataset.act === "del" && confirm(`Delete "${J.title(j)}" from this phone? This can't be undone.`)) {
       all = all.filter((x) => x !== j); saveAll(); await NP.jseaSigs.del(j.id); renderList();
@@ -598,36 +581,19 @@ NP.tools["form-jsea"] = function () {
 
   /* ---------- my saved steps and controls ---------- */
   function renderLib() {
-    const mine = J.mine(lib), ctl = lib.controls || [];
-    const tagSel = (v) => `<select data-ltag aria-label="Control type"><option value="">Type…</option>${D.tags.map((t) => `<option${t === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+    const mine = J.mine(lib);
     $("jsLibBody").innerHTML = `
-      <p class="note">Steps you save (Save as my step) come back filled in under "Yours". Controls you type come back as quick picks. Change or remove them here.</p>
+      <p class="note">Steps you save (Save as my step) come back filled in under "Yours". Remove them here.</p>
       <h3>Steps (${mine.length})</h3>
       ${mine.map((m, i) => `<div class="js-ctl" data-li="${i}"><span><strong>${esc(m.n)}</strong><br><small>${m.hz.length} hazard${m.hz.length === 1 ? "" : "s"} · ${m.ctl.length} control${m.ctl.length === 1 ? "" : "s"}</small></span>
-        <button type="button" class="js-ic" data-lop="delstep" aria-label="Delete saved step">✕</button></div>`).join("") || '<p class="note">None yet.</p>'}
-      <h3>Controls (${ctl.length})</h3>
-      ${ctl.length > 1 ? '<div class="row"><button type="button" class="btn" data-lop="clearctl" data-li="0">Remove all my controls</button></div>' : ""}
-      ${ctl.map((c, i) => `<div class="js-ctl" data-li="${i}"><span>${esc(c.t)}</span>${tagSel(c.tag)}
-        <button type="button" class="js-ic" data-lop="renctl" aria-label="Change wording">✎</button>
-        <button type="button" class="js-ic" data-lop="delctl" aria-label="Delete control">✕</button></div>`).join("") || '<p class="note">None yet.</p>'}`;
+        <button type="button" class="js-ic" data-lop="delstep" aria-label="Delete saved step">✕</button></div>`).join("") || '<p class="note">None yet.</p>'}`;
   }
   $("jsLibBox").addEventListener("toggle", () => { if ($("jsLibBox").open) renderLib(); });
-  $("jsLibBody").addEventListener("change", (e) => {
-    const el = e.target.closest("[data-ltag]");
-    if (!el) return;
-    lib.controls[+el.closest("[data-li]").dataset.li].tag = el.value; saveLib();
-  });
   $("jsLibBody").addEventListener("click", (e) => {
     const el = e.target.closest("[data-lop]");
     if (!el) return;
     const i = +el.closest("[data-li]").dataset.li, op = el.dataset.lop;
     if (op === "delstep") { const m = J.mine(lib)[i]; if (confirm(`Delete your saved step "${m.n}"? JSEAs that already use it keep it.`)) lib.mine.splice(i, 1); }
-    if (op === "delctl") { const c = lib.controls[i]; if (confirm(`Stop suggesting "${c.t}"? JSEAs that already use it keep it.`)) lib.controls.splice(i, 1); }
-    if (op === "clearctl" && confirm(`Remove all ${lib.controls.length} of your saved controls? JSEAs that already use them keep them.`)) lib.controls = [];
-    if (op === "renctl") {
-      const c = lib.controls[i], t = prompt("Change the wording:", c.t);
-      if (t && t.trim()) c.t = t.trim().replace(/\s+/g, " ");
-    }
     saveLib(); renderLib();
   });
 
@@ -639,7 +605,7 @@ NP.tools["form-jsea"] = function () {
   /* ---------- editor ---------- */
   function renderNav() {
     const ro = cur.status === "submitted";
-    $("jsNav").innerHTML = PANELS.map(([k, t], i) => `<button type="button" data-p="${k}" class="${k === panel ? "on" : ""}" ${ro && k !== "review" ? "disabled" : ""}>${i + 1}. ${t}</button>`).join("");
+    $("jsNav").innerHTML = PANELS.map(([k, t], i) => `<button type="button" data-p="${k}" class="${k === panel ? "on" : ""}" ${ro && k !== "review" && k !== "share" ? "disabled" : ""}>${i + 1}. ${t}</button>`).join("");
     $("jsHead").textContent = J.title(cur);
     const i = PANELS.findIndex(([k]) => k === panel);
     $("jsPrev").disabled = i === 0 || ro;
@@ -717,12 +683,13 @@ NP.tools["form-jsea"] = function () {
     if (panel === "steps") renderSteps();
     if (panel === "sign") renderSign();
     if (panel === "review") renderReview();
+    if (panel === "share") renderShare();
   }
 
   /* ---------- prompts ---------- */
   function renderPrompts() {
     const b = $("jsBody");
-    b.innerHTML = `<h2>Hazard prompts</h2><p class="note">Tick a group to see its items, then tick what applies to this job. Ticked items become quick picks on the steps.</p>` +
+    b.innerHTML = `<h2>Hazard prompts</h2><p class="note">Tick a group to see its items, then tick what applies to this job. You'll check them off against your steps on the Review page.</p>` +
       D.prompts.map(([g, gname, items]) => {
         const openG = cur.groups.includes(g), n = items.filter(([i]) => cur.prompts.includes(`${g}.${i}`)).length;
         return `<div class="js-group${openG ? " open" : ""}">
@@ -771,14 +738,6 @@ NP.tools["form-jsea"] = function () {
     const cards = $("jsSteps").querySelectorAll(".js-card");
     cards[cards.length - 1].scrollIntoView({ block: "start", behavior: "smooth" });
   }
-  const sugBlock = (s) => {
-    const list = J.suggest(lib, s);
-    return list.length ? `<div class="js-sub">From your list</div><div class="js-chips">${list.map((c) => `<button type="button" class="js-chip js-sug" data-ctl="${esc(c.t)}" data-tag="${esc(c.tag)}">+ ${esc(c.t)}${c.tag ? ` <small>${esc(c.tag)}</small>` : ""}</button>`).join("")}</div>` : "";
-  };
-  const refreshSugs = () => {
-    if (!$("jsSteps")) return;
-    $("jsSteps").querySelectorAll(".js-card").forEach((el) => { const st = cur.steps.find((x) => x.id === el.dataset.s); const box = el.querySelector(".js-sugwrap"); if (st && box) box.innerHTML = sugBlock(st); });
-  };
   function stepCard(s, n) {
     if (s.id !== openStep) {
       const bits = [s.hz.length ? `${s.hz.length} hazard${s.hz.length > 1 ? "s" : ""}` : '<span class="js-miss">no hazards</span>',
@@ -810,7 +769,6 @@ NP.tools["form-jsea"] = function () {
         <button type="button" class="js-tick" data-op="togctl" data-t="${esc(c.t)}" data-tag="${esc(c.tag)}" aria-pressed="${!c.off}" aria-label="${c.off ? "Use" : "Don't use"}: ${esc(c.t)}">${c.off ? "" : "✓"}</button>
         <span data-op="togctl" data-t="${esc(c.t)}" data-tag="${esc(c.tag)}">${esc(c.t)}</span>
         ${c.off ? `<small class="js-tagw">${esc(c.tag)}</small>` : tagSel(c.tag, 'data-ctag')}</div>`).join("")}
-      <div class="js-sugwrap">${sugBlock(s)}</div>
       <div class="js-add js-add2"><input data-new="ctl" autocomplete="off" placeholder="New control">${tagSel("", 'data-newtag', true)}<button type="button" class="btn" data-op="addctl">Add</button></div>
       <div class="js-rate"><span class="js-lbl">Residual risk</span><button type="button" class="btn js-rbtn" data-rate="rr">${riskChip(s.rr)}</button></div>
       <div class="row"><button type="button" class="btn" data-op="savemine">${J.findMine(lib, s.act) ? "Update my saved step" : "Save as my step"}</button><button type="button" class="btn primary js-done" data-op="fold">Done with this step</button></div>
@@ -826,7 +784,7 @@ NP.tools["form-jsea"] = function () {
     const el = e.target.closest("[data-ctag]");
     if (!el) return;
     const s = stepOf(el), c = s.ctl.find((x) => x.t === el.closest(".js-ctl").dataset.c);
-    if (c) { c.tag = el.value; touch(); J.learnTag(lib, c.t, c.tag); saveLib(); rerenderCard(s); }
+    if (c) { c.tag = el.value; touch(); rerenderCard(s); }
   });
   $("jsBody").addEventListener("click", (e) => {
     const el = e.target.closest("button, [data-op]");
@@ -854,9 +812,7 @@ NP.tools["form-jsea"] = function () {
     }
     if (el.dataset.ctl) {
       const c = { t: el.dataset.ctl, tag: el.dataset.tag || "" };
-      s.ctl.push(c); touch();
-      if (!el.dataset.starter) { J.learnCtl(lib, c, s.hz); saveLib(); }
-      rerenderCard(s); return;
+      s.ctl.push(c); touch(); rerenderCard(s); return;
     }
     if (op === "savemine") {
       if (!s.act.trim()) { alert("Give the step a name first."); return; }
@@ -869,7 +825,7 @@ NP.tools["form-jsea"] = function () {
     }
     if (op === "addctl") {
       const v = card.querySelector('[data-new="ctl"]').value.trim(), tag = card.querySelector("[data-newtag]").value;
-      if (v && !s.ctl.some((c) => c.t.toLowerCase() === v.toLowerCase())) { const c = { t: v, tag }; s.ctl.push(c); touch(); J.learnCtl(lib, c, s.hz); saveLib(); rerenderCard(s); }
+      if (v && !s.ctl.some((c) => c.t.toLowerCase() === v.toLowerCase())) { s.ctl.push({ t: v, tag }); touch(); rerenderCard(s); }
       return;
     }
     if (op === "delctl") { s.ctl = s.ctl.filter((c) => c.t !== el.closest(".js-ctl").dataset.c); touch(); rerenderCard(s); return; }
@@ -929,7 +885,7 @@ NP.tools["form-jsea"] = function () {
         <span class="js-when">${p.at ? esc(new Date(p.at).toLocaleString()) : ""}</span></div>
       <div class="row"><button type="button" class="btn" data-sign="${key}">${sigs[key] ? "Sign again" : "Sign"}</button>${sigs[key] ? `<button type="button" class="btn" data-unsign="${key}">Clear</button>` : ""}</div>
     </div>`;
-    b.innerHTML = `<h2>Prepared and reviewed</h2>
+    b.innerHTML = `${changedNote()}<h2>Prepared and reviewed</h2>
       ${sigRow("Prepared by", "prep", cur.prep, `<div class="js-name">${esc(cur.prep.name || "(enter your name on the Job page)")}</div>`)}
       ${sigRow("Reviewed by", "rev", cur.rev, field("Name", "rev.name", { ph: "Reviewer's name (optional)" }))}
       <h2>Crew sign-on (${cur.crew.length} of ${J.MAX_CREW})</h2>
@@ -993,29 +949,60 @@ NP.tools["form-jsea"] = function () {
   }
 
   /* ---------- review and share ---------- */
+  const changedNote = () => {
+    const who = J.signedBefore(cur);
+    return who.length ? `<p class="rp-flag">The JSEA changed after ${who.length === 1 ? `${esc(who[0])} signed` : `${who.length} people signed (${who.map(esc).join(", ")})`}. Check the changes with them, or have them sign again.</p>` : "";
+  };
   function renderReview() {
-    const b = $("jsBody"), miss = J.missing(cur, sigs), warn = J.warnings(cur), ro = cur.status === "submitted";
+    const b = $("jsBody"), ro = cur.status === "submitted";
+    const miss = J.missing(cur, sigs).filter((m) => !m.endsWith("signature")), warn = J.warnings(cur).filter((w) => !/sign/.test(w));
+    const stepName = (i) => `${i + 1}. ${cur.steps[i].act || "(no activity)"}`;
+    const prow = (k) => {
+      const on = cur.steps.map((st, i) => (st.hz.includes(k) ? i : -1)).filter((i) => i >= 0);
+      const name = `<span class="js-pr-t">${esc(J.hazText(k))}</span>`;
+      if (on.length) return `<div class="js-pr done">${name}<span class="js-pr-s">✓ On ${on.map((i) => `<button type="button" class="js-link" data-goto="${i}">step ${i + 1}</button>`).join(", ")}</span></div>`;
+      if ((cur.pchk || []).includes(k)) return `<div class="js-pr done">${name}<span class="js-pr-s">✓ No step needed ${ro ? "" : `<button type="button" class="js-link" data-unchk="${esc(k)}">Undo</button>`}</span></div>`;
+      if (ro) return `<div class="js-pr">${name}<span class="js-pr-s">Not on a step</span></div>`;
+      return `<div class="js-pr">${name}<div class="js-add">
+        <select data-addto="${esc(k)}" aria-label="Add to a step"><option value="">Add to step…</option>${cur.steps.map((_, i) => `<option value="${i}">${esc(stepName(i))}</option>`).join("")}</select>
+        <button type="button" class="btn" data-nostep="${esc(k)}">No step needed</button></div></div>`;
+    };
     b.innerHTML = `<h2>Review</h2>
+      ${ro ? '<p class="rp-flag">Submitted: read only. Use Copy on the list to reuse this JSEA.</p>' : ""}
+      ${changedNote()}
+      ${miss.length ? `<div class="error"><strong>Still needed:</strong><ul>${miss.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : '<p class="js-ok">The job, steps and people are filled in.</p>'}
+      ${warn.length ? `<details class="rd-words" open><summary>Worth a look (${warn.length})</summary><ul>${warn.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></details>` : ""}
+      <p>${cur.steps.length} steps · ${cur.prompts.length} hazard prompts ticked</p>
+      ${cur.prompts.length ? `<h3>Your hazard prompts</h3>
+        <p class="note">Put each prompt on the step it belongs to (then add a control on that step), or mark it as needing no step.</p>
+        ${cur.prompts.map(prow).join("")}` : ""}
+      <p class="note">Next: Sign. Sign once the review is done, so everyone signs the final version.</p>`;
+    b.querySelectorAll("[data-goto]").forEach((el) => (el.onclick = () => { openStep = cur.steps[+el.dataset.goto].id; panel = "steps"; renderPanel(); scrollToOpen(); }));
+    b.querySelectorAll("[data-addto]").forEach((el) => (el.onchange = () => {
+      if (el.value === "") return;
+      const st = cur.steps[+el.value], k = el.dataset.addto;
+      if (!st.hz.includes(k)) st.hz.push(k);
+      cur.editedAt = Date.now(); touch(); saveAll();
+      openStep = st.id; panel = "steps"; renderPanel(); scrollToOpen();
+    }));
+    b.querySelectorAll("[data-nostep]").forEach((el) => (el.onclick = () => { cur.pchk = [...new Set([...(cur.pchk || []), el.dataset.nostep])]; touch(); saveAll(); renderReview(); }));
+    b.querySelectorAll("[data-unchk]").forEach((el) => (el.onclick = () => { cur.pchk = (cur.pchk || []).filter((x) => x !== el.dataset.unchk); touch(); saveAll(); renderReview(); }));
+  }
+  const scrollToOpen = () => { const c = $("jsSteps") && $("jsSteps").querySelector(`.js-card[data-s="${openStep}"]`); if (c) c.scrollIntoView({ block: "start" }); };
+
+  function renderShare() {
+    const b = $("jsBody"), miss = J.missing(cur, sigs), ro = cur.status === "submitted";
+    const signed = [cur.prep, cur.rev, ...cur.crew].filter((p) => p.at).length;
+    b.innerHTML = `<h2>Share</h2>
       ${ro ? '<p class="rp-flag">Submitted. Signature drawings were removed from this phone; the PDF shows who signed and when. Use Copy on the list to reuse this JSEA.</p>' : ""}
-      ${miss.length ? `<div class="error"><strong>Needed before the PDF:</strong><ul>${miss.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : '<p class="js-ok">Everything required is filled in.</p>'}
-      ${warn.length ? `<details class="rd-words"${miss.length ? "" : " open"}><summary>Worth a look (${warn.length})</summary><ul>${warn.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></details>` : ""}
-      <p>${cur.steps.length} steps · ${cur.prompts.length} hazard prompts ticked · ${cur.crew.filter((c) => c.at).length} of ${cur.crew.length} crew signed</p>
-      ${cur.prompts.length ? `<details class="rd-words"${J.uncovered(cur).length ? " open" : ""}><summary>Your hazard prompts: covered by a step?</summary>
-        <p class="note">Tick each one once a step deals with it. A prompt you added to a step is ticked already. If one isn't covered, add it to a step (Other hazard) or add a step.</p>
-        <div class="js-checks">${cur.prompts.map((k) => {
-          const onStep = cur.steps.some((st) => st.hz.includes(k)), on = onStep || (cur.pchk || []).includes(k);
-          return `<label class="check"><input type="checkbox" data-pchk="${esc(k)}"${on ? " checked" : ""}${onStep || ro ? " disabled" : ""}> ${esc(J.hazText(k))}${onStep ? ' <small class="note">(on a step)</small>' : ""}</label>`;
-        }).join("")}</div></details>` : ""}
+      ${changedNote()}
+      ${miss.length ? `<div class="error"><strong>Needed before the PDF:</strong><ul>${miss.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : '<p class="js-ok">Ready to share.</p>'}
+      <p>${cur.steps.length} steps · ${signed} signature${signed === 1 ? "" : "s"} · ${cur.crew.filter((c) => c.at).length} of ${cur.crew.length} crew signed</p>
       <div class="row"><button type="button" class="btn primary" id="jsPdf"${miss.length ? " disabled" : ""}>Share as PDF</button><button type="button" class="btn" id="jsCsv">Share CSV</button></div>
       <p class="note">The PDF is the record: share it to email or Files and submit it the usual way. The CSV is for reuse: open it on another phone (Forms → JSEA → Open a shared JSEA). It carries no signatures.</p>
       <div class="error" id="jsMsg"></div>
       ${ro ? "" : `<h2>After you've submitted it</h2><div class="row"><button type="button" class="btn" id="jsSubmitted">Mark as submitted</button></div>
       <p class="note">Removes the signature drawings from this phone (the names and times stay), and locks this JSEA. Copy it from the list to reuse it.</p>`}`;
-    b.querySelectorAll("[data-pchk]").forEach((el) => (el.onchange = () => {
-      const k = el.dataset.pchk, list = cur.pchk || (cur.pchk = []);
-      cur.pchk = el.checked ? [...new Set([...list, k])] : list.filter((x) => x !== k);
-      touch(); saveAll(); renderReview();
-    }));
     $("jsPdf").onclick = async () => {
       $("jsMsg").textContent = "";
       try {
