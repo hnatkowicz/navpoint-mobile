@@ -794,6 +794,22 @@ NP.tools["form-jsea"] = function () {
       all = all.filter((x) => x !== j); saveAll(); await NP.jseaSigs.del(j.id); renderList();
     }
   };
+  /* a reviewer's reply, pasted (on an iPhone a tapped link can't reach the home-screen app) */
+  const useReply = (t) => {
+    const r = NP.jseaLink.findReply(t);
+    if (r && r.data) { location.hash = "#rs/" + r.data; return true; }
+    $("jsPasteBox").hidden = false;
+    $("jsPasteErr").textContent = r && r.request ? "That's the review link you sent. Paste the link the reviewer sent back." : t.trim() ? "No reviewer's reply found in that. Copy the whole link from their email and try again." : "";
+    return false;
+  };
+  $("jsPasteReply").onclick = async () => {
+    $("jsPasteErr").textContent = "";
+    let t = "";
+    try { t = await navigator.clipboard.readText(); } catch {}
+    if (useReply(t)) return;
+    $("jsPasteBox").hidden = false; $("jsPasteText").focus();
+  };
+  $("jsPasteGo").onclick = () => useReply($("jsPasteText").value);
   $("jsNew").onclick = () => { const j = J.blank(); all.push(j); saveAll(); open(j, "admin"); };
   $("jsImport").onchange = async () => {
     const f = $("jsImport").files[0];

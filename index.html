@@ -1846,7 +1846,12 @@
     <section class="card">
       <h1>JSEA <small>(test)</small></h1>
       <p class="rp-flag">Test build: not an approved company form. Use it alongside the approved JSEA, not instead of it, until it's approved.</p>
-      <div class="row"><button type="button" class="btn primary" id="jsNew">New JSEA</button></div>
+      <div class="row"><button type="button" class="btn primary" id="jsNew">New JSEA</button><button type="button" class="btn" id="jsPasteReply">Paste reviewer's reply</button></div>
+      <div id="jsPasteBox" hidden>
+        <label class="field"><span>Paste the reviewer's reply link here</span><textarea id="jsPasteText" rows="3" placeholder="Touch and hold, then Paste"></textarea></label>
+        <div class="row"><button type="button" class="btn primary" id="jsPasteGo">Add it</button></div>
+        <p class="error" id="jsPasteErr"></p>
+      </div>
       <label class="field"><span>Open a shared JSEA (.csv)</span><input type="file" id="jsImport" accept=".csv,text/csv,text/plain"></label>
       <div class="error" id="jsListErr"></div>
     </section>

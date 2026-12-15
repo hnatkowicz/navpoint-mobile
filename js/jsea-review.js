@@ -110,6 +110,15 @@ NP.jseaLink = (() => {
       } else if (kind !== "j") throw new Error("Not a NavPoint link.");
       return JSON.parse(new TextDecoder().decode(raw));
     },
+    /** Find a reply ("#rs/…") in pasted text: the bare link, the whole email, or a link Outlook (Safe Links) or Gmail rewrote. */
+    findReply(text) {
+      let t = String(text || "");
+      for (let i = 0; i < 3; i++) { try { const d = decodeURIComponent(t); if (d === t) break; t = d; } catch { break; } }
+      const m = /#rs\/([A-Za-z0-9_-]{20,})/.exec(t);
+      if (m) return { data: m[1] };
+      if (/#r\/[A-Za-z0-9_-]{20,}/.test(t)) return { request: true };   // the review request, not the reply
+      return null;
+    },
     /** Fingerprint of what the reviewer reads: job, permits, setup, prompts, steps. */
     fp(j) {
       const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.keys(v).sort().reduce((o, k) => ((o[k] = canon(v[k])), o), {}) : v ?? null);
@@ -266,7 +275,7 @@ NP.jseaReview = (() => {
       if (sig) sigs.rev = { strokes: sig.strokes };
       const link = `${base()}#rs/${await NP.jseaLink.pack(sent)}`;
       const what = signed ? `${name} signed the JSEA you sent` : `${name} sent comments on the JSEA (not signed)`;
-      const text = `${what}: ${NP.jsea.title(j)}.${note.trim() ? `\n\n"${note.trim()}"` : ""}\n\nTap the link to add it in NavPoint:\n\n${link}\n`;
+      const text = `${what}: ${NP.jsea.title(j)}.${note.trim() ? `\n\n"${note.trim()}"` : ""}\n\nTo add it to your JSEA: touch and hold the link, Copy link, then in NavPoint go to Forms → JSEA → Paste reviewer's reply.\n\n${link}\n`;
       await share(text, "JSEA review", msg, box);
       if (!msg.textContent) msg.textContent = signed ? `Signed ${time(sent.at)}. If the link didn't go, tap Sign and send back again.` : "Comments sent.";
     };
@@ -294,7 +303,10 @@ NP.jseaReview = (() => {
     const v = NP.jseaLink.judge(j, r);
     const what = r.s ? `<strong>${esc(r.name)}</strong> signed as reviewer: ${esc(time(r.at))}.` : `<strong>${esc(r.name)}</strong> sent comments and did not sign.`;
     const verdict = {
-      missing: '<div class="error">That JSEA isn\'t on this phone. Open the link on the phone it was sent from.</div>',
+      missing: `<div class="rp-flag"><strong>That JSEA isn't in this copy of NavPoint.</strong> Email apps open links in their own browser, and NavPoint on your home screen keeps its JSEAs separately.</div>
+        <ol><li>Tap <strong>Copy reply</strong>.</li><li>Open NavPoint from your home screen.</li><li>Forms → JSEA → <strong>Paste reviewer's reply</strong>.</li></ol>
+        <div class="row"><button type="button" class="btn primary" id="rsCopy">Copy reply</button></div><p class="error" id="rsMsg"></p>
+        <p class="note">If it still says this in the app, the JSEA is on another phone (the one it was sent from).</p>`,
       done: '<p class="js-ok">✓ Already added.</p>',
       match: '<p class="js-ok">✓ They reviewed the JSEA exactly as you have it now.</p>',
       older: `<p class="rp-flag">They reviewed the version before Amendment ${j ? J.ver(j) : ""}. The signature is added to that version; they'll show as needing to sign the amendment.</p>`,
@@ -308,6 +320,10 @@ NP.jseaReview = (() => {
       ${verdict}
       ${j && v.state !== "done" ? `<div class="row"><button type="button" class="btn primary" id="rsAdd">${r.s ? "Add the signature" : "Add the comments"}</button><button type="button" class="btn" data-nav="form-jsea">Not now</button></div>` : `<p><button type="button" class="btn" data-nav="form-jsea">Go to JSEAs</button></p>`}
     </section>`;
+    if (NP.$("rsCopy")) NP.$("rsCopy").onclick = async () => {
+      try { await navigator.clipboard.writeText(location.href); NP.$("rsMsg").textContent = "Copied. Now open NavPoint from your home screen."; }
+      catch { NP.$("rsMsg").textContent = "Couldn't copy here. Go back to the email, touch and hold the link, and choose Copy link."; }
+    };
     if (NP.$("rsAdd")) NP.$("rsAdd").onclick = async () => {
       const strokes = NP.jseaLink.apply(j, r);
       Object.assign(raw, j);

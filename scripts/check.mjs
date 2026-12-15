@@ -366,6 +366,13 @@ for (const [kind, m, want] of finds) {
     if (seen.crew.length || JSON.stringify(back.sig) !== JSON.stringify(strokes)) problems.push("Review: the link carries the JSEA and the preparer's signature, no crew.");
     try { await Lk.unpack("z" + packed.slice(1, -20)); problems.push("Review: a cut-short link should be refused."); } catch {}
     const rep = Lk.reply(back, " Dana ", "Add a spotter", strokes);
+    const rlink = "https://hnatkowicz.github.io/navpoint-mobile/#rs/" + (await Lk.pack(rep));
+    const data = rlink.split("#rs/")[1];
+    const safe = "https://nam12.safelinks.protection.outlook.com/?url=" + encodeURIComponent(rlink) + "&data=05%7C02%7Cx&reserved=0";
+    const gm = "https://www.google.com/url?q=" + encodeURIComponent(encodeURIComponent(rlink)) + "&sa=D";
+    for (const [label, t] of [["bare link", rlink], ["whole email", `Dana signed…\n\nTo add it…\n\n${rlink}\n`], ["Outlook Safe Links", safe], ["Gmail redirect", gm]])
+      if (Lk.findReply(t)?.data !== data) problems.push(`Review: a pasted reply should be found in a ${label}.`);
+    if (!Lk.findReply("https://x/#r/" + packed.slice(0, 40))?.request || Lk.findReply("hello")) problems.push("Review: a pasted request or junk should not count as a reply.");
     if (Lk.judge(rj, rep).state !== "match") problems.push("Review: an unchanged JSEA should match the reply.");
     const st1 = Lk.apply(rj, rep);
     if (!st1 || rj.rev.name !== "Dana" || !rj.rev.remote || rj.rev.stale || rj.rev.note !== "Add a spotter") problems.push("Review: adding a reply should sign the reviewer, remotely, with comments.");
