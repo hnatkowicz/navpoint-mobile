@@ -119,6 +119,8 @@ NP.jsea = {
   ver(j) { return (j.amend || []).length; },
   vname(v) { return v ? `Amendment ${v}` : "the original"; },
   /** An amendment has been started and not yet submitted. */
+  /** Submitted and not closed out: crew sign-on is still open. */
+  crewOpen(j) { return j.status === "submitted" && !j.closedAt; },
   amending(j) { return j.status !== "submitted" && NP.jsea.ver(j) > 0; },
   people(j) { return [j.prep, j.rev, ...j.crew]; },
   /** Signed an earlier version, hasn't signed this one, and hasn't left the job. */
@@ -497,7 +499,7 @@ NP.jsea = {
     const status = (p, drew) => {   // the words in place of a drawing
       if (drew) return "";
       if (p.at && (p.ver || 0) < V) return p.left != null ? `Left the job before Amendment ${p.left}` : `Not yet signed Amendment ${V}`;
-      return p.at ? opt.noDrawing || "Signed (drawing removed after submission)" : "Not signed";
+      return p.at ? opt.noDrawing || "Signed (drawing no longer on the phone)" : "Not signed";
     };
     const riskColor = { LOW: "#90ee90", MED: "#ffffe0", HIGH: "#ffd580", EXT: "#ffcccb" };
 
@@ -795,7 +797,7 @@ NP.tools["form-jsea"] = function () {
     box.innerHTML = all.map((j) => `
       <div class="js-item" data-id="${j.id}">
         <div class="js-item-t">${esc(J.title(j))}</div>
-        <div class="js-item-s">${esc(J.workDates(j.admin) || j.admin.date || "")} · ${esc(j.admin.dept || "—")} · <span class="js-st js-st-${j.status}">${J.amending(j) ? `Amendment ${J.ver(j)}` : j.status === "submitted" ? (J.ver(j) ? `Submitted · A${J.ver(j)}` : "Submitted") : j.prep.at ? "Signed" : "Draft"}</span></div>
+        <div class="js-item-s">${esc(J.workDates(j.admin) || j.admin.date || "")} · ${esc(j.admin.dept || "—")} · <span class="js-st js-st-${j.status}">${J.amending(j) ? `Amendment ${J.ver(j)}` : j.status === "submitted" ? `${j.closedAt ? "Closed" : "Submitted"}${J.ver(j) ? ` · A${J.ver(j)}` : ""}` : j.prep.at ? "Signed" : "Draft"}</span></div>
         <div class="row">
           <button type="button" class="btn" data-act="open">Open</button>
           <button type="button" class="btn" data-act="copy">Copy</button>
@@ -866,11 +868,11 @@ NP.tools["form-jsea"] = function () {
 
   /* ---------- editor ---------- */
   function renderNav() {
-    const ro = cur.status === "submitted";
-    $("jsNav").innerHTML = PANELS.map(([k, t], i) => `<button type="button" data-p="${k}" class="${k === panel ? "on" : ""}" ${ro && k !== "review" && k !== "share" ? "disabled" : ""}>${i + 1}. ${t}</button>`).join("");
+    const ro = cur.status === "submitted", open = (k) => k === "review" || k === "share" || (k === "sign" && J.crewOpen(cur));
+    $("jsNav").innerHTML = PANELS.map(([k, t], i) => `<button type="button" data-p="${k}" class="${k === panel ? "on" : ""}" ${ro && !open(k) ? "disabled" : ""}>${i + 1}. ${t}</button>`).join("");
     $("jsHead").textContent = J.title(cur);
     const i = PANELS.findIndex(([k]) => k === panel);
-    $("jsPrev").disabled = i === 0 || ro;
+    $("jsPrev").disabled = i === 0 || (ro && !open(PANELS[i - 1][0]));
     $("jsNext").textContent = i === PANELS.length - 1 ? "Done" : `Next: ${PANELS[i + 1][1]}`;
   }
   $("jsNav").onclick = (e) => { const b = e.target.closest("button[data-p]"); if (b) { panel = b.dataset.p; renderPanel(); } };
@@ -1160,7 +1162,11 @@ NP.tools["form-jsea"] = function () {
     const time = (t) => esc(new Date(t).toLocaleString());
     const hist = (p) => (p.prev || []).map((h) => `<div class="js-when">${h.name && (h.other || !J.samePerson(h.name, p.name)) ? `${esc(h.name)} signed` : "Signed"} ${J.vname(h.ver)}${h.remote ? " (remote)" : ""}: ${time(h.at)}</div>`).join("");
     const other = (key) => (key === "prep" ? "A different preparer" : key === "rev" ? "A different reviewer" : "");
+    const sub = cur.status === "submitted";
     const sigRow = (label, key, p, nameHtml) => {
+      if (sub && !key.startsWith("crew_")) return `<div class="js-sig" data-key="${key}">   <!-- submitted: preparer and reviewer are fixed -->
+        <div class="js-lbl">${label}</div><div class="js-name">${esc(p.name || "(no name)")}</div>${hist(p)}
+        <div class="js-when">${p.at ? `${v ? `Signed ${J.vname(p.ver || 0)}` : "Signed"}${p.remote ? " (remote)" : ""}: ${time(p.at)}` : "Not signed"}</div></div>`;
       const old = p.at && (p.ver || 0) < v;   // signed an earlier version
       if (old) return `<div class="js-sig" data-key="${key}">
         <div class="js-lbl">${label}</div><div class="js-name">${esc(p.name || "(no name)")}</div>${hist(p)}
@@ -1177,10 +1183,10 @@ NP.tools["form-jsea"] = function () {
     </div>`;
     };
     const kept = (c) => (c.prev || []).length || (c.at && (c.ver || 0) < v);   // part of the record: mark as left instead of removing
-    b.innerHTML = `${amendNote()}${changedNote()}<h2>Prepared and reviewed</h2>
+    b.innerHTML = `${sub ? `<p class="rp-flag"><strong>Submitted.</strong> Crew sign-on stays open: add people and have them sign at the pre-start. Everything else is locked. After the job, Close out on the Share page.</p>` : ""}${amendNote()}${changedNote()}<h2>Prepared and reviewed</h2>
       ${sigRow("Prepared by", "prep", cur.prep, (cur.prep.prev || []).length ? field("Name", "prep.name", { ph: "New preparer's name" }) : `<div class="js-name">${esc(cur.prep.name || "(enter your name on the Job page)")}</div>`)}
       ${sigRow("Reviewed by", "rev", cur.rev, field("Name", "rev.name", { ph: (cur.rev.prev || []).length ? "New reviewer's name" : "Reviewer's name (optional)" }))}
-      ${remoteBox()}
+      ${sub ? "" : remoteBox()}
       <h2>Crew sign-on (${cur.crew.length} of ${J.MAX_CREW})</h2>
       <p class="js-statement">${esc(D.statement)}</p>
       ${cur.crew.map((c, i) => sigRow(`Person ${i + 1}`, "crew_" + c.k, c, `<div class="js-add"><input data-crew="${c.k}" value="${esc(c.name)}" autocomplete="off" placeholder="Name">${kept(c) ? "" : `<button type="button" class="js-ic" data-rmcrew="${c.k}" aria-label="Remove person">✕</button>`}</div>`)).join("")}
@@ -1344,7 +1350,9 @@ NP.tools["form-jsea"] = function () {
     const b = $("jsBody"), miss = J.missing(cur, sigs), ro = cur.status === "submitted";
     const signed = [cur.prep, cur.rev, ...cur.crew].filter((p) => p.at).length;
     b.innerHTML = `<h2>Share</h2>
-      ${ro ? `<p class="rp-flag">Submitted${J.ver(cur) ? ` with Amendment ${J.ver(cur)}` : ""}. Signature drawings were removed from this phone; the PDF shows who signed and when. Use Copy on the list to reuse this JSEA.</p>` : ""}
+      ${ro ? (cur.closedAt
+        ? `<p class="rp-flag">Closed out ${esc(new Date(cur.closedAt).toLocaleString())}${J.ver(cur) ? ` with Amendment ${J.ver(cur)}` : ""}. Signature drawings were removed from this phone; the PDF shows who signed and when. Use Copy on the list to reuse this JSEA.</p>`
+        : `<p class="rp-flag">Submitted${J.ver(cur) ? ` with Amendment ${J.ver(cur)}` : ""}. Crew can still sign on (Sign page); share the PDF again after the pre-start.</p>`) : ""}
       ${amendNote()}${changedNote()}
       ${miss.length ? `<div class="error"><strong>Needed before the PDF:</strong><ul>${miss.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : '<p class="js-ok">Ready to share.</p>'}
       ${!ro && J.reviewNote(cur) ? `<p class="rp-flag" id="jsRevNote">${esc(J.reviewNote(cur))}</p>` : ""}
@@ -1352,13 +1360,15 @@ NP.tools["form-jsea"] = function () {
       <div class="row"><button type="button" class="btn primary" id="jsPdf"${miss.length && !ro ? " disabled" : ""}>Share as PDF</button><button type="button" class="btn" id="jsCsv">Share CSV</button></div>
       <p class="note">The PDF is the record: share it to email or Files and submit it the usual way. The CSV is for reuse: open it on another phone (Forms → JSEA → Open a shared JSEA). It carries no signatures.</p>
       <div class="error" id="jsMsg"></div>
-      ${ro ? `<h2>Changes at the last-minute check?</h2>
+      ${ro && cur.closedAt ? "" : ro ? `<h2>Changes at the last-minute check?</h2>
       <p class="note">Amend this JSEA. The submitted version is kept; what you change is listed on the PDF, changed steps are marked, and the people still on the job sign the amendment.</p>
       <label class="field"><span>What changed, and why?</span><textarea id="jsWhy" rows="2" placeholder="e.g., Rain overnight, ground soft; crane moved to the east pad"></textarea></label>
       <label class="field"><span>Your name</span><input id="jsBy" autocomplete="off" value="${esc(cur.prep.name)}"></label>
-      <div class="row"><button type="button" class="btn primary" id="jsAmend">Start Amendment ${J.ver(cur) + 1}</button></div>`
+      <div class="row"><button type="button" class="btn primary" id="jsAmend">Start Amendment ${J.ver(cur) + 1}</button></div>
+      <h2>After the job</h2><div class="row"><button type="button" class="btn" id="jsClose">Close out</button></div>
+      <p class="note">Share the final PDF first. Close out removes the signature drawings from this phone (the names and times stay), drops anyone who didn't sign on, and locks this JSEA for good.</p>`
       : `<h2>After you've submitted it</h2><div class="row"><button type="button" class="btn" id="jsSubmitted">Mark ${J.amending(cur) ? `Amendment ${J.ver(cur)} ` : ""}as submitted</button></div>
-      <p class="note">Removes the signature drawings from this phone (the names and times stay), and locks this JSEA. ${J.amending(cur) ? "You can amend it again later." : "If something changes at the last-minute check, open it and Amend."}</p>${amendChanges()}`}`;
+      <p class="note">Locks this JSEA except crew sign-on, which stays open for the pre-start. Signature drawings stay on this phone until you Close out after the job. ${J.amending(cur) ? "You can amend it again later." : "If something changes at the last-minute check, open it and Amend."}</p>${amendChanges()}`}`;
     if ($("jsAmend")) $("jsAmend").onclick = () => {
       const why = $("jsWhy").value.trim();
       if (!why) { alert("Say what changed first (a few words)."); $("jsWhy").focus(); return; }
@@ -1379,8 +1389,14 @@ NP.tools["form-jsea"] = function () {
     if ($("jsSubmitted")) $("jsSubmitted").onclick = async () => {
       const r = J.toResign(cur);
       if (r.length && !confirm(`${r.map((p) => p.name || "(no name)").join(", ")} ${r.length === 1 ? "hasn't" : "haven't"} signed Amendment ${J.ver(cur)} or been marked as left the job. Submit anyway?`)) return;
-      if (!confirm(`${J.reviewNote(cur) ? J.reviewNote(cur) + "\n\n" : ""}Mark as submitted? Make sure you've shared the PDF first: the signature drawings will be removed from this phone.`)) return;
-      J.closeAmend(cur); cur.status = "submitted"; sigs = {}; await NP.jseaSigs.del(cur.id); touch(); saveAll(); renderPanel();
+      if (!confirm(`${J.reviewNote(cur) ? J.reviewNote(cur) + "\n\n" : ""}Mark as submitted? Everything but crew sign-on will be locked.`)) return;
+      J.closeAmend(cur); cur.status = "submitted"; touch(); saveAll(); renderPanel();
+    };
+    if ($("jsClose")) $("jsClose").onclick = async () => {
+      const un = cur.crew.filter((c) => !c.at);
+      if (!confirm(`Close out this JSEA?${un.length ? `\n\n${un.map((c) => c.name || "(no name)").join(", ")} didn't sign on and will be removed.` : ""}\n\nShare the final PDF first: the signature drawings will be removed from this phone, and the JSEA is locked for good.`)) return;
+      cur.crew = cur.crew.filter((c) => c.at); cur.closedAt = Date.now();
+      sigs = {}; await NP.jseaSigs.del(cur.id); touch(); saveAll(); renderPanel();
     };
   }
   let mctx = null;

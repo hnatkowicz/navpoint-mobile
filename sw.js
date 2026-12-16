@@ -7,7 +7,7 @@
      3. Push to GitHub. Phones pick it up next time they open with signal.
    ===================================================================== */
 
-const VERSION = "3.27.4";
+const VERSION = "3.28.0";
 const CACHE = `navpoint-${VERSION}`;
 
 const FILES = [

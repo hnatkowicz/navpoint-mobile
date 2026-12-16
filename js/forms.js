@@ -399,9 +399,10 @@ Object.assign(NP.rack, {
     if (!isBl) s += `<circle cx="${cx}" cy="${f(cy)}" r="${R0}" fill="none" stroke="#555" stroke-width="1" stroke-dasharray="4 3"/>`;
     s += `<circle cx="${cx}" cy="${f(cy)}" r="${R0 - 50}" fill="#f2f2f2" stroke="#ccc"/>`;
     s += T(cx, cy - 4, "average", { size: 9.5 }) + T(cx, cy + 11, `${mean.toFixed(3)}″`, { size: 12, bold: true, fill: "#000" });
+    const full = pts.some((q) => q.a === 0) && pts.some((q) => q.a === 360);   // 0° and 360° share a spot: one label
     for (const p of pts) {
       const [x1, y1] = pos(p.a, R0 - 50), [x2, y2] = pos(p.a, R0 + 46), [lx, ly] = pos(p.a, R0 + 57);
-      s += `<path d="M${f(x1)} ${f(y1)} L${f(x2)} ${f(y2)}" stroke="#e6e6e6"/>` + T(lx, ly + 4, `${p.a}°`, { size: 9.5, fill: "#555" });
+      s += `<path d="M${f(x1)} ${f(y1)} L${f(x2)} ${f(y2)}" stroke="#e6e6e6"/>` + (full && p.a === 360 ? "" : T(lx, ly + 4, full && p.a === 0 ? "0/360°" : `${p.a}°`, { size: 9.5, fill: "#555" }));
     }
     for (const [key, col] of [["in", C.ingo], ["out", C.outgo]]) {
       let d = "", pen = false;

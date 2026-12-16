@@ -416,6 +416,16 @@ for (const [kind, m, want] of finds) {
     if (new Set(at).size !== at.length) problems.push("PDF: wrapped amendment lines are drawn on top of each other.");
     if (!t.includes("Long prompt number 12")) problems.push("PDF: a long amendment line lost its end.");
   }
+  // Crew sign-on stays open after submission, until Close out
+  {
+    const cj = J.blank();
+    if (J.crewOpen(cj)) problems.push("JSEA: a draft isn't in crew sign-on.");
+    cj.status = "submitted";
+    if (!J.crewOpen(cj)) problems.push("JSEA: crew sign-on should stay open after submission.");
+    cj.closedAt = 5;
+    if (J.crewOpen(cj)) problems.push("JSEA: Close out should end crew sign-on.");
+    if (J.copyOf(cj).closedAt) problems.push("JSEA: a copy shouldn't be closed out.");
+  }
   // Review reminder on the Share page (a note, never a block)
   {
     const q = J.blank();
